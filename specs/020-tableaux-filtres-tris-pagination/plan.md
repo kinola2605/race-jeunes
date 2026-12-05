@@ -1,7 +1,7 @@
 # Plan technique — Tableaux : filtres par colonne, tris et pagination
 
 **Spec** [spec.md](spec.md) · **Constitution** [constitution.md](../../.specify/memory/constitution.md) · **Date** 2026-12-05
-· **Version visée** 1.17.0
+· **Version visée** 1.18.0
 
 ## 1. Résumé
 

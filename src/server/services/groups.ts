@@ -1,5 +1,6 @@
 import "server-only";
 import type { GroupVisibility } from "@prisma/client";
+import { groupColorLabel, resolveGroupColor, shownGroupColor } from "@/groups/colors";
 import { MAX_GROUPS, cleanGroupName, groupNameKey, validateGroupName } from "@/groups/groups";
 import { UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
 import { assertWritable } from "./seasons";
@@ -11,7 +12,7 @@ export async function listGroups(seasonId: string) {
     orderBy: { position: "asc" },
     include: { _count: { select: { members: true } } },
   });
-  return groups.map((g) => ({ id: g.id, name: g.name, position: g.position, members: g._count.members }));
+  return groups.map((g) => ({ id: g.id, name: g.name, color: shownGroupColor(g.color), position: g.position, members: g._count.members }));
 }
 
 /** Saisons qui ont des groupes, pour pré-remplir la création d'une saison (FR-1905). */
@@ -19,9 +20,10 @@ export async function seasonsWithGroups() {
   const seasons = await db.season.findMany({
     where: { groups: { some: {} } },
     orderBy: { createdAt: "desc" },
-    select: { slug: true, title: true, groups: { orderBy: { position: "asc" }, select: { name: true } } },
+    select: { slug: true, title: true, groups: { orderBy: { position: "asc" }, select: { name: true, color: true } } },
   });
-  return seasons.map((s) => ({ slug: s.slug, title: s.title, groups: s.groups.map((g) => g.name) }));
+  // spec 021, FR-2103 : les couleurs sont reprises avec les noms
+  return seasons.map((s) => ({ slug: s.slug, title: s.title, groups: s.groups.map((g) => ({ name: g.name, color: shownGroupColor(g.color) })) }));
 }
 
 async function writableSeason(tx: Tx, seasonId: string) {
@@ -48,33 +50,55 @@ async function renumber(tx: Tx, ids: string[]) {
   for (const [i, id] of ids.entries()) await tx.seasonGroup.update({ where: { id }, data: { position: i } });
 }
 
-/** FR-1901 */
-export async function createGroup(actor: Actor, seasonId: string, rawName: string): Promise<string> {
+/** FR-1901 ; spec 021, FR-2101, FR-2102 : `colorChoice` absent = couleur automatique. */
+export async function createGroup(actor: Actor, seasonId: string, rawName: string, colorChoice?: string | null): Promise<string> {
   assertAdmin(actor);
   const name = cleanGroupName(rawName);
   return db.$transaction(async (tx) => {
     const season = await writableSeason(tx, seasonId);
-    const count = await tx.seasonGroup.count({ where: { seasonId } });
-    if (count >= MAX_GROUPS) throw new UserError(`${MAX_GROUPS} groupes au plus par saison.`);
+    const existing = await tx.seasonGroup.findMany({ where: { seasonId }, select: { color: true } });
+    if (existing.length >= MAX_GROUPS) throw new UserError(`${MAX_GROUPS} groupes au plus par saison.`);
     await assertNameFree(tx, seasonId, name);
-    await tx.seasonGroup.create({ data: { seasonId, name, nameKey: groupNameKey(name), position: count } });
-    await audit(tx, actor, "Groupe", "Groupe créé", season.slug, { groupe: name });
+    const color = resolveGroupColor(colorChoice, name, existing.map((g) => g.color));
+    if (!color.ok) throw new UserError(color.error);
+    await tx.seasonGroup.create({ data: { seasonId, name, nameKey: groupNameKey(name), position: existing.length, color: color.color } });
+    await audit(tx, actor, "Groupe", "Groupe créé", season.slug, { groupe: name, couleur: groupColorLabel(color.color) });
     return name;
   });
 }
 
-/** FR-1901 */
-export async function renameGroup(actor: Actor, seasonId: string, groupId: string, rawName: string): Promise<string> {
+/**
+ * FR-1901 ; spec 021, FR-2101 : renomme un groupe et change sa couleur (`colorChoice` absent = couleur inchangée ;
+ * renommer ne recalcule jamais la couleur, C-03). Un événement de journal par changement. Renvoie le nom et ce qui a
+ * changé.
+ */
+export async function updateGroup(
+  actor: Actor,
+  seasonId: string,
+  groupId: string,
+  rawName: string,
+  colorChoice?: string | null,
+): Promise<{ name: string; renamed: boolean; recolored: boolean }> {
   assertAdmin(actor);
   const name = cleanGroupName(rawName);
   return db.$transaction(async (tx) => {
     const season = await writableSeason(tx, seasonId);
     const group = await groupOfSeason(tx, seasonId, groupId);
-    if (group.name === name) return name;
-    await assertNameFree(tx, seasonId, name, groupId);
-    await tx.seasonGroup.update({ where: { id: groupId }, data: { name, nameKey: groupNameKey(name) } });
-    await audit(tx, actor, "Groupe", "Groupe renommé", season.slug, { avant: group.name, apres: name });
-    return name;
+    const renamed = group.name !== name;
+    if (renamed) await assertNameFree(tx, seasonId, name, groupId);
+    const before = shownGroupColor(group.color);
+    let after = before;
+    if (colorChoice !== undefined && colorChoice !== null && colorChoice !== "") {
+      const r = resolveGroupColor(colorChoice, name, []);
+      if (!r.ok) throw new UserError(r.error);
+      after = r.color;
+    }
+    const recolored = after !== before;
+    if (!renamed && !recolored) return { name, renamed, recolored };
+    await tx.seasonGroup.update({ where: { id: groupId }, data: { name, nameKey: groupNameKey(name), color: after } });
+    if (renamed) await audit(tx, actor, "Groupe", "Groupe renommé", season.slug, { avant: group.name, apres: name });
+    if (recolored) await audit(tx, actor, "Groupe", "Couleur du groupe modifiée", season.slug, { groupe: name, avant: groupColorLabel(before), apres: groupColorLabel(after) });
+    return { name, renamed, recolored };
   });
 }
 

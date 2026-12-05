@@ -1,6 +1,6 @@
 # Spécification — Tableaux : filtres par colonne, tris et pagination
 
-**Branche** `feat/020-tableaux-filtres-tris-pagination` · **Créée** 2026-12-05 · **Statut** Implémentée (v1.17.0), en revue —
+**Branche** `feat/020-tableaux-filtres-tris-pagination` · **Créée** 2026-12-05 · **Statut** Implémentée (v1.18.0), en revue —
 décisions T-01 à T-08 validées le 2026-12-05 · **Plan** [plan.md](plan.md) · **Origine** demande du mainteneur : « dans tous les
 tableaux, rajouter des colonnes filtrantes, pouvoir faire des tris, et paginer parce que les listes commencent
 à devenir très longues »

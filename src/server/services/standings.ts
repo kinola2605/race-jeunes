@@ -15,13 +15,15 @@ export interface StandingRow extends RankedStanding {
   /** spec 019 : groupe de l'engagé dans la saison (null = sans groupe) */
   groupId: string | null;
   groupName: string | null;
+  /** spec 021 : couleur du groupe (null = sans couleur ou sans groupe) */
+  groupColor: string | null;
 }
 
 /** Calcule le classement d'une saison à partir des points enregistrés (FR-120). */
 export async function seasonStandings(seasonId: string, rulesOverride?: RuleSet, entriesOverride?: ScoredEntry[]): Promise<StandingRow[]> {
   const enrollments = await db.enrollment.findMany({
     where: { seasonId },
-    include: { user: { include: { tags: { include: { tag: true } } } }, group: { select: { name: true } } },
+    include: { user: { include: { tags: { include: { tag: true } } } }, group: { select: { name: true, color: true } } },
   });
   const rules = rulesOverride ?? (await latestPublished(db, seasonId))?.parsed ?? emptyRuleSet();
   const entries: ScoredEntry[] =
@@ -58,6 +60,7 @@ export async function seasonStandings(seasonId: string, rulesOverride?: RuleSet,
       disabled: e.user.status === "DISABLED",
       groupId: e.groupId,
       groupName: e.group?.name ?? null,
+      groupColor: e.group?.color ?? null,
     };
   });
 }
@@ -74,7 +77,7 @@ export interface GroupStandingRow extends StandingRow {
 export async function groupStandings(seasonId: string) {
   const [all, groups] = await Promise.all([
     seasonStandings(seasonId),
-    db.seasonGroup.findMany({ where: { seasonId }, orderBy: { position: "asc" }, select: { id: true, name: true } }),
+    db.seasonGroup.findMany({ where: { seasonId }, orderBy: { position: "asc" }, select: { id: true, name: true, color: true } }),
   ]);
   const ranks = groupRanks(all, (r) => r.groupId);
   const rows: GroupStandingRow[] = all.map((r) => ({ ...r, groupRank: ranks.get(r.playerId) ?? r.rank }));

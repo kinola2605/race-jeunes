@@ -10,6 +10,7 @@ import { listGroups } from "@/server/services/groups";
 import { NO_GROUP_TAB } from "@/groups/groups";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Flash, Icon, PageHead } from "@/components/ui";
+import { GroupDot, GroupPill } from "@/components/group-color";
 import { ListFrame } from "@/components/listing/list";
 import { CheckAll } from "@/components/listing/client";
 import { choiceFilter, currentQuery, listInMemory, type RawParams } from "@/listing";
@@ -226,6 +227,7 @@ export default async function EngagementsPage({
                   scroll={false}
                   aria-current={groupFilter === g.id ? "true" : undefined}
                 >
+                  <GroupDot color={g.color} />
                   {g.name} · {g.members}
                 </Link>
               ))}
@@ -288,9 +290,11 @@ export default async function EngagementsPage({
                       <div className="item-title">
                         {b.pseudo}
                         {groups.length > 0 ? (
-                          <span className={`badge${b.enrollment!.group ? "" : " badge-off"}`}>
-                            {b.enrollment!.group?.name ?? "Sans groupe"}
-                          </span>
+                          b.enrollment!.group ? (
+                            <GroupPill name={b.enrollment!.group.name} color={b.enrollment!.group.color} />
+                          ) : (
+                            <span className="badge badge-off">Sans groupe</span>
+                          )
                         ) : null}
                       </div>
                       <div className="item-meta">

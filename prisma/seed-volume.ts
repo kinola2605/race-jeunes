@@ -18,6 +18,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { LADDER, PRESET_2025, PRESET_2026, computeMatchPoints, parseScore, rungOf, type Ranking, type RuleSet } from "../src/scoring";
 import { AVATAR_COLORS, AVATAR_ICONS } from "../src/avatar/avatar";
 import { groupNameKey } from "../src/groups/groups";
+import { autoGroupColor } from "../src/groups/colors";
 import { hashPassword } from "../src/server/auth/password";
 import { describeDatabase, isLocalHost } from "../src/server/db-url";
 import { createPrismaClient } from "../src/server/prisma-client";
@@ -290,8 +291,12 @@ async function main() {
     // sans groupe pour montrer l'alerte du tableau de bord
     const teamIds: string[] = [];
     if (index >= SEASONS.length - 2) {
+      const colors: string[] = [];
       for (const [position, name] of TEAMS.entries()) {
-        teamIds.push((await db.seasonGroup.create({ data: { seasonId: season.id, name, nameKey: groupNameKey(name), position } })).id);
+        // spec 021 : couleur automatique (celle du nom de l'équipe)
+        const color = autoGroupColor(name, colors);
+        colors.push(color);
+        teamIds.push((await db.seasonGroup.create({ data: { seasonId: season.id, name, nameKey: groupNameKey(name), position, color } })).id);
       }
     }
     const teamOf = (i: number) => (teamIds.length === 0 || (plan.status === "OPEN" && i % 40 === 39) ? null : teamIds[i % teamIds.length]!);

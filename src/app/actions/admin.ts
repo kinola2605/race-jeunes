@@ -3,23 +3,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { GroupVisibility, RankingMode, RankingVisibility } from "@prisma/client";
 import { requireAdmin } from "@/server/auth/session";
-import {
-  createPlayer,
-  importPlayersCsv,
-  resetPassword,
-  setAccountStatus,
-  updatePlayer,
-  type ImportReport,
-} from "@/server/services/accounts";
+import { createPlayer, importPlayersCsv, resetPassword, setAccountStatus, updatePlayer, type ImportReport } from "@/server/services/accounts";
 import { enrollPlayers, setStartingRanking, unenroll } from "@/server/services/enrollments";
-import {
-  assignGroup,
-  createGroup,
-  deleteGroup,
-  moveGroup,
-  renameGroup,
-  updateGroupVisibility,
-} from "@/server/services/groups";
+import { assignGroup, createGroup, deleteGroup, moveGroup, updateGroup, updateGroupVisibility } from "@/server/services/groups";
+import { safeReturnQuery } from "@/listing";
 import {
   createSeason,
   discardDraft,
@@ -33,7 +20,6 @@ import {
 } from "@/server/services/seasons";
 import { validateRuleSet } from "@/scoring";
 import { db } from "@/server/db";
-import { safeReturnQuery } from "@/listing";
 import { attempt, run, str } from "./util";
 
 // ---------------------------------------------------------------- comptes
@@ -49,10 +35,7 @@ export async function createPlayerAction(_prev: HandoverState, fd: FormData): Pr
     createPlayer(admin, {
       pseudo: str(fd, "pseudo"),
       ranking: str(fd, "ranking"),
-      tags: fd
-        .getAll("tags")
-        .filter((t): t is string => typeof t === "string")
-        .concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
+      tags: fd.getAll("tags").filter((t): t is string => typeof t === "string").concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
       enrollSeasonId: str(fd, "enrollSeasonId") || null,
     }),
   );
@@ -85,10 +68,7 @@ export async function updatePlayerAction(fd: FormData): Promise<void> {
     await updatePlayer(admin, id, {
       pseudo: str(fd, "pseudo"),
       ranking: str(fd, "ranking"),
-      tags: fd
-        .getAll("tags")
-        .filter((t): t is string => typeof t === "string")
-        .concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
+      tags: fd.getAll("tags").filter((t): t is string => typeof t === "string").concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
     });
     return "Modifications enregistrées.";
   });
@@ -121,6 +101,8 @@ export type CreateSeasonState =
       /** saisie réaffichée après une erreur (spec 019, critère 11) */
       values: Record<string, string>;
       groups: string[];
+      /** spec 021 : couleur choisie pour chaque ligne de groupe, dans le même ordre */
+      groupColors: string[];
     }
   | undefined;
 
@@ -128,6 +110,7 @@ export type CreateSeasonState =
 export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData): Promise<CreateSeasonState> {
   const admin = await requireAdmin();
   const groups = fd.getAll("group").filter((v): v is string => typeof v === "string");
+  const groupColors = fd.getAll("groupColor").filter((v): v is string => typeof v === "string");
   const r = await attempt(() =>
     createSeason(admin, {
       slug: str(fd, "slug"),
@@ -135,29 +118,17 @@ export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData)
       startsOn: str(fd, "startsOn") || null,
       endsOn: str(fd, "endsOn") || null,
       rankingMode: (str(fd, "rankingMode") === "EVOLVING" ? "EVOLVING" : "FROZEN") as RankingMode,
-      visibility: (["ALL", "ENROLLED", "SELF"].includes(str(fd, "visibility"))
-        ? str(fd, "visibility")
-        : "ALL") as RankingVisibility,
+      visibility: (["ALL", "ENROLLED", "SELF"].includes(str(fd, "visibility")) ? str(fd, "visibility") : "ALL") as RankingVisibility,
       copyFromRuleSetId: str(fd, "bareme") === "copy" ? str(fd, "copyFromRuleSetId") || null : null,
       groups,
+      groupColors,
       groupVisibility: (str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL") as GroupVisibility,
       groupsCopiedFrom: str(fd, "groupsCopiedFrom") || null,
     }),
   );
   if (!r.ok) {
-    const keys = [
-      "title",
-      "slug",
-      "startsOn",
-      "endsOn",
-      "rankingMode",
-      "visibility",
-      "bareme",
-      "copyFromRuleSetId",
-      "groupVisibility",
-      "groupsCopiedFrom",
-    ];
-    return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups };
+    const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupsCopiedFrom"];
+    return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups, groupColors };
   }
   redirect(`/admin/saisons/${r.data.slug}?ok=${encodeURIComponent("Saison créée en brouillon.")}`);
 }
@@ -167,12 +138,7 @@ export async function seasonTransitionAction(fd: FormData): Promise<void> {
   const id = str(fd, "seasonId");
   const to = str(fd, "to") as "OPEN" | "CLOSED" | "ARCHIVED" | "REOPEN";
   const season = await db.season.findUniqueOrThrow({ where: { id } });
-  const labels = {
-    OPEN: "Saison ouverte.",
-    CLOSED: "Saison clôturée.",
-    ARCHIVED: "Saison archivée.",
-    REOPEN: "Saison rouverte.",
-  };
+  const labels = { OPEN: "Saison ouverte.", CLOSED: "Saison clôturée.", ARCHIVED: "Saison archivée.", REOPEN: "Saison rouverte." };
   await run(`/admin/saisons/${season.slug}`, async () => {
     await transitionSeason(admin, id, to, str(fd, "confirmSlug"));
     revalidatePath("/", "layout");
@@ -228,9 +194,7 @@ export async function publishAction(fd: FormData): Promise<void> {
   await run(`/admin/saisons/${season.slug}/bareme`, async () => {
     await publishDraft(admin, season.id, recalc);
     revalidatePath("/", "layout");
-    return recalc
-      ? "Version publiée et matchs recalculés."
-      : "Version publiée pour les prochains matchs validés.";
+    return recalc ? "Version publiée et matchs recalculés." : "Version publiée pour les prochains matchs validés.";
   });
 }
 
@@ -303,24 +267,28 @@ function backTo(fd: FormData, slug: string): string {
   return `/admin/saisons/${slug}#groupes`;
 }
 
-/** FR-1901 */
+/** FR-1901 ; spec 021 : couleur choisie, ou automatique. */
 export async function createGroupAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await seasonOf(fd);
   await run(backTo(fd, season.slug), async () => {
-    const name = await createGroup(admin, season.id, str(fd, "name"));
+    const name = await createGroup(admin, season.id, str(fd, "name"), str(fd, "color") || null);
     revalidatePath("/", "layout");
     return `Groupe « ${name} » créé.`;
   });
 }
 
-export async function renameGroupAction(fd: FormData): Promise<void> {
+/** FR-1901 ; spec 021, FR-2101 : nom et couleur d'un groupe, enregistrés ensemble. */
+export async function updateGroupAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await seasonOf(fd);
   await run(backTo(fd, season.slug), async () => {
-    const name = await renameGroup(admin, season.id, str(fd, "groupId"), str(fd, "name"));
+    const { name, renamed, recolored } = await updateGroup(admin, season.id, str(fd, "groupId"), str(fd, "name"), str(fd, "color") || null);
     revalidatePath("/", "layout");
-    return `Groupe renommé en « ${name} ».`;
+    if (renamed && recolored) return `Groupe « ${name} » renommé et recoloré.`;
+    if (renamed) return `Groupe renommé en « ${name} ».`;
+    if (recolored) return `Couleur du groupe « ${name} » modifiée.`;
+    return "Aucun changement.";
   });
 }
 

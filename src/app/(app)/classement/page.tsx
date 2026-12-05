@@ -5,6 +5,7 @@ import { resolveSeason } from "@/server/services/player";
 import { groupStandings, playerBreakdown, rowsOfTab } from "@/server/services/standings";
 import { GENERAL_TAB, TEAMS_TAB, pickTab, rankLabel, tabsFor } from "@/groups/groups";
 import { TeamStandings } from "@/components/team-standings";
+import { GroupDot, GroupPill } from "@/components/group-color";
 import { visibleSeasons, listSeasons } from "@/server/services/seasons";
 import { latestPublished } from "@/server/services/scoring";
 import { db } from "@/server/db";
@@ -47,6 +48,8 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
   const tab = pickTab(tabs, sp.groupe, ownGroupId);
   // FR-1941 : la puce « Équipes » affiche le classement des équipes à la place des joueurs
   const showTeams = tab === TEAMS_TAB;
+  // spec 021, FR-2111 : au général, chaque joueur porte la pastille de son groupe
+  const showGroupPills = tab === GENERAL_TAB && groups.length > 0;
   const tabRows = showTeams ? [] : rowsOfTab(all, tab);
   let rows = tabRows;
   let notice: string | null = null;
@@ -159,6 +162,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
                 href={`/classement?${new URLSearchParams({ saison: season.slug, groupe: t.key }).toString()}`}
                 aria-current={tab === t.key ? "true" : undefined}
               >
+                <GroupDot color={t.color} />
                 {t.label}
               </Link>
             ))}
@@ -304,6 +308,11 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
                       {me ? <span className="badge badge-me">Vous</span> : null}
                     </div>
                     <div className="item-meta">
+                      {showGroupPills && r.groupName ? (
+                        <>
+                          <GroupPill name={r.groupName} color={r.groupColor} />{" "}
+                        </>
+                      ) : null}
                       {r.startingRanking} · {r.wins} V {r.losses} D · {r.perfs} perf{r.perfs > 1 ? "s" : ""}
                     </div>
                   </div>
@@ -342,6 +351,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
             columns={[
               { key: "rang", className: "num" },
               { key: "pseudo" },
+              ...(showGroupPills ? [{ key: "groupe", label: "Groupe" }] : []),
               { key: "classement" },
               { key: "etiquettes" },
               { key: "matchs", className: "num" },
@@ -370,6 +380,15 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
                     </span>{" "}
                     {me ? <span className="badge badge-me">Vous</span> : null}
                   </td>
+                  {showGroupPills ? (
+                    <td>
+                      {r.groupName ? (
+                        <GroupPill name={r.groupName} color={r.groupColor} />
+                      ) : (
+                        <span className="subtle">—</span>
+                      )}
+                    </td>
+                  ) : null}
                   <td>{r.startingRanking}</td>
                   <td>
                     {r.tags.map((t) => (
@@ -409,7 +428,8 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
             {detailRow.groupName ? (
               <span className="subtle">
                 {" "}
-                · groupe {detailRow.groupName}, {detailRow.groupRank}e
+                · groupe <GroupPill name={detailRow.groupName} color={detailRow.groupColor} />,{" "}
+                {detailRow.groupRank}e
               </span>
             ) : null}
           </h2>

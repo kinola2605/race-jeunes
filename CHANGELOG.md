@@ -4,7 +4,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
-## [1.17.0] — 2026-12-05
+## [1.18.0] — 2026-12-05
 
 ### Nouveautés — Filtrer, trier et paginer toutes les listes (spec 020)
 - Toutes les listes (classement, mes matchs, joueurs, matchs à valider et traités, journal, saisons,
@@ -28,6 +28,21 @@ Aucune migration.
 - Journal et matchs traités filtrés, triés et paginés en base ; les autres listes, en mémoire côté serveur.
 - Les pages fonctionnent sans JavaScript (formulaires GET et liens) ; avec JavaScript, les filtres
   s'appliquent pendant la saisie.
+
+## [1.17.0] — 2026-12-05
+
+### Nouveautés — Couleurs des groupes (spec 021)
+- Chaque groupe d'une saison peut avoir une **couleur**, choisie dans une palette de 11 couleurs lisibles dans
+  les deux thèmes. Le nom du groupe s'affiche sur une **pastille** de sa couleur : puces du classement,
+  classement des équipes, accueil, « Saisons », Engagements et fiche joueur.
+- **Couleur automatique** à la création : un groupe nommé « Orange » ou « les Verts » prend sa couleur, les
+  autres une couleur encore libre. L'admin la change à tout moment tant que la saison n'est pas clôturée.
+- « Reprendre les groupes de… » reprend aussi leurs couleurs.
+
+### Technique — Couleurs des groupes (spec 021)
+- **Migration** additive `20261205210000_group_color` : colonne `SeasonGroup.color` (clé de palette, `NULL` =
+  sans couleur). Les groupes existants restent sans couleur.
+- Palette et couleur automatique dans `src/groups/colors.ts` ; tokens `color.group.*` (fond + encre ≥ 4,5:1).
 
 ## [1.16.0] — 2026-12-05
 

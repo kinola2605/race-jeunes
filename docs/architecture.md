@@ -91,7 +91,7 @@ erDiagram
 | `Season` | Saison : identifiant, titre, statut, mode de classement, visibilité |
 | `ScoringRuleSet` | Une version de barème (brouillon ou publiée), règles en JSON, numérotée par saison |
 | `Enrollment` | Engagement d'un joueur dans une saison : classement de départ, objectif de matchs, groupe |
-| `SeasonGroup` | Groupe (équipe) d'une saison : nom unique dans la saison, ordre d'affichage. Rangs de groupe et classement des équipes calculés à l'affichage (`src/groups/`) |
+| `SeasonGroup` | Groupe (équipe) d'une saison : nom unique dans la saison, ordre d'affichage, couleur facultative (palette fermée, `src/groups/colors.ts`). Rangs de groupe et classement des équipes calculés à l'affichage (`src/groups/`) |
 | `Match` | Match déclaré : joueur A, joueur B ou adversaire extérieur, score, type, tournoi, statut, classements figés à la validation |
 | `PointsEntry` | Points d'un joueur pour un match, avec la version de barème et le détail du calcul |
 | `RecalcRun` | Trace d'un recalcul, avec son résumé avant/après |
