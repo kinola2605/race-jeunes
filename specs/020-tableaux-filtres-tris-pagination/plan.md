@@ -1,7 +1,7 @@
 # Plan technique — Tableaux : filtres par colonne, tris et pagination
 
 **Spec** [spec.md](spec.md) · **Constitution** [constitution.md](../../.specify/memory/constitution.md) · **Date** 2026-12-05
-· **Version visée** mineure suivante (1.16.0 ou 1.17.0 selon l'ordre de sortie avec la spec 019)
+· **Version visée** 1.18.0
 
 ## 1. Résumé
 
@@ -37,7 +37,7 @@ Noms courts en français, cohérents avec les paramètres existants (`saison`, `
 | `tri` | clé de colonne, préfixée de `-` pour l'ordre décroissant | `tri=-matchs` |
 | `f.<colonne>` texte | chaîne, 60 caractères au plus | `f.pseudo=lea` |
 | `f.<colonne>` choix | valeur répétée | `f.statut=ACTIVE&f.statut=TEMPORARY` |
-| `f.<colonne>` plage | `min..max`, une borne peut manquer | `f.saisons=2..`, `f.date=2026-11-01..2026-11-30` |
+| `f.<colonne>.min` / `f.<colonne>.max` plage | deux paramètres, une borne peut manquer | `f.saisons.min=2`, `f.date.min=2026-11-01&f.date.max=2026-11-30` |
 | `page` | entier ≥ 1 | `page=4` |
 | `par` | 25, 50 ou 100 | `par=50` |
 
@@ -58,7 +58,7 @@ Noms courts en français, cohérents avec les paramètres existants (`saison`, `
 | `src/listing/params.ts` | `parseListState(def, searchParams)` : schéma Zod construit depuis la déf. ; ignore l'inconnu et l'invalide (FR-2001, § 6 de la spec) ; tronque le texte à 60 caractères ; échange une plage inversée (FR-2025) ; écarte une valeur choix absente des options (étiquette supprimée). `listHref(def, state, patch, base)` : construit l'URL d'un tri, d'un filtre, d'une page ; tout changement de tri ou de filtre remet `page` à 1 (FR-2013) ; garde les autres paramètres de la page (`saison`, `vue`, l'autre liste des Engagements). `activeFilters(def, state)` → puces du résumé avec l'URL de suppression de chacune (FR-2023). |
 | `src/listing/paginate.ts` | `paginate(total, page, size)` → `{ page, pages, skip, take, from, to }` avec ramenée sur la dernière page existante (FR-2032) ; `pageWindow(page, pages)` → `[1, "…", 4, 5, 6, 7, 8, "…", 13]` (FR-2031). |
 | `src/listing/apply.ts` | Mode mémoire : `applyList(def, rows, state)` → `{ rows, total, unfiltered, pageInfo }` : filtre (texte sans casse ni accents via la normalisation NFD déjà utilisée pour les tournois ; choix en OU ; plages bornes incluses ; ET entre colonnes, FR-2022), tri stable puis `tieBreak`, découpe. `pageOf(def, rows, state, predicate)` : page où se trouve une ligne, ou `null` si les filtres l'excluent (FR-2071). |
-| `src/listing/prisma.ts` | Mode base : `toPrismaOrderBy(def, state)` (tri + départage `id`), aides `textContains(field, v)` (`contains`, `mode: "insensitive"` — Prisma échappe déjà `%` et `_`), `dateRange`, `intRange`. Le `where` propre à chaque liste reste écrit dans son service. |
+| _(pas de `src/listing/prisma.ts`)_ | Prévu au départ ; finalement, chaque service en mode base (`auditEntries`, `closedMatchesPage`) écrit son `where` et son `orderBy` à partir de l'état de liste, départage par `id`. Les jours du journal sont bornés à Europe/Paris par `src/listing/dates.ts`. |
 | `src/listing/lists.ts` | Les définitions des listes de la spec (FR-2060 à FR-2067) : `standingsList`, `accountsList`, `auditList`, `pendingList`, `closedMatchesList`, `myMatchesList`, `toEnrollList`, `enrolledList`, `seasonsList`. Le tri « Classement » utilise `rungOf` / `LADDER` de `src/scoring/ladder.ts` ; le filtre série réutilise `seriesOf`. |
 | `src/listing/*.test.ts` | Tests d'abord (constitution II) : paramètres invalides, alias, bornes et plages inversées, échappement, remise en page 1, fenêtre de pagination (1 page, 2 pages, 13 pages, bords), page hors bornes, **départage stable** (deux tris successifs sur des lignes à égalité donnent toujours le même ordre, aucune ligne en double entre la page n et n+1), tri du classement FFT, rangs du classement conservés après tri et filtre (FR-2070), `pageOf`. |
 
@@ -83,7 +83,7 @@ Noms courts en français, cohérents avec les paramètres existants (`saison`, `
 | `src/server/services/matches.ts` | `closedMatchesPage(state, statuses, seasonIds)` en mode base pour « Validés » et « Refusés / annulés » des saisons ouvertes : filtres date, saison, joueur (`playerA.pseudoKey` OU `playerB.pseudoKey` OU `externalLabel` contient), tournoi, type, statut ; fin du `.slice(0, 60)` (FR-2033). `pendingMatches` inchangé (mémoire). |
 | `src/server/services/accounts.ts` | `listAccounts` garde sa requête (sans `q` ni `filter`, remplacés par la liste) et renvoie toutes les lignes ; le filtrage, le tri et la pagination passent par `applyList(accountsList, …)`. `accountCounts` inchangé. |
 | `src/server/services/enrollments.ts`, `standings.ts`, `seasons.ts` | Inchangés : les lignes sont passées à `applyList`. `enrollmentBoard` ajoute le nombre de matchs joués par engagé (déjà calculé dans la page, déplacé dans le service). |
-| `src/app/api/export/[kind]/route.ts` | Lit les mêmes paramètres de liste (`parseListState`) : classement → `applyList` sans pagination ; matchs → mêmes filtres que `closedMatchesPage` sans `skip` / `take` ; journal → `auditEntries` sans pagination (plafond de sécurité 50 000 lignes). Nom `…-filtre.csv` dès qu'un filtre est actif (FR-2051). L'audit « Export CSV » note les filtres. Les liens d'export des écrans reprennent la requête courante ; un second lien « Tout exporter » garde l'export complet. |
+| `src/app/api/export/[kind]/route.ts` | Lit les mêmes paramètres de liste (`parseListState`) : classement → `applyList` sans pagination ; journal → `auditEntries` sans pagination (plafond de sécurité 50 000 lignes). Nom `…-filtre.csv` dès qu'un filtre est actif (FR-2051) ; l'export des matchs reste complet, l'écran Matchs n'ayant pas de lien d'export. L'audit « Export CSV » note les filtres. Les liens d'export des écrans reprennent la requête courante ; un second lien « Tout exporter » garde l'export complet. |
 | `src/app/actions/*.ts` | Les actions de liste (valider / refuser / annuler des matchs, engager / retirer, activer / désactiver un compte depuis la liste) reçoivent un champ caché `retour` = requête courante ; la redirection reprend cette requête après avoir vérifié qu'elle ne contient qu'une chaîne de requête (`?…`) pour le **même chemin** (pas de redirection ouverte, constitution VI). La page vidée par l'action est ramenée sur la dernière page existante par `paginate` (FR-2050, § 6 de la spec). |
 
 ## 7. Écrans
@@ -120,7 +120,7 @@ Noms courts en français, cohérents avec les paramètres existants (`saison`, `
 | Niveau | Contenu |
 |---|---|
 | Unitaires (Vitest) | `src/listing/*.test.ts` (§ 4). Seuils de couverture actuels étendus à `src/listing/`. |
-| E2E (Playwright) | `tests/e2e/listes.spec.ts`, sur `db:seed:volume` (64 joueurs, ≈ 1 400 matchs) : critères 1 et 2 (pagination et tri des joueurs, `aria-sort`, URL), 3 (filtres combinés, résumé, URL rejouée dans un nouvel onglet), 4 (journal au-delà de 200, filtres type et dates), 5 et 6 (retour en page 1, page hors bornes), 7 (« Voir ma ligne »), 8 (rangs non renumérotés), 9 (« Tout cocher » et validation qui garde les filtres), 10 (export filtré), 11 (panneau mobile en viewport 375 px), 12 (JavaScript désactivé), 13 (droits avant filtres). |
+| E2E (Playwright) | `tests/e2e/listes.spec.ts`, sur le seul `db:seed` de la CI (les matchs « Validés » de l'admin fournissent une liste de plusieurs pages) : critères 1, 5 et 6 (pagination, retour en page 1, page hors bornes), 2 et 3 (tri des joueurs, `aria-sort`, filtres combinés, URL rejouée dans un nouvel onglet), 7 et 8 (« Voir ma ligne », rangs non renumérotés, bandeau), 9 (« Tout cocher » sur la page, retour filtré), 10 (export filtré du journal), 11 (panneau mobile), 12 (JavaScript désactivé). Le critère 4 est couvert par les tests unitaires des bornes de jours (`src/listing/dates.test.ts`) et la vérification manuelle sur `db:seed:volume` ; le critère 13 tient à l'ordre du code du classement (lignes vidées par la visibilité avant `listInMemory`), relu et vérifié manuellement. |
 | Accessibilité | Contrôle axe existant étendu aux pages Joueurs, Journal, Classement filtrés et paginés. |
 | Non-régression | Suite E2E existante verte ; les anciens paramètres (`tag`, `serie`, `q`, `filtre`, `type`) testés comme alias. |
 

@@ -1,6 +1,7 @@
 import "server-only";
 import type { MatchKind, Prisma } from "@prisma/client";
 import { isRanking, parseScore, tournamentKey } from "@/scoring";
+import { choiceFilter, dateFilter, paginate, textFilter, type ListState } from "@/listing";
 import { UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
 import { computeEntries, latestPublished, referenceRanking } from "./scoring";
 import { assertWritable } from "./seasons";
@@ -191,6 +192,45 @@ export async function matchesOfSeason(seasonId: string, status?: "VALIDATED" | "
     include: matchInclude,
     orderBy: [{ playedOn: "desc" }, { createdAt: "desc" }],
   });
+}
+
+/**
+ * Spec 020, FR-2064 — vues « Validés » et « Refusés / annulés » des saisons ouvertes, filtrées, triées et
+ * paginées en base (fin du plafond de 60 matchs, FR-2033).
+ */
+export async function closedMatchesPage(state: ListState, view: "valides" | "clos", seasonIds: readonly string[]) {
+  const seasons = choiceFilter(state, "saison");
+  const kinds = choiceFilter(state, "type") as MatchKind[] | undefined;
+  const statuses = choiceFilter(state, "statut") as ("REFUSED" | "CANCELLED")[] | undefined;
+  const dates = dateFilter(state, "date");
+  const player = textFilter(state, "joueur");
+  const tournament = textFilter(state, "tournoi");
+  const base: Prisma.MatchWhereInput = {
+    season: { id: { in: [...seasonIds] } },
+    status: view === "valides" ? "VALIDATED" : { in: ["REFUSED", "CANCELLED"] },
+  };
+  const and: Prisma.MatchWhereInput[] = [];
+  if (seasons) and.push({ season: { slug: { in: [...seasons] } } });
+  if (kinds) and.push({ kind: { in: kinds } });
+  if (statuses && view === "clos") and.push({ status: { in: statuses } });
+  if (dates) and.push({ playedOn: { ...(dates.min ? { gte: new Date(`${dates.min}T00:00:00Z`) } : {}), ...(dates.max ? { lte: new Date(`${dates.max}T00:00:00Z`) } : {}) } });
+  if (tournament) and.push({ tournament: { contains: tournament, mode: "insensitive" } });
+  if (player)
+    and.push({
+      OR: [
+        { playerA: { pseudo: { contains: player, mode: "insensitive" } } },
+        { playerB: { pseudo: { contains: player, mode: "insensitive" } } },
+        { externalLabel: { contains: player, mode: "insensitive" } },
+      ],
+    });
+  const where: Prisma.MatchWhereInput = { ...base, ...(and.length ? { AND: and } : {}) };
+  const dir = state.sort.dir;
+  const orderBy: Prisma.MatchOrderByWithRelationInput[] =
+    state.sort.key === "saison" ? [{ season: { title: dir } }, { playedOn: "desc" }, { id: "desc" }] : [{ playedOn: dir }, { createdAt: dir }, { id: dir }];
+  const [total, unfiltered] = await Promise.all([db.match.count({ where }), and.length ? db.match.count({ where: base }) : null]);
+  const page = paginate(total, state.page, state.size);
+  const rows = await db.match.findMany({ where, include: matchInclude, orderBy, skip: page.skip, take: page.size });
+  return { rows, page, unfiltered: unfiltered ?? total };
 }
 
 /** FR-105 : même paire, même date, plusieurs saisies non refusées/annulées. */

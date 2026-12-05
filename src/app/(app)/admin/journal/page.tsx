@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { auditEntries } from "@/server/services/dashboard";
 import { Icon, PageHead, formatDateTime } from "@/components/ui";
+import { ListFrame, ListTable } from "@/components/listing/list";
+import { choiceFilter, openList, type RawParams } from "@/listing";
+import { AUDIT_TYPES, auditList } from "@/listing/lists";
 
 export const metadata: Metadata = { title: "Journal d'audit" };
-
-const TYPES = ["Compte", "Saison", "Barème", "Engagement", "Groupe", "Match", "Import", "Sécurité", "Export", "Apparence"];
 
 /** Libellés lisibles des détails techniques (spec 011). Une clé inconnue est affichée telle quelle. */
 const DETAIL_LABELS: Record<string, string> = {
@@ -42,16 +43,26 @@ function detailText(details: unknown): string {
     .join(" · ");
 }
 
-const dayOf = (d: Date) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
-const timeOf = (d: Date) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+const dayOf = (d: Date) =>
+  d.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Paris",
+  });
+const timeOf = (d: Date) =>
+  d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
-/** E13 — FR-142 */
-export default async function JournalPage({ searchParams }: { searchParams: Promise<{ type?: string; q?: string }> }) {
+/** E13 — FR-142 ; filtres, tris et pagination : spec 020, FR-2062 */
+export default async function JournalPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const sp = await searchParams;
-  const type = TYPES.includes(sp.type ?? "") ? sp.type : undefined;
-  const entries = await auditEntries({ type, q: sp.q?.slice(0, 60), take: 200 });
-  const href = (t?: string) => `/admin/journal?${new URLSearchParams({ ...(t ? { type: t } : {}), ...(sp.q ? { q: sp.q } : {}) }).toString()}`;
-  // sur mobile : regroupement par jour, dans l'ordre déjà fourni (du plus récent au plus ancien)
+  const list = openList(auditList, sp, { base: "/admin/journal" });
+  const { rows: entries, page, unfiltered } = await auditEntries(list.state);
+  const type = choiceFilter(list.state, "type");
+  const onlyType = type?.length === 1 ? type[0] : undefined;
+  const exportQuery = list.exportQuery();
+  // sur mobile : regroupement par jour, dans l'ordre affiché
   const days: { day: string; items: typeof entries }[] = [];
   for (const e of entries) {
     const day = dayOf(e.at);
@@ -63,94 +74,105 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <div className="head-row">
-        <PageHead eyebrow="Traçabilité" title="Journal d'audit" lead="Lecture seule · non modifiable · aucune donnée personnelle ni mot de passe" />
-        <a className="btn btn-secondary btn-sm" href={`/api/export/journal${type ? `?type=${encodeURIComponent(type)}` : ""}`} aria-label="Exporter (CSV)">
+        <PageHead
+          eyebrow="Traçabilité"
+          title="Journal d'audit"
+          lead="Lecture seule · non modifiable · aucune donnée personnelle ni mot de passe"
+        />
+        <a
+          className="btn btn-secondary btn-sm"
+          href={`/api/export/journal${exportQuery ? `?${exportQuery}` : ""}`}
+          aria-label={list.active.length ? "Exporter les entrées filtrées (CSV)" : "Exporter (CSV)"}
+        >
           <Icon name="download" />
           CSV
         </a>
       </div>
-      <form className="toolbar" method="get" role="search">
-        <div className="search">
-          <label htmlFor="q" className="sr-only">
-            Rechercher
-          </label>
-          <Icon name="search" />
-          <input className="input" id="q" name="q" type="search" placeholder="Pseudo, saison, action…" defaultValue={sp.q} />
-          <button className="icon-btn" type="submit" aria-label="Rechercher">
-            <Icon name="chev-r" />
-          </button>
-        </div>
-        {type ? <input type="hidden" name="type" value={type} /> : null}
-      </form>
+      {/* Spec 020, FR-2000 : les puces de type restent des raccourcis du filtre de la colonne Type. */}
       <div className="filter-row mb-4" role="group" aria-label="Filtrer par type">
         <span className="filter-label" aria-hidden="true">
           Type
         </span>
-        <Link className={`chip${!type ? " is-on" : ""}`} href={href()}>
+        <Link
+          className="chip"
+          href={list.href({ filters: { type: undefined } }, list.anchor)}
+          scroll={false}
+          aria-current={!type ? "true" : undefined}
+        >
           Tout
         </Link>
-        {TYPES.map((t) => (
-          <Link key={t} className={`chip${type === t ? " is-on" : ""}`} href={href(t)}>
+        {AUDIT_TYPES.map((t) => (
+          <Link
+            key={t}
+            className="chip"
+            href={list.href({ filters: { type: { kind: "choice", values: [t] } } }, list.anchor)}
+            scroll={false}
+            aria-current={onlyType === t ? "true" : undefined}
+          >
             {t}
           </Link>
         ))}
       </div>
-      <div className="hide-tablet-up">
-        {days.map((d) => (
-          <section key={d.day} aria-label={d.day}>
-            <h2 className="section-title day-title">{d.day}</h2>
-            <ul className="list">
-              {d.items.map((e) => (
-                <li key={e.id}>
-                  <div className="item" style={{ alignItems: "flex-start" }}>
-                    <span className="log-time">{timeOf(e.at)}</span>
-                    <div className="item-main">
-                      <div className="item-title">
-                        {e.action} <span className="badge badge-tag">{e.type}</span>
+      <ListFrame
+        list={list}
+        page={page}
+        unfiltered={unfiltered}
+        empty={<p className="muted">Aucune entrée.</p>}
+      >
+        <div className="hide-tablet-up">
+          {days.map((d) => (
+            <section key={d.day} aria-label={d.day}>
+              <h2 className="section-title day-title">{d.day}</h2>
+              <ul className="list">
+                {d.items.map((e) => (
+                  <li key={e.id}>
+                    <div className="item" style={{ alignItems: "flex-start" }}>
+                      <span className="log-time">{timeOf(e.at)}</span>
+                      <div className="item-main">
+                        <div className="item-title">
+                          {e.action} <span className="badge badge-tag">{e.type}</span>
+                        </div>
+                        {e.target ? <div className="item-meta strong">{e.target}</div> : null}
+                        {detailText(e.details) ? (
+                          <div className="item-meta">{detailText(e.details)}</div>
+                        ) : null}
+                        <div className="item-meta">par {e.actorPseudo}</div>
                       </div>
-                      {e.target ? <div className="item-meta strong">{e.target}</div> : null}
-                      {detailText(e.details) ? <div className="item-meta">{detailText(e.details)}</div> : null}
-                      <div className="item-meta">par {e.actorPseudo}</div>
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      <div className="table-wrap hide-mobile">
-        <table className="table">
-          <caption className="sr-only">Journal d&apos;audit</caption>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Auteur</th>
-              <th>Type</th>
-              <th>Action</th>
-              <th>Cible</th>
-              <th>Détail</th>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <ListTable
+          list={list}
+          caption="Journal d'audit"
+          columns={[
+            { key: "date" },
+            { key: "auteur" },
+            { key: "type" },
+            { key: "action" },
+            { key: "cible" },
+            { key: "detail" },
+          ]}
+        >
+          {entries.map((e) => (
+            <tr key={e.id}>
+              <td className="num" style={{ whiteSpace: "nowrap" }}>
+                {formatDateTime(e.at)}
+              </td>
+              <td>{e.actorPseudo}</td>
+              <td>
+                <span className="badge badge-tag">{e.type}</span>
+              </td>
+              <td className="strong">{e.action}</td>
+              <td className="small">{e.target}</td>
+              <td className="muted small">{detailText(e.details)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {entries.map((e) => (
-              <tr key={e.id}>
-                <td className="num" style={{ whiteSpace: "nowrap" }}>
-                  {formatDateTime(e.at)}
-                </td>
-                <td>{e.actorPseudo}</td>
-                <td>
-                  <span className="badge badge-tag">{e.type}</span>
-                </td>
-                <td className="strong">{e.action}</td>
-                <td className="small">{e.target}</td>
-                <td className="muted small">{detailText(e.details)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {entries.length === 0 ? <p className="muted">Aucune entrée.</p> : null}
+          ))}
+        </ListTable>
+      </ListFrame>
     </>
   );
 }

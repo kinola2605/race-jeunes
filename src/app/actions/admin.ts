@@ -6,6 +6,7 @@ import { requireAdmin } from "@/server/auth/session";
 import { createPlayer, importPlayersCsv, resetPassword, setAccountStatus, updatePlayer, type ImportReport } from "@/server/services/accounts";
 import { enrollPlayers, setStartingRanking, unenroll } from "@/server/services/enrollments";
 import { assignGroup, createGroup, deleteGroup, moveGroup, updateGroup, updateGroupVisibility } from "@/server/services/groups";
+import { safeReturnQuery } from "@/listing";
 import {
   createSeason,
   discardDraft,
@@ -218,11 +219,16 @@ export async function discardDraftAction(fd: FormData): Promise<void> {
 
 // ---------------------------------------------------------------- engagements
 
+/** Spec 020, FR-2050 : retour sur les listes d'engagements avec leurs filtres, tris et pages (jamais une adresse libre). */
+function engagements(fd: FormData, slug: string): string {
+  return `/admin/saisons/${slug}/engagements${safeReturnQuery(str(fd, "retour"))}`;
+}
+
 export async function enrollAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
   const ids = fd.getAll("userId").filter((v): v is string => typeof v === "string");
-  await run(`/admin/saisons/${season.slug}/engagements`, async () => {
+  await run(engagements(fd, season.slug), async () => {
     const n = await enrollPlayers(admin, season.id, ids, str(fd, "groupId") || null);
     revalidatePath("/", "layout");
     return `${n} joueur${n > 1 ? "s" : ""} engagé${n > 1 ? "s" : ""}.`;
@@ -232,7 +238,7 @@ export async function enrollAction(fd: FormData): Promise<void> {
 export async function unenrollAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
-  await run(`/admin/saisons/${season.slug}/engagements`, async () => {
+  await run(engagements(fd, season.slug), async () => {
     await unenroll(admin, season.id, str(fd, "userId"));
     return "Engagement retiré.";
   });
@@ -241,7 +247,7 @@ export async function unenrollAction(fd: FormData): Promise<void> {
 export async function startingRankingAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
-  await run(`/admin/saisons/${season.slug}/engagements`, async () => {
+  await run(engagements(fd, season.slug), async () => {
     await setStartingRanking(admin, season.id, str(fd, "userId"), str(fd, "ranking"));
     return "Classement de départ modifié.";
   });
@@ -256,10 +262,7 @@ async function seasonOf(fd: FormData) {
 /** Retour vers la page d'origine du formulaire (saison, engagements ou fiche joueur), jamais une adresse libre. */
 function backTo(fd: FormData, slug: string): string {
   const back = str(fd, "back");
-  if (back === "engagements") {
-    const filter = str(fd, "filtre");
-    return `/admin/saisons/${slug}/engagements${filter ? `?groupe=${encodeURIComponent(filter)}` : ""}`;
-  }
+  if (back === "engagements") return engagements(fd, slug);
   if (back === "joueur") return `/admin/joueurs/${encodeURIComponent(str(fd, "playerId"))}?onglet=saisons`;
   return `/admin/saisons/${slug}#groupes`;
 }
