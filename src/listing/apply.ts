@@ -16,7 +16,15 @@ export function paginate(total: number, page: number, size: number): PageInfo {
   const pages = Math.max(1, Math.ceil(total / size));
   const p = Math.min(Math.max(1, Math.floor(page)), pages);
   const skip = (p - 1) * size;
-  return { page: p, pages, size, skip, from: total === 0 ? 0 : skip + 1, to: Math.min(total, skip + size), total };
+  return {
+    page: p,
+    pages,
+    size,
+    skip,
+    from: total === 0 ? 0 : skip + 1,
+    to: Math.min(total, skip + size),
+    total,
+  };
 }
 
 /** Numéros affichés autour de la page courante : « 1 … 4 5 6 7 8 … 13 » (FR-2031). */
@@ -75,9 +83,15 @@ function tieCompare(a: string, b: string): number {
 }
 
 /** Filtre puis trie (sans découper) : ET entre colonnes, OU entre valeurs d'un choix (FR-2022), départage stable. */
-export function filterAndSort<R>(def: ListDef<R>, rows: readonly R[], state: ListState): R[] {
+export function filterAndSort<R, T extends R = R>(
+  def: ListDef<R>,
+  rows: readonly T[],
+  state: ListState,
+): T[] {
   const active = def.columns.filter((c) => state.filters[c.key]);
-  const out = active.length ? rows.filter((r) => active.every((c) => matches(c, r, state.filters[c.key]!))) : [...rows];
+  const out = active.length
+    ? rows.filter((r) => active.every((c) => matches(c, r, state.filters[c.key]!)))
+    : [...rows];
   const col = def.columns.find((c) => c.key === state.sort.key);
   const get = col && typeof col.sort === "function" ? col.sort : undefined;
   const sign = state.sort.dir === "desc" ? -1 : 1;
@@ -86,7 +100,10 @@ export function filterAndSort<R>(def: ListDef<R>, rows: readonly R[], state: Lis
   return out
     .map((r, i) => ({ r, i, k: get ? get(r) : null }))
     .sort((x, y) => {
-      const byKey = x.k === null || y.k === null ? (x.k === null ? 1 : 0) - (y.k === null ? 1 : 0) : sign * compare(x.k, y.k);
+      const byKey =
+        x.k === null || y.k === null
+          ? (x.k === null ? 1 : 0) - (y.k === null ? 1 : 0)
+          : sign * compare(x.k, y.k);
       return byKey || (tie ? tieCompare(tie(x.r), tie(y.r)) : 0) || x.i - y.i;
     })
     .map((x) => x.r);
@@ -103,7 +120,11 @@ export interface Applied<R> {
 }
 
 /** Mode mémoire (plan § 1) : filtre, trie et découpe la page. */
-export function applyList<R>(def: ListDef<R>, rows: readonly R[], state: ListState): Applied<R> {
+export function applyList<R, T extends R = R>(
+  def: ListDef<R>,
+  rows: readonly T[],
+  state: ListState,
+): Applied<T> {
   const all = filterAndSort(def, rows, state);
   const page = paginate(all.length, state.page, state.size);
   return { rows: all.slice(page.skip, page.skip + page.size), all, page, unfiltered: rows.length };

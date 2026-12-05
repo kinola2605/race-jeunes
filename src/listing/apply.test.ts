@@ -36,11 +36,20 @@ const rows: Row[] = [
   { id: "5", name: "Éric", n: 7, d: "2026-12-01", tags: [], on: true },
 ];
 const names = (rs: Row[]) => rs.map((r) => r.name);
-const run = (raw: Record<string, string | string[]>) => names(filterAndSort(def, rows, parseListState(def, raw)));
+const run = (raw: Record<string, string | string[]>) =>
+  names(filterAndSort(def, rows, parseListState(def, raw)));
 
 describe("paginate et pageWindow — FR-2030 à FR-2032", () => {
   it("découpe et annonce « 26–50 sur 312 »", () => {
-    expect(paginate(312, 2, 25)).toEqual({ page: 2, pages: 13, size: 25, skip: 25, from: 26, to: 50, total: 312 });
+    expect(paginate(312, 2, 25)).toEqual({
+      page: 2,
+      pages: 13,
+      size: 25,
+      skip: 25,
+      from: 26,
+      to: 50,
+      total: 312,
+    });
     expect(paginate(312, 13, 25)).toMatchObject({ from: 301, to: 312 });
   });
 
@@ -110,25 +119,63 @@ describe("tri en mémoire — FR-2010, FR-2012", () => {
   });
 
   it("départage par ordre binaire quand l'ordre français confond deux clés", () => {
-    const d: ListDef<{ k: string }> = { id: "x", noun: ["a", "b"], columns: [{ key: "c", label: "c", sort: () => 1 }], defaultSort: { key: "c", dir: "asc" }, tieBreak: (r) => r.k };
-    const out = filterAndSort(d, [{ k: "b" }, { k: "B" }, { k: "a" }, { k: "b" }], parseListState(d, {})).map((r) => r.k);
+    const d: ListDef<{ k: string }> = {
+      id: "x",
+      noun: ["a", "b"],
+      columns: [{ key: "c", label: "c", sort: () => 1 }],
+      defaultSort: { key: "c", dir: "asc" },
+      tieBreak: (r) => r.k,
+    };
+    const out = filterAndSort(d, [{ k: "b" }, { k: "B" }, { k: "a" }, { k: "b" }], parseListState(d, {})).map(
+      (r) => r.k,
+    );
     expect(out).toEqual(["a", "B", "b", "b"]);
   });
 
   it("sans départage ni tri connu, garde l'ordre d'arrivée", () => {
-    const d: ListDef<{ k: string }> = { id: "x", noun: ["a", "b"], columns: [], defaultSort: { key: "absent", dir: "asc" } };
-    expect(filterAndSort(d, [{ k: "b" }, { k: "a" }], parseListState(d, {})).map((r) => r.k)).toEqual(["b", "a"]);
+    const d: ListDef<{ k: string }> = {
+      id: "x",
+      noun: ["a", "b"],
+      columns: [],
+      defaultSort: { key: "absent", dir: "asc" },
+    };
+    expect(filterAndSort(d, [{ k: "b" }, { k: "a" }], parseListState(d, {})).map((r) => r.k)).toEqual([
+      "b",
+      "a",
+    ]);
     // une colonne triée en base (sort: true) ne trie pas en mémoire
-    expect(run({ tri: "base" })).toEqual(["Léa", "Hugo", "lea2", "Zoé", "Éric"].sort((a, b) => Number(rows.find((r) => r.name === a)!.id) - Number(rows.find((r) => r.name === b)!.id)));
+    expect(run({ tri: "base" })).toEqual(
+      ["Léa", "Hugo", "lea2", "Zoé", "Éric"].sort(
+        (a, b) => Number(rows.find((r) => r.name === a)!.id) - Number(rows.find((r) => r.name === b)!.id),
+      ),
+    );
   });
 });
 
 describe("applyList et pageOf — FR-2030, FR-2071", () => {
-  const many = Array.from({ length: 60 }, (_, i) => ({ id: String(i).padStart(2, "0"), name: `J${String(i).padStart(2, "0")}`, n: i, d: null, tags: [], on: true }));
+  const many = Array.from({ length: 60 }, (_, i) => ({
+    id: String(i).padStart(2, "0"),
+    name: `J${String(i).padStart(2, "0")}`,
+    n: i,
+    d: null,
+    tags: [],
+    on: true,
+  }));
 
   it("renvoie la page, le total filtré et le total avant filtres", () => {
     const a = applyList(def, many, parseListState(def, { page: "3" }));
-    expect(a.rows.map((r) => r.name)).toEqual(["J50", "J51", "J52", "J53", "J54", "J55", "J56", "J57", "J58", "J59"]);
+    expect(a.rows.map((r) => r.name)).toEqual([
+      "J50",
+      "J51",
+      "J52",
+      "J53",
+      "J54",
+      "J55",
+      "J56",
+      "J57",
+      "J58",
+      "J59",
+    ]);
     expect(a.page).toMatchObject({ page: 3, pages: 3, from: 51, to: 60, total: 60 });
     expect(a.unfiltered).toBe(60);
     expect(a.all).toHaveLength(60);

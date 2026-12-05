@@ -3,7 +3,11 @@ import { revalidatePath } from "next/cache";
 import type { MatchKind } from "@prisma/client";
 import { requireAdmin, requireUser } from "@/server/auth/session";
 import { cancelMatch, declareMatch, refuseMatch, validateMatches } from "@/server/services/matches";
+import { safeReturnQuery } from "@/listing";
 import { run, str } from "./util";
+
+/** Spec 020, FR-2050 : retour sur la file avec les mêmes filtres, tri et page (jamais une adresse libre). */
+const queue = (fd: FormData | undefined) => `/admin/matchs${fd ? safeReturnQuery(str(fd, "retour")) : ""}`;
 
 /** FR-100 / FR-101 */
 export async function declareMatchAction(fd: FormData): Promise<void> {
@@ -38,7 +42,7 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
 export async function validateMatchesAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const ids = fd.getAll("matchId").filter((v): v is string => typeof v === "string");
-  await run("/admin/matchs", async () => {
+  await run(queue(fd), async () => {
     await validateMatches(admin, ids);
     revalidatePath("/", "layout");
     return ids.length > 1 ? `${ids.length} matchs validés.` : "Match validé.";
@@ -46,9 +50,9 @@ export async function validateMatchesAction(fd: FormData): Promise<void> {
 }
 
 /** Validation d'un seul match (bouton de ligne), indépendamment des cases cochées. */
-export async function validateOneAction(matchId: string): Promise<void> {
+export async function validateOneAction(matchId: string, fd?: FormData): Promise<void> {
   const admin = await requireAdmin();
-  await run("/admin/matchs", async () => {
+  await run(queue(fd), async () => {
     await validateMatches(admin, [matchId]);
     revalidatePath("/", "layout");
     return "Match validé.";
@@ -57,7 +61,7 @@ export async function validateOneAction(matchId: string): Promise<void> {
 
 export async function refuseMatchAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
-  await run("/admin/matchs", async () => {
+  await run(queue(fd), async () => {
     await refuseMatch(admin, str(fd, "matchId"), str(fd, "reason"));
     return "Match refusé.";
   });
@@ -66,8 +70,7 @@ export async function refuseMatchAction(fd: FormData): Promise<void> {
 /** FR-107 */
 export async function cancelMatchAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
-  const back = str(fd, "back") || "/admin/matchs";
-  await run(back.startsWith("/admin") ? back : "/admin/matchs", async () => {
+  await run(queue(fd), async () => {
     await cancelMatch(admin, str(fd, "matchId"));
     revalidatePath("/", "layout");
     return "Match annulé.";

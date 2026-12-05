@@ -7,8 +7,8 @@ import { ALL, type ChoiceOption, type ColumnDef, type ListDef } from "./types";
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 /** échelon FFT (meilleur = plus grand), pour trier par classement dans l'ordre de l'échelle */
-const rung = (r: string) => (isRanking(r) ? rungOf(r) : null);
-const series = (r: string) => (isRanking(r) ? seriesOf(r) : null);
+const rung = (r: string | null) => (isRanking(r) ? rungOf(r) : null);
+const series = (r: string | null) => (isRanking(r) ? seriesOf(r) : null);
 /** clé de départage « du plus récent au plus ancien » sous forme de texte croissant */
 const newestFirst = (d: Date) => String(9e15 - d.getTime()).padStart(16, "0");
 
@@ -22,8 +22,16 @@ export const YES_NO: readonly ChoiceOption[] = [
   { value: "non", label: "Non" },
 ];
 
-function rankingColumn<R>(get: (r: R) => string, label = "Classement"): ColumnDef<R> {
-  return { key: "classement", label, sort: (r) => rung(get(r)), firstDir: "desc", filter: "choice", options: SERIES_OPTIONS, value: (r) => series(get(r)) };
+function rankingColumn<R>(get: (r: R) => string | null, label = "Classement"): ColumnDef<R> {
+  return {
+    key: "classement",
+    label,
+    sort: (r) => rung(get(r)),
+    firstDir: "desc",
+    filter: "choice",
+    options: SERIES_OPTIONS,
+    value: (r) => series(get(r)),
+  };
 }
 
 // ---------------------------------------------------------------- classement (FR-2060, FR-2070)
@@ -70,7 +78,7 @@ export const standingsList: ListDef<StandingListRow> = {
 export interface AccountListRow {
   id: string;
   pseudo: string;
-  ranking: string;
+  ranking: string | null;
   tags: readonly string[];
   disabled: boolean;
   temporary: boolean;
@@ -99,7 +107,10 @@ export const accountsList: ListDef<AccountListRow> = {
       options: ACCOUNT_STATUS,
       defaultChoice: ["active"],
       // « Actif » inclut les comptes au mot de passe temporaire, comme le compteur de la puce
-      match: (r, values) => (values.includes("active") && !r.disabled) || (values.includes("temporary") && !r.disabled && r.temporary) || (values.includes("disabled") && r.disabled),
+      match: (r, values) =>
+        (values.includes("active") && !r.disabled) ||
+        (values.includes("temporary") && !r.disabled && r.temporary) ||
+        (values.includes("disabled") && r.disabled),
     },
     { key: "saisons", label: "Saisons", sort: (r) => r.seasons, filter: "range", value: (r) => r.seasons },
   ],
@@ -108,13 +119,28 @@ export const accountsList: ListDef<AccountListRow> = {
   aliases: [
     { param: "q", column: "pseudo" },
     { param: "tag", column: "etiquettes" },
-    { param: "filtre", column: "statut", map: (v) => (v === "all" ? ALL : ["active", "temporary", "disabled"].includes(v) ? v : undefined) },
+    {
+      param: "filtre",
+      column: "statut",
+      map: (v) => (v === "all" ? ALL : ["active", "temporary", "disabled"].includes(v) ? v : undefined),
+    },
   ],
 };
 
 // ---------------------------------------------------------------- journal (FR-2062, en base)
 
-export const AUDIT_TYPES = ["Compte", "Saison", "Barème", "Engagement", "Groupe", "Match", "Import", "Sécurité", "Export", "Apparence"] as const;
+export const AUDIT_TYPES = [
+  "Compte",
+  "Saison",
+  "Barème",
+  "Engagement",
+  "Groupe",
+  "Match",
+  "Import",
+  "Sécurité",
+  "Export",
+  "Apparence",
+] as const;
 
 export const auditList: ListDef<unknown> = {
   id: "journal",
@@ -122,10 +148,17 @@ export const auditList: ListDef<unknown> = {
   columns: [
     { key: "date", label: "Date", sort: true, filter: "dateRange" },
     { key: "auteur", label: "Auteur", sort: true, filter: "text" },
-    { key: "type", label: "Type", sort: true, filter: "choice", options: AUDIT_TYPES.map((t) => ({ value: t, label: t })) },
+    {
+      key: "type",
+      label: "Type",
+      sort: true,
+      filter: "choice",
+      options: AUDIT_TYPES.map((t) => ({ value: t, label: t })),
+    },
     { key: "action", label: "Action", filter: "text" },
     { key: "cible", label: "Cible", filter: "text" },
-    { key: "detail", label: "Détail", filter: "text" },
+    // le détail technique (JSON) n'est pas filtrable : Action et Cible couvrent la recherche (plan § 6)
+    { key: "detail", label: "Détail" },
   ],
   defaultSort: { key: "date", dir: "desc" },
   aliases: [
@@ -159,19 +192,39 @@ export const CLOSED_STATUSES: readonly ChoiceOption[] = [
   { value: "CANCELLED", label: "Annulé" },
 ];
 
-const players = (r: MatchListRow) => [r.playerA.pseudo, r.playerB?.pseudo ?? r.externalLabel].filter((p): p is string => !!p);
+const players = (r: MatchListRow) =>
+  [r.playerA.pseudo, r.playerB?.pseudo ?? r.externalLabel].filter((p): p is string => !!p);
 
 /** File de validation, en mémoire : les doublons se calculent sur toute la file. */
 export const pendingList: ListDef<MatchListRow & { duplicate: boolean; days: number }> = {
   id: "attente",
   noun: ["match", "matchs"],
   columns: [
-    { key: "date", label: "Date du match", sort: (r) => iso(r.playedOn), firstDir: "asc", filter: "dateRange", value: (r) => iso(r.playedOn) },
+    {
+      key: "date",
+      label: "Date du match",
+      sort: (r) => iso(r.playedOn),
+      firstDir: "asc",
+      filter: "dateRange",
+      value: (r) => iso(r.playedOn),
+    },
     { key: "depuis", label: "Déclaré depuis", sort: (r) => r.days },
-    { key: "saison", label: "Saison", sort: (r) => r.season.title, filter: "choice", value: (r) => r.season.slug },
+    {
+      key: "saison",
+      label: "Saison",
+      sort: (r) => r.season.title,
+      filter: "choice",
+      value: (r) => r.season.slug,
+    },
     { key: "joueur", label: "Joueur", filter: "text", value: players },
     { key: "tournoi", label: "Tournoi", filter: "text", value: (r) => r.tournament },
-    { key: "doublon", label: "Doublon probable", filter: "choice", options: YES_NO, value: (r) => (r.duplicate ? "oui" : "non") },
+    {
+      key: "doublon",
+      label: "Doublon probable",
+      filter: "choice",
+      options: YES_NO,
+      value: (r) => (r.duplicate ? "oui" : "non"),
+    },
   ],
   defaultSort: { key: "date", dir: "asc" },
   tieBreak: (r) => `${r.createdAt.toISOString()}\u0000${r.id}`,
@@ -205,21 +258,52 @@ export const RESULTS: readonly ChoiceOption[] = [
   { value: "attente", label: "En attente" },
 ];
 
-const resultOf = (r: MyMatchListRow) => (r.m.status === "PENDING" ? "attente" : r.m.status === "VALIDATED" ? (r.v.won ? "victoire" : "defaite") : null);
+const resultOf = (r: MyMatchListRow) =>
+  r.m.status === "PENDING"
+    ? "attente"
+    : r.m.status === "VALIDATED"
+      ? r.v.won
+        ? "victoire"
+        : "defaite"
+      : null;
 
 export const myMatchesList: ListDef<MyMatchListRow> = {
   id: "matchs",
   noun: ["match", "matchs"],
   columns: [
-    { key: "date", label: "Date", sort: (r) => iso(r.m.playedOn), filter: "dateRange", value: (r) => iso(r.m.playedOn) },
-    { key: "adversaire", label: "Adversaire", sort: (r) => r.v.opponent, filter: "text", value: (r) => r.v.opponent },
+    {
+      key: "date",
+      label: "Date",
+      sort: (r) => iso(r.m.playedOn),
+      filter: "dateRange",
+      value: (r) => iso(r.m.playedOn),
+    },
+    {
+      key: "adversaire",
+      label: "Adversaire",
+      sort: (r) => r.v.opponent,
+      filter: "text",
+      value: (r) => r.v.opponent,
+    },
     { key: "resultat", label: "Résultat", filter: "choice", options: RESULTS, value: resultOf },
     { key: "points", label: "Points", sort: (r) => (r.v.entry ? r.v.entry.points : null) },
-    { key: "perf", label: "Perf", filter: "choice", options: YES_NO, value: (r) => (r.v.entry?.isPerf ? "oui" : "non") },
+    {
+      key: "perf",
+      label: "Perf",
+      filter: "choice",
+      options: YES_NO,
+      value: (r) => (r.v.entry?.isPerf ? "oui" : "non"),
+    },
   ],
   defaultSort: { key: "date", dir: "desc" },
   tieBreak: (r) => `${newestFirst(r.m.createdAt)}\u0000${r.m.id}`,
-  aliases: [{ param: "filtre", column: "resultat", map: (v) => ({ victoires: "victoire", defaites: "defaite", attente: "attente" })[v] }],
+  aliases: [
+    {
+      param: "filtre",
+      column: "resultat",
+      map: (v) => ({ victoires: "victoire", defaites: "defaite", attente: "attente" })[v],
+    },
+  ],
 };
 
 // ---------------------------------------------------------------- engagements (FR-2066)
@@ -242,7 +326,13 @@ function enrollColumns(withEnrolled: boolean): ColumnDef<EnrollListRow>[] {
   ];
   if (withEnrolled) {
     cols.push({ key: "groupe", label: "Groupe", filter: "choice", value: (r) => r.groupKey ?? null });
-    cols.push({ key: "matchs", label: "Matchs joués", sort: (r) => r.matches ?? 0, filter: "range", value: (r) => r.matches ?? 0 });
+    cols.push({
+      key: "matchs",
+      label: "Matchs joués",
+      sort: (r) => r.matches ?? 0,
+      filter: "range",
+      value: (r) => r.matches ?? 0,
+    });
   }
   return cols;
 }
@@ -291,7 +381,15 @@ export const seasonsList: ListDef<SeasonListRow> = {
   columns: [
     { key: "titre", label: "Titre", sort: (r) => r.title, filter: "text", value: (r) => r.title },
     // ordre par défaut de l'écran (spec 011) : en cours, brouillons, terminées
-    { key: "statut", label: "Statut", sort: (r) => ["OPEN", "DRAFT", "CLOSED", "ARCHIVED"].indexOf(r.status), firstDir: "asc", filter: "choice", options: SEASON_STATUSES, value: (r) => r.status },
+    {
+      key: "statut",
+      label: "Statut",
+      sort: (r) => ["OPEN", "DRAFT", "CLOSED", "ARCHIVED"].indexOf(r.status),
+      firstDir: "asc",
+      filter: "choice",
+      options: SEASON_STATUSES,
+      value: (r) => r.status,
+    },
     { key: "debut", label: "Début", sort: (r) => iso(r.startsOn) },
     { key: "engages", label: "Engagés", sort: (r) => r.enrolled },
     { key: "matchs", label: "Matchs validés", sort: (r) => r.validated },

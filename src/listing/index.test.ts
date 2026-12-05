@@ -14,13 +14,24 @@ const def: ListDef<Row> = {
   columns: [
     { key: "nom", label: "Nom", sort: (r) => r.name, filter: "text", value: (r) => r.name },
     { key: "n", label: "N", sort: (r) => r.n, filter: "range", value: (r) => r.n },
-    { key: "statut", label: "Statut", filter: "choice", options: [{ value: "on", label: "Actif" }], defaultChoice: ["on"], match: () => true },
+    {
+      key: "statut",
+      label: "Statut",
+      filter: "choice",
+      options: [{ value: "on", label: "Actif" }],
+      defaultChoice: ["on"],
+      match: () => true,
+    },
   ],
   defaultSort: { key: "nom", dir: "asc" },
 };
 
 describe("openList — FR-2001, FR-2010, FR-2023", () => {
-  const l = openList(def, { saison: "s1", tri: "-n", "f.nom": "a", page: "3", par: "50", ok: "Fait" }, { base: "/x" });
+  const l = openList(
+    def,
+    { saison: "s1", tri: "-n", "f.nom": "a", page: "3", par: "50", ok: "Fait" },
+    { base: "/x" },
+  );
 
   it("construit les liens de tri : 1er clic dans l'ordre naturel, 2e clic inversé, retour en page 1", () => {
     expect(l.sortDir("n")).toBe("desc");
@@ -39,7 +50,9 @@ describe("openList — FR-2001, FR-2010, FR-2023", () => {
 
   it("efface les filtres en revenant aux valeurs par défaut", () => {
     expect(l.clearHref).toBe("/x?saison=s1&tri=-n&par=50#liste-joueurs");
-    expect(l.active).toEqual([{ key: "nom", label: "Nom", text: "contient « a »", href: "/x?saison=s1&tri=-n&par=50#liste-joueurs" }]);
+    expect(l.active).toEqual([
+      { key: "nom", label: "Nom", text: "contient « a »", href: "/x?saison=s1&tri=-n&par=50#liste-joueurs" },
+    ]);
   });
 
   it("donne les champs cachés des formulaires de filtres", () => {
@@ -62,7 +75,9 @@ describe("openList — FR-2001, FR-2010, FR-2023", () => {
   it("donne les options d'un filtre choix, variables ou fixes", () => {
     const col = def.columns[2]!;
     expect(l.options(col)).toEqual([{ value: "on", label: "Actif" }]);
-    expect(openList(def, {}, { base: "/x", choices: { statut: [{ value: "z", label: "Z" }] } }).options(col)).toEqual([{ value: "z", label: "Z" }]);
+    expect(
+      openList(def, {}, { base: "/x", choices: { statut: [{ value: "z", label: "Z" }] } }).options(col),
+    ).toEqual([{ value: "z", label: "Z" }]);
     expect(l.options(def.columns[0]!)).toEqual([]);
   });
 

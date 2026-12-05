@@ -35,20 +35,38 @@ const def: ListDef<Row> = {
     { key: "n", label: "N", sort: (r) => r.n, filter: "range", value: (r) => r.n },
     { key: "date", label: "Date", sort: (r) => r.d, filter: "dateRange", value: (r) => r.d },
     { key: "tags", label: "Étiquettes", filter: "choice", value: (r) => r.tags },
-    { key: "statut", label: "Statut", filter: "choice", options: [{ value: "on", label: "Actif" }, { value: "off", label: "Éteint" }], defaultChoice: ["on"] },
+    {
+      key: "statut",
+      label: "Statut",
+      filter: "choice",
+      options: [
+        { value: "on", label: "Actif" },
+        { value: "off", label: "Éteint" },
+      ],
+      defaultChoice: ["on"],
+    },
     { key: "fixe", label: "Fixe" },
   ],
   defaultSort: { key: "nom", dir: "asc" },
   aliases: [
     { param: "q", column: "nom" },
     { param: "tag", column: "tags" },
-    { param: "filtre", column: "statut", map: (v) => (v === "all" ? "*" : v === "on" || v === "off" ? v : undefined) },
+    {
+      param: "filtre",
+      column: "statut",
+      map: (v) => (v === "all" ? "*" : v === "on" || v === "off" ? v : undefined),
+    },
   ],
 };
 
 describe("parseListState — FR-2001, § 6", () => {
   it("donne l'état par défaut pour une adresse vide", () => {
-    expect(parseListState(def, {})).toEqual({ sort: { key: "nom", dir: "asc" }, filters: { statut: { kind: "choice", values: ["on"] } }, page: 1, size: 25 });
+    expect(parseListState(def, {})).toEqual({
+      sort: { key: "nom", dir: "asc" },
+      filters: { statut: { kind: "choice", values: ["on"] } },
+      page: 1,
+      size: 25,
+    });
   });
 
   it("lit le tri, la page et la taille", () => {
@@ -60,36 +78,65 @@ describe("parseListState — FR-2001, § 6", () => {
   });
 
   it("ignore un tri inconnu ou non triable, une page invalide, une taille hors liste", () => {
-    for (const tri of ["inconnu", "-fixe", "tags", ""]) expect(parseListState(def, { tri }).sort).toEqual(def.defaultSort);
-    for (const page of ["0", "-2", "abc", "1.5", "99999999999"]) expect(parseListState(def, { page }).page).toBe(1);
+    for (const tri of ["inconnu", "-fixe", "tags", ""])
+      expect(parseListState(def, { tri }).sort).toEqual(def.defaultSort);
+    for (const page of ["0", "-2", "abc", "1.5", "99999999999"])
+      expect(parseListState(def, { page }).page).toBe(1);
     for (const par of ["10", "1000", "x"]) expect(parseListState(def, { par }).size).toBe(25);
   });
 
   it("lit les filtres texte (tronqués à 60 caractères), en ignorant les valeurs vides", () => {
     expect(parseListState(def, { "f.nom": "  léa " }).filters.nom).toEqual({ kind: "text", text: "léa" });
-    expect(parseListState(def, { "f.nom": "x".repeat(80) }).filters.nom).toEqual({ kind: "text", text: "x".repeat(60) });
+    expect(parseListState(def, { "f.nom": "x".repeat(80) }).filters.nom).toEqual({
+      kind: "text",
+      text: "x".repeat(60),
+    });
     expect(parseListState(def, { "f.nom": "   " }).filters.nom).toBeUndefined();
   });
 
   it("lit les filtres choix répétés, dédoublonnés, limités aux options connues", () => {
-    expect(parseListState(def, { "f.tags": ["A", "B", "A"] }).filters.tags).toEqual({ kind: "choice", values: ["A", "B"] });
-    expect(parseListState(def, { "f.tags": ["A", "Z"] }, { tags: [{ value: "A", label: "A" }] }).filters.tags).toEqual({ kind: "choice", values: ["A"] });
+    expect(parseListState(def, { "f.tags": ["A", "B", "A"] }).filters.tags).toEqual({
+      kind: "choice",
+      values: ["A", "B"],
+    });
+    expect(
+      parseListState(def, { "f.tags": ["A", "Z"] }, { tags: [{ value: "A", label: "A" }] }).filters.tags,
+    ).toEqual({ kind: "choice", values: ["A"] });
     // une valeur qui n'existe plus est ignorée
-    expect(parseListState(def, { "f.tags": "Z" }, { tags: [{ value: "A", label: "A" }] }).filters.tags).toBeUndefined();
-    expect(parseListState(def, { "f.statut": ["off", "zzz"] }).filters.statut).toEqual({ kind: "choice", values: ["off"] });
+    expect(
+      parseListState(def, { "f.tags": "Z" }, { tags: [{ value: "A", label: "A" }] }).filters.tags,
+    ).toBeUndefined();
+    expect(parseListState(def, { "f.statut": ["off", "zzz"] }).filters.statut).toEqual({
+      kind: "choice",
+      values: ["off"],
+    });
   });
 
   it("applique le choix par défaut, sauf « * » qui le retire", () => {
     expect(parseListState(def, { "f.statut": "*" }).filters.statut).toBeUndefined();
+    expect(parseListState(def, { "f.statut": ["*", "off"] }).filters.statut).toEqual({
+      kind: "choice",
+      values: ["off"],
+    });
     // une valeur invalide seule ne remet pas le défaut : le filtre est simplement ignoré
     expect(parseListState(def, { "f.statut": "zzz" }).filters.statut).toBeUndefined();
   });
 
   it("lit les plages et corrige une plage inversée (FR-2025)", () => {
-    expect(parseListState(def, { "f.n.min": "2" }).filters.n).toEqual({ kind: "range", min: 2, max: undefined });
-    expect(parseListState(def, { "f.n.min": "9", "f.n.max": "3" }).filters.n).toEqual({ kind: "range", min: 3, max: 9 });
+    expect(parseListState(def, { "f.n.min": "2" }).filters.n).toEqual({
+      kind: "range",
+      min: 2,
+      max: undefined,
+    });
+    expect(parseListState(def, { "f.n.min": "9", "f.n.max": "3" }).filters.n).toEqual({
+      kind: "range",
+      min: 3,
+      max: 9,
+    });
     expect(parseListState(def, { "f.n.min": "x", "f.n.max": "" }).filters.n).toBeUndefined();
-    expect(parseListState(def, { "f.date.min": "2026-11-30", "f.date.max": "2026-11-01" }).filters.date).toEqual({ kind: "dateRange", min: "2026-11-01", max: "2026-11-30" });
+    expect(
+      parseListState(def, { "f.date.min": "2026-11-30", "f.date.max": "2026-11-01" }).filters.date,
+    ).toEqual({ kind: "dateRange", min: "2026-11-01", max: "2026-11-30" });
     expect(parseListState(def, { "f.date.max": "2026-02-30" }).filters.date).toBeUndefined();
     expect(parseListState(def, { "f.date.max": "30/11/2026" }).filters.date).toBeUndefined();
   });
@@ -100,7 +147,10 @@ describe("parseListState — FR-2001, § 6", () => {
     expect(s.filters.tags).toEqual({ kind: "choice", values: ["Mini"] });
     expect(s.filters.statut).toEqual({ kind: "choice", values: ["off"] });
     expect(parseListState(def, { filtre: "all" }).filters.statut).toBeUndefined();
-    expect(parseListState(def, { filtre: "bizarre" }).filters.statut).toEqual({ kind: "choice", values: ["on"] });
+    expect(parseListState(def, { filtre: "bizarre" }).filters.statut).toEqual({
+      kind: "choice",
+      values: ["on"],
+    });
   });
 
   it("préfixe les paramètres quand la page a deux listes", () => {
@@ -122,7 +172,17 @@ describe("stateParams et patchState — FR-2013", () => {
   });
 
   it("écrit tous les éléments d'un état modifié", () => {
-    const s = parseListState(def, { tri: "-n", "f.nom": "a", "f.n.min": "1", "f.n.max": "4", "f.date.min": "2026-01-01", "f.tags": ["A", "B"], "f.statut": "*", page: "2", par: "100" });
+    const s = parseListState(def, {
+      tri: "-n",
+      "f.nom": "a",
+      "f.n.min": "1",
+      "f.n.max": "4",
+      "f.date.min": "2026-01-01",
+      "f.tags": ["A", "B"],
+      "f.statut": "*",
+      page: "2",
+      par: "100",
+    });
     expect(stateParams(def, s)).toEqual([
       ["tri", "-n"],
       ["f.nom", "a"],
@@ -152,13 +212,29 @@ describe("stateParams et patchState — FR-2013", () => {
   it("ajoute et retire un filtre", () => {
     const s = parseListState(def, { "f.nom": "a" });
     expect(patchState(s, { filters: { nom: undefined } }).filters.nom).toBeUndefined();
-    expect(patchState(s, { filters: { n: { kind: "range", min: 1 } } }).filters).toMatchObject({ nom: { text: "a" }, n: { min: 1 } });
+    expect(patchState(s, { filters: { n: { kind: "range", min: 1 } } }).filters).toMatchObject({
+      nom: { text: "a" },
+      n: { min: 1 },
+    });
   });
 });
 
 describe("paramètres de la page et retour d'action", () => {
   it("garde les autres paramètres de la page, sans les messages ni ceux de la liste", () => {
-    expect(otherParams(def, { saison: "s1", vue: ["a", "b"], tri: "n", "f.nom": "x", page: "2", par: "50", q: "lea", ok: "fait", erreur: "non", vide: undefined })).toEqual([
+    expect(
+      otherParams(def, {
+        saison: "s1",
+        vue: ["a", "b"],
+        tri: "n",
+        "f.nom": "x",
+        page: "2",
+        par: "50",
+        q: "lea",
+        ok: "fait",
+        erreur: "non",
+        vide: undefined,
+      }),
+    ).toEqual([
       ["saison", "s1"],
       ["vue", "a"],
       ["vue", "b"],
@@ -182,15 +258,38 @@ describe("paramètres de la page et retour d'action", () => {
   });
 
   it("donne la requête courante sans les messages", () => {
-    expect(currentQuery({ page: "2", ok: "x", tags: ["a", "b"], vide: undefined })).toBe("?page=2&tags=a&tags=b");
+    expect(currentQuery({ page: "2", ok: "x", tags: ["a", "b"], vide: undefined })).toBe(
+      "?page=2&tags=a&tags=b",
+    );
     expect(currentQuery({ erreur: "x" })).toBe("");
   });
 });
 
 describe("filtres actifs — FR-2023", () => {
   it("décrit chaque filtre, hors valeurs par défaut", () => {
-    const s = parseListState(def, { "f.nom": "a", "f.n.min": "2", "f.n.max": "2", "f.tags": ["A", "B"], "f.date.min": "2026-11-01", "f.date.max": "2026-11-30" }, { tags: [{ value: "A", label: "Groupe A" }, { value: "B", label: "B" }] });
-    const a = activeFilters(def, s, { tags: [{ value: "A", label: "Groupe A" }, { value: "B", label: "B" }] });
+    const s = parseListState(
+      def,
+      {
+        "f.nom": "a",
+        "f.n.min": "2",
+        "f.n.max": "2",
+        "f.tags": ["A", "B"],
+        "f.date.min": "2026-11-01",
+        "f.date.max": "2026-11-30",
+      },
+      {
+        tags: [
+          { value: "A", label: "Groupe A" },
+          { value: "B", label: "B" },
+        ],
+      },
+    );
+    const a = activeFilters(def, s, {
+      tags: [
+        { value: "A", label: "Groupe A" },
+        { value: "B", label: "B" },
+      ],
+    });
     expect(a.map((f) => [f.label, f.text])).toEqual([
       ["Nom", "contient « a »"],
       ["N", "2"],
@@ -202,7 +301,8 @@ describe("filtres actifs — FR-2023", () => {
   });
 
   it("décrit les plages ouvertes et les choix sans libellé", () => {
-    const d = (raw: Record<string, string>) => activeFilters(def, parseListState(def, raw)).map((f) => f.text);
+    const d = (raw: Record<string, string>) =>
+      activeFilters(def, parseListState(def, raw)).map((f) => f.text);
     expect(d({ "f.n.min": "1", "f.n.max": "4" })).toEqual(["de 1 à 4"]);
     expect(d({ "f.n.min": "1" })).toEqual(["≥ 1"]);
     expect(d({ "f.n.max": "4" })).toEqual(["≤ 4"]);

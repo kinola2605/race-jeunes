@@ -15,7 +15,16 @@ import {
 import type { ChoiceOption, ColumnDef, Dir, ListDef, ListState, RawParams } from "./types";
 
 export * from "./types";
-export { applyList, fold, pageOf, pageWindow, paginate, filterAndSort, type Applied, type PageInfo } from "./apply";
+export {
+  applyList,
+  fold,
+  pageOf,
+  pageWindow,
+  paginate,
+  filterAndSort,
+  type Applied,
+  type PageInfo,
+} from "./apply";
 export {
   activeFilters,
   buildHref,
@@ -60,13 +69,18 @@ export interface OpenList<R> {
 }
 
 /** Ouvre une liste à partir des paramètres de la page. */
-export function openList<R>(def: ListDef<R>, raw: RawParams, opts: { base: string; choices?: Choices; anchor?: string }): OpenList<R> {
+export function openList<R>(
+  def: ListDef<R>,
+  raw: RawParams,
+  opts: { base: string; choices?: Choices; anchor?: string },
+): OpenList<R> {
   const choices = opts.choices ?? {};
   const state = parseListState(def, raw, choices);
   const keep = otherParams(def, raw);
   const names = paramNames(def);
   const anchor = opts.anchor ?? `liste-${def.prefix ?? def.id}`;
-  const hrefOf = (s: ListState, hash?: string) => buildHref(opts.base, [...keep, ...stateParams(def, s)], hash);
+  const hrefOf = (s: ListState, hash?: string) =>
+    buildHref(opts.base, [...keep, ...stateParams(def, s)], hash);
   const own = stateParams(def, state);
   const sortSize = own.filter(([k]) => k === names.sort || k === names.size);
   return {
@@ -79,12 +93,22 @@ export function openList<R>(def: ListDef<R>, raw: RawParams, opts: { base: strin
     href: (patch, hash) => hrefOf(patchState(state, patch), hash),
     sortHref(key) {
       const col = def.columns.find((c) => c.key === key)!;
-      const dir: Dir = state.sort.key === key ? (state.sort.dir === "asc" ? "desc" : "asc") : firstDirOf(col as ColumnDef<unknown>);
+      const dir: Dir =
+        state.sort.key === key
+          ? state.sort.dir === "asc"
+            ? "desc"
+            : "asc"
+          : firstDirOf(col as ColumnDef<unknown>);
       return hrefOf(patchState(state, { sort: { key, dir } }), anchor);
     },
     sortDir: (key) => (state.sort.key === key ? state.sort.dir : undefined),
     clearHref: hrefOf({ ...state, filters: defaultFilters(def), page: 1 }, anchor),
-    active: activeFilters(def, state, choices).map((a) => ({ key: a.key, label: a.label, text: a.text, href: hrefOf(a.without, anchor) })),
+    active: activeFilters(def, state, choices).map((a) => ({
+      key: a.key,
+      label: a.label,
+      text: a.text,
+      href: hrefOf(a.without, anchor),
+    })),
     hidden: [...keep, ...sortSize],
     hiddenNoSort: [...keep, ...sortSize.filter(([k]) => k !== names.sort)],
     options: (col) => choices[col.key] ?? col.options ?? [],
@@ -96,7 +120,12 @@ export function openList<R>(def: ListDef<R>, raw: RawParams, opts: { base: strin
 }
 
 /** Ouvre la liste et applique filtres, tri et pagination en mémoire (plan § 1). */
-export function listInMemory<R>(def: ListDef<R>, raw: RawParams, rows: readonly R[], opts: { base: string; choices?: Choices; anchor?: string }): { list: OpenList<R> } & Applied<R> {
+export function listInMemory<R, T extends R>(
+  def: ListDef<R>,
+  raw: RawParams,
+  rows: readonly T[],
+  opts: { base: string; choices?: Choices; anchor?: string },
+): { list: OpenList<R> } & Applied<T> {
   const list = openList(def, raw, opts);
   return { list, ...applyList(def, rows, list.state) };
 }

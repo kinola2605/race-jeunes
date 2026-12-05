@@ -1,4 +1,15 @@
-import { ALL, PAGE_SIZES, TEXT_MAX, type ChoiceOption, type ColumnDef, type Dir, type FilterValue, type ListDef, type ListState, type RawParams } from "./types";
+import {
+  ALL,
+  PAGE_SIZES,
+  TEXT_MAX,
+  type ChoiceOption,
+  type ColumnDef,
+  type Dir,
+  type FilterValue,
+  type ListDef,
+  type ListState,
+  type RawParams,
+} from "./types";
 
 /** Paramètres de message posés par les actions (?ok=, ?erreur=) : jamais conservés dans les liens de liste. */
 const FLASH = new Set(["ok", "erreur"]);
@@ -9,7 +20,13 @@ const INT = /^-?\d{1,9}$/;
 /** Noms des paramètres d'une liste (FR-2001), préfixés quand la page affiche deux listes. */
 export function paramNames(def: Pick<ListDef<unknown>, "prefix">) {
   const p = def.prefix ? `${def.prefix}.` : "";
-  return { sort: `${p}tri`, page: `${p}page`, size: `${p}par`, filter: (key: string) => `${p}f.${key}`, prefix: `${p}f.` };
+  return {
+    sort: `${p}tri`,
+    page: `${p}page`,
+    size: `${p}par`,
+    filter: (key: string) => `${p}f.${key}`,
+    prefix: `${p}f.`,
+  };
 }
 
 function all(raw: RawParams, name: string): string[] {
@@ -67,12 +84,16 @@ export function parseListState<R>(def: ListDef<R>, raw: RawParams, choices: Choi
       const text = all(raw, name)[0] ?? aliasValues(def, raw, col.key)[0];
       if (text) filters[col.key] = { kind: "text", text: text.slice(0, TEXT_MAX) };
     } else if (col.filter === "choice") {
-      const given = [...all(raw, name), ...aliasValues(def, raw, col.key)].map((v) => v.slice(0, TEXT_MAX));
-      if (given.includes(ALL)) continue;
+      const raw2 = [...all(raw, name), ...aliasValues(def, raw, col.key)].map((v) => v.slice(0, TEXT_MAX));
+      // « * » (tous) n'a d'effet que seul : le formulaire l'envoie toujours à côté des cases cochées
+      const given = raw2.filter((v) => v !== ALL);
       const known = optionsOf(col, choices);
-      const values = [...new Set(given)].filter((v) => !known || known.some((o) => o.value === v)).slice(0, MAX_CHOICES);
+      const values = [...new Set(given)]
+        .filter((v) => !known || known.some((o) => o.value === v))
+        .slice(0, MAX_CHOICES);
       if (values.length > 0) filters[col.key] = { kind: "choice", values };
-      else if (given.length === 0 && col.defaultChoice?.length) filters[col.key] = { kind: "choice", values: col.defaultChoice };
+      else if (raw2.length === 0 && col.defaultChoice?.length)
+        filters[col.key] = { kind: "choice", values: col.defaultChoice };
     } else {
       const parse = col.filter === "range" ? parseInt10 : parseDate;
       let min = parse(first(raw, `${name}.min`));
@@ -80,7 +101,10 @@ export function parseListState<R>(def: ListDef<R>, raw: RawParams, choices: Choi
       if (min === undefined && max === undefined) continue;
       // FR-2025 : une plage inversée est corrigée en échangeant les bornes
       if (min !== undefined && max !== undefined && min > max) [min, max] = [max, min];
-      filters[col.key] = col.filter === "range" ? { kind: "range", min: min as number | undefined, max: max as number | undefined } : { kind: "dateRange", min: min as string | undefined, max: max as string | undefined };
+      filters[col.key] =
+        col.filter === "range"
+          ? { kind: "range", min: min as number | undefined, max: max as number | undefined }
+          : { kind: "dateRange", min: min as string | undefined, max: max as string | undefined };
     }
   }
 
@@ -104,13 +128,15 @@ function aliasValues<R>(def: ListDef<R>, raw: RawParams, column: string): string
   return out;
 }
 
-const sameChoice = (a: readonly string[], b: readonly string[] | undefined) => !!b && a.length === b.length && a.every((v) => b.includes(v));
+const sameChoice = (a: readonly string[], b: readonly string[] | undefined) =>
+  !!b && a.length === b.length && a.every((v) => b.includes(v));
 
 /** Paramètres d'adresse d'un état de liste, sans les valeurs par défaut (URL nue pour l'état par défaut). */
 export function stateParams<R>(def: ListDef<R>, state: ListState): [string, string][] {
   const n = paramNames(def);
   const out: [string, string][] = [];
-  if (state.sort.key !== def.defaultSort.key || state.sort.dir !== def.defaultSort.dir) out.push([n.sort, `${state.sort.dir === "desc" ? "-" : ""}${state.sort.key}`]);
+  if (state.sort.key !== def.defaultSort.key || state.sort.dir !== def.defaultSort.dir)
+    out.push([n.sort, `${state.sort.dir === "desc" ? "-" : ""}${state.sort.key}`]);
   for (const col of def.columns as readonly ColumnDef<unknown>[]) {
     const f = state.filters[col.key];
     const name = n.filter(col.key);
@@ -134,7 +160,13 @@ export function stateParams<R>(def: ListDef<R>, state: ListState): [string, stri
 /** Tous les noms de paramètres qui appartiennent à une liste (les siens et ses alias). */
 function ownsParam<R>(def: ListDef<R>, name: string): boolean {
   const n = paramNames(def);
-  return name === n.sort || name === n.page || name === n.size || name.startsWith(n.prefix) || (def.aliases ?? []).some((a) => a.param === name);
+  return (
+    name === n.sort ||
+    name === n.page ||
+    name === n.size ||
+    name.startsWith(n.prefix) ||
+    (def.aliases ?? []).some((a) => a.param === name)
+  );
 }
 
 /** Paramètres de la page qui n'appartiennent pas à la liste (saison, vue, groupe, autre liste), sans les messages. */
@@ -163,7 +195,8 @@ export function patchState(state: ListState, patch: ListPatch): ListState {
     if (v) filters[k] = v;
     else delete filters[k];
   }
-  const reset = patch.sort !== undefined || patch.filters !== undefined || patch.clearFilters || patch.size !== undefined;
+  const reset =
+    patch.sort !== undefined || patch.filters !== undefined || patch.clearFilters || patch.size !== undefined;
   return {
     sort: patch.sort ?? state.sort,
     filters,
@@ -189,9 +222,14 @@ const fr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(
 
 function describe(f: FilterValue, options: readonly ChoiceOption[] | undefined): string {
   if (f.kind === "text") return `contient « ${f.text} »`;
-  if (f.kind === "choice") return f.values.map((v) => options?.find((o) => o.value === v)?.label ?? v).join(" ou ");
-  const show = f.kind === "dateRange" ? (v: string | number) => fr(String(v)) : (v: string | number) => String(v);
-  if (f.min !== undefined && f.max !== undefined) return f.min === f.max ? show(f.min) : `${f.kind === "dateRange" ? "du" : "de"} ${show(f.min)} ${f.kind === "dateRange" ? "au" : "à"} ${show(f.max)}`;
+  if (f.kind === "choice")
+    return f.values.map((v) => options?.find((o) => o.value === v)?.label ?? v).join(" ou ");
+  const show =
+    f.kind === "dateRange" ? (v: string | number) => fr(String(v)) : (v: string | number) => String(v);
+  if (f.min !== undefined && f.max !== undefined)
+    return f.min === f.max
+      ? show(f.min)
+      : `${f.kind === "dateRange" ? "du" : "de"} ${show(f.min)} ${f.kind === "dateRange" ? "au" : "à"} ${show(f.max)}`;
   if (f.min !== undefined) return f.kind === "dateRange" ? `depuis le ${show(f.min)}` : `≥ ${show(f.min)}`;
   return f.kind === "dateRange" ? `jusqu'au ${show(f.max!)}` : `≤ ${show(f.max!)}`;
 }
@@ -199,7 +237,8 @@ function describe(f: FilterValue, options: readonly ChoiceOption[] | undefined):
 /** Filtres de l'état par défaut (ex. statut « Actif » des joueurs). */
 export function defaultFilters<R>(def: ListDef<R>): Record<string, FilterValue> {
   const out: Record<string, FilterValue> = {};
-  for (const col of def.columns) if (col.defaultChoice?.length) out[col.key] = { kind: "choice", values: col.defaultChoice };
+  for (const col of def.columns)
+    if (col.defaultChoice?.length) out[col.key] = { kind: "choice", values: col.defaultChoice };
   return out;
 }
 
@@ -209,7 +248,12 @@ export function activeFilters<R>(def: ListDef<R>, state: ListState, choices: Cho
   for (const col of def.columns as readonly ColumnDef<unknown>[]) {
     const f = state.filters[col.key];
     if (!f || (f.kind === "choice" && sameChoice(f.values, col.defaultChoice))) continue;
-    out.push({ key: col.key, label: col.label, text: describe(f, optionsOf(col, choices)), without: patchState(state, { filters: { [col.key]: undefined } }) });
+    out.push({
+      key: col.key,
+      label: col.label,
+      text: describe(f, optionsOf(col, choices)),
+      without: patchState(state, { filters: { [col.key]: undefined } }),
+    });
   }
   return out;
 }
@@ -234,7 +278,6 @@ export function dateFilter(state: ListState, key: string): { min?: string; max?:
   const f = state.filters[key];
   return f?.kind === "dateRange" ? { min: f.min, max: f.max } : undefined;
 }
-
 
 /**
  * Chaîne de requête de retour après une action de liste (FR-2050) : seulement des paramètres, jamais une adresse.
