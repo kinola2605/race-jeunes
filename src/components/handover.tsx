@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { credentialsMailto } from "@/handover/mailto";
 import { CopyButton, PrintButton } from "./forms";
 import { Alert, Icon } from "./ui";
@@ -10,10 +10,12 @@ import { useBrand } from "./brand";
  * Spec 009 — « Envoyer par e-mail » : ouvre la messagerie de l'admin avec un message pré-rempli.
  * Aucune adresse n'est demandée ni transmise à l'application (constitution III).
  */
+const noSubscribe = () => () => {};
+
 export function MailButton({ pseudo, password }: { pseudo: string; password: string }) {
   const brand = useBrand();
-  const [appUrl, setAppUrl] = useState("");
-  useEffect(() => setAppUrl(window.location.origin), []);
+  // Adresse de l'application lue dans le navigateur ; vide au rendu serveur.
+  const appUrl = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
   const href = credentialsMailto({ appName: brand.appName, clubName: brand.clubName, pseudo, password, appUrl });
   return (
     <a className="btn btn-secondary" href={href} aria-describedby="mail-hint">

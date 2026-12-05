@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { LADDER, computeMatchPoints, isRanking, type RuleSet } from "@/scoring";
 import { declareMatchAction } from "@/app/actions/matches";
 import { SubmitButton } from "./forms";
@@ -65,10 +65,10 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
   // la liste reste dans la page (le choix est envoyé par son bouton radio) ; elle est seulement repliée
   const collapsed = type === "club" && Boolean(opp) && !pickerOpen;
 
-  const estimate = useMemo(() => {
-    if (!season?.rules || !me || !oppRanking || !isRanking(me.ranking) || !isRanking(oppRanking)) return null;
-    return computeMatchPoints(season.rules, { playerRanking: me.ranking, opponentRanking: oppRanking, result, kind });
-  }, [season, me, oppRanking, result, kind]);
+  const estimate =
+    season?.rules && me && oppRanking && isRanking(me.ranking) && isRanking(oppRanking)
+      ? computeMatchPoints(season.rules, { playerRanking: me.ranking, opponentRanking: oppRanking, result, kind })
+      : null;
 
   if (!season) return null;
   const sideA = admin ? "Joueur" : "Vous";

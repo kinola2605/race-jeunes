@@ -1,25 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { describeDatabase, isLocalHost, runtimeDatabaseUrl } from "./db-url";
+import { describeDatabase, isLocalHost, poolConfig, runtimeDatabaseUrl } from "./db-url";
 
 const params = (u: string) => new URL(u).searchParams;
 
 describe("runtimeDatabaseUrl", () => {
-  it("impose le SSL et pgbouncer sur le pooler Neon", () => {
-    const p = params(runtimeDatabaseUrl("postgresql://u:p@ep-x-pooler.eu-central-1.aws.neon.tech/neondb"));
-    expect(p.get("sslmode")).toBe("require");
-    expect(p.get("pgbouncer")).toBe("true");
-    expect(p.get("connect_timeout")).toBe("15");
+  it("impose le SSL sur le pooler Neon et retire pgbouncer, sans effet avec le pilote pg", () => {
+    const p = params(runtimeDatabaseUrl("postgresql://u:p@ep-x-pooler.eu-central-1.aws.neon.tech/neondb?pgbouncer=true"));
+    expect(p.get("sslmode")).toBe("verify-full");
+    expect(p.has("pgbouncer")).toBe(false);
   });
 
-  it("remplace un sslmode faible mais garde un mode plus strict", () => {
-    expect(params(runtimeDatabaseUrl("postgresql://u:p@db.example.org/x?sslmode=prefer")).get("sslmode")).toBe("require");
-    expect(params(runtimeDatabaseUrl("postgresql://u:p@db.example.org/x?sslmode=verify-full")).get("sslmode")).toBe("verify-full");
+  it("impose verify-full à distance, quel que soit le mode fourni", () => {
+    for (const mode of ["prefer", "require", "verify-ca", "verify-full"]) {
+      expect(params(runtimeDatabaseUrl(`postgresql://u:p@db.example.org/x?sslmode=${mode}`)).get("sslmode")).toBe("verify-full");
+    }
   });
 
-  it("respecte les paramètres déjà fournis", () => {
-    const p = params(runtimeDatabaseUrl("postgresql://u:p@ep-x-pooler.neon.tech/x?pgbouncer=false&connect_timeout=5"));
-    expect(p.get("pgbouncer")).toBe("false");
-    expect(p.get("connect_timeout")).toBe("5");
+  it("poolConfig : délai de 15 s par défaut, ou celui de l'URL, retiré de la chaîne de connexion", () => {
+    const d = poolConfig("postgresql://u:p@ep-x-pooler.neon.tech/x");
+    expect(d.connectionTimeoutMillis).toBe(15000);
+    expect(params(d.connectionString).get("sslmode")).toBe("verify-full");
+    const c = poolConfig("postgresql://u:p@ep-x-pooler.neon.tech/x?connect_timeout=5");
+    expect(c.connectionTimeoutMillis).toBe(5000);
+    expect(params(c.connectionString).has("connect_timeout")).toBe(false);
+    expect(poolConfig("postgresql://u:p@localhost/x?connect_timeout=abc").connectionTimeoutMillis).toBe(15000);
   });
 
   it("n'impose pas le SSL en local ni dans Docker", () => {

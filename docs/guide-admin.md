@@ -206,6 +206,10 @@ Depuis le détail d'une saison, deux **exports CSV** : le **classement** (rang, 
 recalculs, apparence, téléchargements de données, verrouillages de connexion. Il se filtre par type, ne peut
 pas être modifié et s'exporte aussi en CSV. Il est conservé 5 ans.
 
+**Nouveautés** (en bas de la barre latérale, ou dans « Mon compte ») : version installée et ce qu'elle
+apporte, puis l'historique des versions. Utile pour savoir depuis quand une fonction existe ou un problème est
+corrigé. La page est tirée du [CHANGELOG](../CHANGELOG.md) du projet.
+
 ## 9. Apparence du club
 
 **Mon compte → Apparence.**

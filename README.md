@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/kinola2605/race-jeunes/actions/workflows/ci.yml"><img src="https://github.com/kinola2605/race-jeunes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.14.1-E28C57" alt="Version 1.14.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.15.0-E28C57" alt="Version 1.15.0"></a>
   <img src="https://img.shields.io/badge/couverture_moteur-100%25-6FDC9C" alt="Couverture du moteur de points : 100 %">
   <img src="https://img.shields.io/badge/donn%C3%A9es_personnelles-aucune-6FDC9C" alt="Aucune donnée personnelle">
   <img src="https://img.shields.io/badge/marque-blanche-EBB08C" alt="Marque blanche">
@@ -108,7 +108,7 @@ Sommaire complet : [docs/README.md](docs/README.md).
 
 ## Technique
 
-Next.js 15 (App Router), React 19, TypeScript strict, PostgreSQL, Prisma 6, argon2id, CSS natif généré depuis
+Next.js 16 (App Router), React 19, TypeScript strict, PostgreSQL, Prisma 7 (adaptateur `pg`), argon2id, CSS natif généré depuis
 des tokens de design. Le moteur de points est une bibliothèque pure, couverte à 100 %.
 
 ```bash

@@ -7,6 +7,8 @@ import { Flash, Icon, PageHead } from "@/components/ui";
 import { Avatar } from "@/components/avatar";
 import { AvatarPicker } from "./avatar-picker";
 import { personalDataSummary } from "@/server/services/personal-data";
+import { APP_VERSION } from "@/server/releases";
+import { NewsDot } from "@/components/news";
 
 export const metadata: Metadata = { title: "Mon compte" };
 
@@ -54,6 +56,20 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
               <Link className="setting-link" href="/mot-de-passe">
                 <Icon name="key" />
                 Changer mon mot de passe
+                <span className="chev">
+                  <Icon name="chev-r" />
+                </span>
+              </Link>
+            </li>
+            <li>
+              <Link className="setting-link" href="/nouveautes">
+                <Icon name="spark" />
+                <span>
+                  Nouveautés <NewsDot version={APP_VERSION} />
+                  <span className="small subtle" style={{ display: "block", fontWeight: 400 }}>
+                    Version {APP_VERSION} : ce qu&apos;elle apporte et corrige
+                  </span>
+                </span>
                 <span className="chev">
                   <Icon name="chev-r" />
                 </span>

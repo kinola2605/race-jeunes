@@ -4,16 +4,41 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.15.0] — 2026-12-05
+
+### Nouveautés — Page « Nouveautés » (spec 018)
+- Une page **« Nouveautés »** présente ce que contient la version installée : nouveautés, améliorations,
+  corrections et sécurité, puis l'historique des versions précédentes, repliées.
+- Le **numéro de version** est affiché en bas de la barre latérale (sur ordinateur) et dans « Mon compte ».
+- Après une mise à jour, un **point** sur votre avatar signale qu'il y a du nouveau, jusqu'à ce que vous ayez
+  ouvert la page. Ce repère reste sur votre appareil : rien n'est enregistré sur le serveur.
+
+### Sécurité — Mise à jour des composants (spec 018)
+- Tous les composants de l'application ont été mis à jour : **aucune vulnérabilité connue** ne subsiste
+  (20 relevées sur la version précédente, dont 7 dans le code exécuté en production).
+- Un barème de saison ne peut plus contenir plus de surcharges que de couples de classements possibles.
+
+### Technique — Dépendances et veille (spec 018)
+Aucune migration.
+- Next.js 16 (le `middleware` devient `proxy`), Prisma 7 (adaptateur `pg`, `prisma.config.ts`, plus de moteur
+  binaire), Zod 4, Vitest 5 ; mises à jour mineures ; `effect` forcé en 3.22.6 (`overrides`).
+- Client Prisma créé à la première requête (le build Docker se fait sans base) ; connexion distante en
+  `sslmode=verify-full` explicite (comportement inchangé, avertissement du pilote `pg` levé).
+- Node.js 20.19 au minimum (`engines`). Les commandes `db:seed`, `db:seed:volume` et `bootstrap-admin`
+  chargent `.env` explicitement : Prisma 7 ne le fait plus.
+- CI : `npm audit --omit=dev --audit-level=high` bloquant, audit complet informatif ; Dependabot
+  (`.github/dependabot.yml`) ; `npm run deps:audit`. `docs:check` contrôle le format du CHANGELOG.
+
 ## [1.14.1] — 2026-11-20
 
-### Correctif
+### Corrections
 Aucune migration.
 - **« Terminer » ferme enfin la fenêtre du nouveau mot de passe** après une réinitialisation : le bouton
   renvoyait vers la page déjà affichée, la fenêtre restait ouverte et le clic semblait sans effet.
 
 ## [1.14.0] — 2026-11-15
 
-### Page de connexion revue (spec 017)
+### Améliorations — Page de connexion revue (spec 017)
 Aucune migration.
 - **Centrage sur PC** : la connexion, l'installation, le changement de mot de passe et les pages « accès
   refusé », « hors connexion » et « page introuvable » n'étaient pas centrées à partir de 1024 px (elles
@@ -28,7 +53,7 @@ Aucune migration.
 
 ## [1.13.0] — 2026-11-15
 
-### Installation en un clic (spec 016)
+### Nouveautés — Installation en un clic (spec 016)
 Pour qu'un club installe **sa propre** application sans compétence technique. Une installation = un club.
 - **Bouton « Deploy »** dans le README : Vercel crée le projet du club et lui associe une base **Neon** gratuite,
   sans URL à recopier. Une seule valeur à choisir : le **code d'installation** (`INSTALL_CODE`).
@@ -49,7 +74,7 @@ Pour qu'un club installe **sa propre** application sans compétence technique. U
 
 ## [1.12.2] — 2026-11-14
 
-### Préparation du dépôt public
+### Technique — Préparation du dépôt public
 Aucune fonctionnalité nouvelle. Aucune migration.
 - Documentation et exemples **anonymisés** : plus aucune mention d'un club ou d'un déploiement réel
   (`docs/DEPLOIEMENT.md`, spec 002). Les libellés de tournois de la démo, des maquettes et du champ « Libellé
@@ -59,7 +84,7 @@ Aucune fonctionnalité nouvelle. Aucune migration.
 
 ## [1.12.1] — 2026-11-14
 
-### Vidéo de présentation (spec 015)
+### Technique — Vidéo de présentation (spec 015)
 Aucun changement de l'application. Aucune migration.
 - **Vidéo de présentation** en tête du README : 48 secondes qui parcourent l'application côté joueur
   (connexion, accueil, déclaration d'un match, classement, détail du calcul) puis côté admin (validation,
@@ -68,7 +93,7 @@ Aucun changement de l'application. Aucune migration.
 
 ## [1.12.0] — 2026-11-14
 
-### Fiche joueur en onglets (spec 014)
+### Améliorations — Fiche joueur en onglets (spec 014)
 Réorganisation de la fiche d'un joueur côté admin. Aucune fonctionnalité, règle ni donnée nouvelle. Aucune
 migration.
 - La fiche est découpée en **quatre onglets** : **Profil** (pseudo, classement, étiquettes, historique du
@@ -81,7 +106,7 @@ migration.
 
 ## [1.11.1] — 2026-11-14
 
-### Documentation (spec 013)
+### Technique — Documentation (spec 013)
 Aucun changement de l'application. Aucune migration.
 - **README** refait : présentation, captures d'écran, fonctionnalités à jour (il datait de la 1.2.1), essai en
   5 minutes, sommaire par lecteur.
@@ -94,7 +119,7 @@ Aucun changement de l'application. Aucune migration.
 
 ## [1.11.0] — 2026-11-14
 
-### Profil mental calculé (spec 012)
+### Nouveautés — Profil mental calculé (spec 012)
 - **Fiche joueur (admin)** : nouvelle carte « Profil mental », calculée à partir des scores déjà enregistrés,
   sans rien à saisir : tie-breaks gagnés, sets décisifs gagnés (3e set ou super tie-break), retours après la
   perte du premier set, perfs face à un mieux classé, contre-perfs face à un moins bien classé.
@@ -103,13 +128,13 @@ Aucun changement de l'application. Aucune migration.
 - Forfaits jamais comptés ; abandons exclus des sets décisifs et des retours. Réservé à l'admin.
 - Aucune donnée nouvelle, aucune migration.
 
-### Outillage
+### Technique — Outillage
 - `npm run db:seed:volume` : jeu de données fictif et volumineux (4 saisons « Démo · … », 64 joueurs étiquetés
   « Jeu de données », environ 1 400 matchs). Ajout seul ; `-- --purge` le retire entièrement.
 
 ## [1.10.0] — 2026-11-14
 
-### Ergonomie des écrans d'administration (spec 011)
+### Améliorations — Ergonomie des écrans d'administration (spec 011)
 Même travail que la 1.9.0, appliqué aux écrans admin restants. Aucune fonctionnalité, route ni donnée nouvelle.
 Aucune migration.
 - **Joueurs** : actions côte à côte, recherche validée depuis le champ, filtres « Statut » et « Étiquette »
@@ -127,13 +152,13 @@ Aucune migration.
 
 ## [1.9.1] — 2026-11-14
 
-### Correctif
+### Corrections
 - Application installée sur iPhone : le haut de l'écran (logo, accès au compte) n'est plus masqué par la barre
   d'état du téléphone. Le contenu commence désormais sous la zone de l'heure et de l'encoche.
 
 ## [1.9.0] — 2026-11-14
 
-### Ergonomie (spec 010, revue UX)
+### Améliorations — Ergonomie (spec 010, revue UX)
 Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni donnée nouvelle. Aucune migration.
 - **Navigation** : « Saisir » est au centre de la barre d'onglets du joueur ; sur grand écran, le compte descend
   en bas de la barre latérale.
@@ -154,7 +179,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.8.0] — 2026-11-13
 
-### Envoi du mot de passe par e-mail (spec 009)
+### Nouveautés — Envoi du mot de passe par e-mail (spec 009)
 - Écran de remise du mot de passe (création et réinitialisation) : nouveau bouton **« Envoyer par e-mail »**
   qui ouvre la messagerie de l'admin avec un message prêt (adresse de l'app, pseudo, mot de passe temporaire,
   consignes de première connexion).
@@ -163,13 +188,13 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 - Case de confirmation : « J'ai remis, imprimé ou envoyé le mot de passe ».
 - Aucune migration.
 
-### Correctif
+### Corrections
 - `bootstrap-admin` avec `--env-file` : le mot de passe est toujours saisi au clavier ; l'`ADMIN_PASSWORD`
   du `.env` local n'est plus utilisé pour la base distante (ex-PR #4).
 
 ## [1.7.0] — 2026-11-13
 
-### Espace RGPD (spec 008)
+### Nouveautés — Espace RGPD (spec 008)
 - « Mon compte » : nouvelle carte **« Mes données »** listant ce que l'application enregistre sur le compte
   (compte, étiquettes, historique du classement, saisons, matchs, points, actions au journal, sessions), avec
   le nombre d'éléments de chaque catégorie.
@@ -183,7 +208,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.6.0] — 2026-11-13
 
-### Avatars de profil (spec 007)
+### Nouveautés — Avatars de profil (spec 007)
 - Les « photos de profil » demandées sont remplacées par des **avatars** (constitution III : aucune photo) :
   dans « Mon compte », chacun compose le sien avec **10 pictogrammes** (balle, raquette, trophée…) et
   **8 couleurs**, avec aperçu immédiat ; aucun dépôt de fichier.
@@ -196,7 +221,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.5.0] — 2026-11-13
 
-### Bonus tournoi (spec 006)
+### Nouveautés — Bonus tournoi (spec 006)
 - En déclarant ou en saisissant un match, case **« Match joué en tournoi »** et **nom du tournoi** (2 à 80
   caractères) ; les noms déjà utilisés dans la saison sont proposés. Casse, accents et espaces sont ignorés
   pour regrouper les matchs d'un même tournoi.
@@ -213,13 +238,13 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.4.1] — 2026-11-13
 
-### Objectif de matchs
+### Améliorations — Objectif de matchs
 - Court « L'échange » plus compact sur téléphone (hauteur réduite d'environ 40 %, balle plus petite,
   largeur limitée sur grand écran).
 
 ## [1.4.0] — 2026-11-13
 
-### Objectif de matchs par joueur et par saison (spec 005)
+### Nouveautés — Objectif de matchs par joueur et par saison (spec 005)
 - Sur la fiche d'un joueur, carte « Saisons » : l'admin fixe son **objectif de matchs** pour chaque saison
   (1 à 200, vide = aucun) et voit sa progression ; lecture seule une fois la saison clôturée.
 - Sur l'accueil du joueur : **« n / objectif matchs »** et **« L'échange »** : la balle traverse un court en
@@ -231,7 +256,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.3.0] — 2026-11-13
 
-### Apparence du club (specs 003 et 004)
+### Nouveautés — Apparence du club (specs 003 et 004)
 - Nouvelle page admin **Apparence** (`/admin/apparence`, accessible depuis « Mon compte ») :
   - **logo** du club déposé par l'admin (PNG, JPEG, WebP ou SVG, 512 Ko au plus, type contrôlé d'après le
     contenu), utilisé dans les deux thèmes, sur la connexion, la fiche imprimable et comme icône de l'appli ;
@@ -246,7 +271,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.2.1] — 2026-11-09
 
-### Couleurs
+### Améliorations — Couleurs
 - Nouvelle palette sur deux couleurs principales : **bleu marine `#1F2B42`** et **terre battue `#BA6735`**.
   Accents dérivés et accessibles (WCAG AA) : terre battue claire `#EBB08C`, vive `#E28C57`, foncée `#9C4F22`.
 - Icône de l'application, logo, bannière, couleur de thème et maquettes mis à jour ; contrastes recalculés
@@ -254,7 +279,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.2.0] — 2026-11-08
 
-### Mise en production Vercel + Neon
+### Technique — Mise en production Vercel + Neon
 - Procédure complète dans `docs/DEPLOIEMENT.md` : Neon (Francfort), Vercel (région `fra1`), variables par
   environnement, premier admin, rollback, sauvegardes, limites des offres gratuites.
 - Base : URL poolée pour l'application, URL directe (`DATABASE_URL_UNPOOLED`) pour les migrations,
@@ -270,7 +295,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 ## [1.1.0] — 2026-11-08
 
-### Marque blanche
+### Nouveautés — Marque blanche
 - Plus aucune référence à un club particulier : nom de l'app, nom et sigle du club, logos (thèmes sombre et clair)
   se configurent par variables d'environnement (`APP_NAME`, `CLUB_NAME`, `CLUB_SHORT_NAME`, `BRAND_LOGO`,
   `BRAND_LOGO_LIGHT`), lues à l'exécution, sans rebuild.
@@ -281,7 +306,7 @@ Réorganisation des écrans, sans fonctionnalité, route, règle de calcul ni do
 
 Première version de la Race jeunes.
 
-### Accès et comptes
+### Nouveautés — Accès et comptes
 - Connexion par **pseudo + mot de passe**, seule page publique ; **aucune inscription libre** (tests E2E dédiés).
 - Comptes créés **uniquement par l'admin**, unitairement ou par **import CSV** (`pseudo;classement`) ;
   mot de passe temporaire aléatoire **affiché une seule fois**, fiche imprimable.
@@ -290,7 +315,7 @@ Première version de la Race jeunes.
 - Anti-abus : message d'erreur unique, verrouillage 15 min (5 échecs par pseudo, 20 par origine réseau).
 - Premier admin créé par **bootstrap** (variables d'environnement ou CLI).
 
-### Saisons et barèmes
+### Nouveautés — Saisons et barèmes
 - Saisons identifiées par un **identifiant stable** et un titre, indépendantes de l'année civile ;
   cycle brouillon → ouverte → clôturée → archivée (réouverture exceptionnelle tracée).
 - **Barème propre à chaque saison**, versionné : points par écart d'échelons, table complète par couple
@@ -300,7 +325,7 @@ Première version de la Race jeunes.
   enregistré dans le journal d'audit — jamais de recalcul silencieux.
 - Engagements individuels ou en lot (sélection par étiquette), classement de départ figé ou évolutif.
 
-### Matchs et classement
+### Nouveautés — Matchs et classement
 - Saisie **en bord de court** (mobile) : adversaire du club ou extérieur, sets, forfait/abandon,
   **estimation des points en direct** ; validation, refus motivé, annulation par l'admin ; doublons signalés.
 - Classement par saison (points, perfs, victoires, ex æquo), filtres par étiquette et série, visibilité réglable.
@@ -317,7 +342,8 @@ Première version de la Race jeunes.
 - CI GitHub Actions : lint, typage, tests unitaires, E2E Playwright, démarrage Docker.
 - Logo et bannière du projet.
 
-[Non publié]: https://github.com/kinola2605/race-jeunes/compare/v1.14.1...HEAD
+[Non publié]: https://github.com/kinola2605/race-jeunes/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.15.0
 [1.14.1]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.14.1
 [1.14.0]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.14.0
 [1.13.0]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.13.0

@@ -174,6 +174,11 @@ describe("bonus tournoi (spec 006)", () => {
     expect(row?.tournaments).toEqual([{ name: "TMC Pâques", wins: 3, points: 20 }]);
   });
 
+  it("trie les tournois par bonus décroissant, puis par nom", () => {
+    const [row] = aggregate(rules, ["a"], [win("Ouest"), win("Ouest"), win("Est"), win("Est"), win("Nord"), win("Nord"), win("Nord")]);
+    expect(row?.tournaments.map((t) => t.name)).toEqual(["Nord", "Est", "Ouest"]);
+  });
+
   it("FR-603 : forfaits, défaites et matchs hors tournoi ne comptent pas", () => {
     const [row] = aggregate(rules, ["a"], [
       win("TMC"),

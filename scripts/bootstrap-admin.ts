@@ -10,9 +10,9 @@
  * Usage Docker : variables ADMIN_PSEUDO et ADMIN_PASSWORD (mot de passe à changer à la première connexion).
  * Sans effet si le pseudo existe déjà.
  */
-import { PrismaClient } from "@prisma/client";
 import { checkNewPassword, hashPassword } from "../src/server/auth/password";
-import { describeDatabase, runtimeDatabaseUrl } from "../src/server/db-url";
+import { describeDatabase } from "../src/server/db-url";
+import { createPrismaClient } from "../src/server/prisma-client";
 import { loadEnvFileOverride } from "./env-file";
 
 const MIN_INTERACTIVE = 12;
@@ -74,7 +74,7 @@ async function main() {
 
   const raw = process.env.DATABASE_URL;
   if (!raw) throw new Error("DATABASE_URL non définie (utilisez --env-file).");
-  const db = new PrismaClient({ datasourceUrl: runtimeDatabaseUrl(raw) });
+  const db = createPrismaClient(raw);
   try {
     const key = pseudo.toLocaleLowerCase("fr");
     const existing = await db.user.findUnique({ where: { pseudoKey: key } });

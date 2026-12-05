@@ -10,6 +10,7 @@ import {
   rungOf,
   seriesOf,
   validateRuleSet,
+  MAX_OVERRIDES,
   type RuleSet,
   winnerOf,
 } from "./index";
@@ -50,6 +51,13 @@ describe("validateRuleSet (FR-062)", () => {
   it("refuse une clé de surcharge invalide", () => {
     const r = validateRuleSet({ ...PRESET_2026, overrides: { win: { "30/2|99": 3, "30/2|30/1|x": 2 }, loss: {} } });
     expect(r.ok).toBe(false);
+  });
+
+  it("refuse un nombre de surcharges supérieur au nombre de couples de classements (spec 018)", () => {
+    const win = Object.fromEntries(Array.from({ length: MAX_OVERRIDES + 1 }, (_, i) => [`k${i}`, 1]));
+    const r = validateRuleSet({ ...PRESET_2026, overrides: { win, loss: {} } });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toEqual([`overrides › win : Trop de surcharges (${MAX_OVERRIDES} au plus)`]);
   });
 
   it("refuse une entrée qui n'est pas un objet", () => {

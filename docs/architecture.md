@@ -1,6 +1,6 @@
 # Architecture
 
-Une application **Next.js 15** (App Router, React 19) adossée à **PostgreSQL** via **Prisma 6**. Un seul
+Une application **Next.js 16** (App Router, React 19) adossée à **PostgreSQL** via **Prisma 7** (adaptateur `pg`). Un seul
 processus, une seule base : pas de micro-service, pas de file de messages, pas de cache distribué
 (constitution, principe IX).
 
@@ -24,12 +24,15 @@ src/avatar/         avatars (pictogrammes, couleurs), sans fichier
 src/appearance/     logo et couleurs du club, contrôle de contraste WCAG
 src/privacy/        export des données d'un compte (RGPD)
 src/handover/       message de remise du mot de passe (lien mailto)
+src/releases/       lecture du CHANGELOG pour la page « Nouveautés » (spec 018)
 src/server/auth/    mots de passe (argon2id), sessions, anti-abus
+src/server/prisma-client.ts client Prisma (adaptateur `pg`), partagé par l'application et les scripts
 src/server/services/ services métier : comptes, saisons, barèmes, matchs, classement, audit
 src/app/            pages Next.js et server actions ; /connexion est la seule page publique
 src/components/     composants d'interface
 src/styles/         tokens générés + styles de la direction « Court »
 prisma/             schéma, migrations, données de démonstration
+prisma.config.ts    configuration de la CLI Prisma 7 : URL des migrations (directe si fournie), seed
 design/             charte, tokens, maquettes validées, revues UX
 specs/, .specify/   spécifications et constitution
 tests/e2e/          parcours Playwright
@@ -46,11 +49,11 @@ se testent sans rien démarrer. Les services lisent la base, appellent ces fonct
 | Publique | `/connexion`, `/hors-ligne`, manifeste, service worker, `/club-logo`, `/api/health` | tous |
 | Installation | `/installation` (spec 016) : premier admin et nom du club, protégé par `INSTALL_CODE` | tous, **tant qu'aucun admin n'existe** (404 ensuite) |
 | Mot de passe | `/mot-de-passe` | session ; seule page accessible avec un mot de passe temporaire |
-| Joueur | `/accueil`, `/classement`, `/matchs`, `/matchs/nouveau`, `/saisons`, `/compte` | session |
+| Joueur | `/accueil`, `/classement`, `/matchs`, `/matchs/nouveau`, `/saisons`, `/compte`, `/nouveautes` (spec 018) | session |
 | Admin | `/admin` (suivi), `/admin/matchs`, `/admin/joueurs`, `/admin/saisons/…`, `/admin/journal`, `/admin/apparence` | rôle Admin |
 | Fichiers | `/api/export/{classement,matchs,journal}` (CSV, admin), `/api/mes-donnees` (JSON, soi-même ou admin) | session |
 
-Le middleware (`src/middleware.ts`) redirige toute visite sans session vers `/connexion` et refuse les
+Le proxy (`src/proxy.ts`, ex-middleware avant Next.js 16) redirige toute visite sans session vers `/connexion` et refuse les
 écritures venant d'une autre origine. Le rôle est **revérifié côté serveur** dans chaque page et chaque
 action : la navigation affichée n'est qu'un reflet.
 

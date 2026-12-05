@@ -7,10 +7,11 @@
  * - refus absolu en production Vercel (VERCEL_ENV=production) ;
  * - refus sur une base distante (Neon…) sauf `--base-de-test` explicite (ex. branche Neon « preview »).
  */
-import { PrismaClient, type Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { PRESET_2025, PRESET_2026, computeMatchPoints, type Ranking, type RuleSet, rungOf } from "../src/scoring";
 import { hashPassword } from "../src/server/auth/password";
-import { describeDatabase, isLocalHost, runtimeDatabaseUrl } from "../src/server/db-url";
+import { describeDatabase, isLocalHost } from "../src/server/db-url";
+import { createPrismaClient } from "../src/server/prisma-client";
 import { loadEnvFileOverride } from "../scripts/env-file";
 
 // `--env-file <fichier>` : charge un fichier d'environnement local (ex. .env.neon.preview).
@@ -35,7 +36,8 @@ export function seedRefusal(env: NodeJS.ProcessEnv, url: string, argv: string[])
   return null;
 }
 
-const db = new PrismaClient(rawUrl ? { datasourceUrl: runtimeDatabaseUrl(rawUrl) } : undefined);
+// Sans URL, le contrôle de la cible (plus haut) arrête le script avant toute requête.
+const db = rawUrl ? createPrismaClient(rawUrl) : (null as unknown as PrismaClient);
 
 export const DEMO_ADMIN = { pseudo: "admin.demo", password: "demo-admin-2026" };
 export const DEMO_PLAYER_PASSWORD = "demo-joueur-2026";
@@ -285,4 +287,4 @@ main()
     console.error(e);
     process.exit(1);
   })
-  .finally(() => db.$disconnect());
+  .finally(() => db?.$disconnect());

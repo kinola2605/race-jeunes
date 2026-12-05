@@ -2,7 +2,7 @@
  * Protection CSRF en profondeur (constitution VI) : toute requête d'écriture doit venir de la même origine.
  * Les Server Actions de Next.js vérifient déjà l'origine ; ce contrôle couvre aussi les routes d'API
  * et refuse une requête d'écriture sans en-tête Origin (les navigateurs l'envoient toujours en POST).
- * Module pur, compatible avec le runtime Edge du middleware.
+ * Module pur, utilisé par le proxy (`src/proxy.ts`).
  */
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 

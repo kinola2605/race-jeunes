@@ -126,7 +126,7 @@ Votre projet Vercel est déjà relié au dépôt GitHub.
 
 | Variable | Production | Preview | Rôle |
 |---|---|---|---|
-| `DATABASE_URL` | URL poolée **main**, rôle `race_app` | URL poolée **preview**, rôle `race_app` | Connexion de l'application (SSL et pgbouncer imposés par le code) |
+| `DATABASE_URL` | URL poolée **main**, rôle `race_app` | URL poolée **preview**, rôle `race_app` | Connexion de l'application (SSL imposé par le code) |
 | `SESSION_SECRET` | valeur A | valeur B (différente) | Clé HMAC des sessions et de l'anti-abus, 32 caractères min. La changer déconnecte tout le monde |
 | `APP_NAME` | ex. `Race jeunes` | idem | Nom affiché (facultatif) |
 | `CLUB_NAME` | ex. `Tennis Club …` | idem | Nom du club (facultatif) |
@@ -249,7 +249,7 @@ Vérifiez les chiffres à jour : <https://neon.com/docs/introduction/plans> et
 - Migrations : rôle propriétaire, URL directe, depuis votre poste, avec confirmation.
 - Mots de passe : argon2id. Cookie de session `HttpOnly`, `Secure`, `SameSite=Lax`, 30 jours max ;
   empreinte HMAC en base.
-- CSRF : vérification d'origine des Server Actions + middleware (403 sur toute écriture d'une autre origine).
+- CSRF : vérification d'origine des Server Actions + proxy (403 sur toute écriture d'une autre origine).
 - Anti-abus : verrouillage 15 min après 5 échecs par pseudo / 20 par adresse réseau.
 - En-têtes : CSP sans tiers, HSTS, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, `nosniff`,
   `Referrer-Policy: no-referrer`. API en `Cache-Control: no-store` ; le service worker ne met jamais

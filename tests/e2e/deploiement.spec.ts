@@ -18,7 +18,7 @@ test("l'admin crée une saison (identifiant + titre) avec son propre barème et 
   // Barème propre à la saison (copie indépendante publiée en v1).
   await page.goto(`/admin/saisons/${slug}/bareme`);
   await expect(page.getByRole("heading", { name: "Éditeur de barème" })).toBeVisible();
-  await expect(page.getByText(/v1/).first()).toBeVisible();
+  await expect(page.getByRole("main").getByText(/v1/).first()).toBeVisible();
 
   // Nouveau joueur, puis engagement dans la saison.
   await page.goto("/admin/joueurs/nouveau");

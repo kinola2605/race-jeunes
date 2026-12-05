@@ -8,7 +8,7 @@ import { isAllowedWrite } from "@/server/origin";
  */
 const PUBLIC = ["/connexion", "/installation", "/hors-ligne", "/manifest.webmanifest", "/sw.js", "/favicon.ico", "/icon.svg", "/club-logo"];
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   if (!isAllowedWrite(req.method, req.headers.get("origin"), host)) {
     return new NextResponse("Origine refusée", { status: 403 });
