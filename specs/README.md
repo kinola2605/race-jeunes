@@ -36,3 +36,4 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
 | [018-securite-dependances](018-securite-dependances/spec.md) | Brouillon — vulnérabilités (CVE), mise à jour des dépendances, page « Nouveautés » |
+| [019-groupes-saison](019-groupes-saison/spec.md) | Brouillon — groupes de joueurs dans une saison, classement par groupe (décisions G-01 à G-06 à valider) |

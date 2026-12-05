@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isRanking } from "./ladder";
+import { isRanking, LADDER } from "./ladder";
 
 /** Écarts couverts par les tables : -4 signifie « -4 ou moins », 4 « +4 ou plus ». */
 export const GAP_KEYS = [-4, -3, -2, -1, 0, 1, 2, 3, 4] as const;
@@ -16,7 +16,14 @@ const overrideKey = z.string().refine((key) => {
   return extra === undefined && isRanking(player) && isRanking(opponent);
 }, "Clé de surcharge invalide (attendu « classement|classement »)");
 
-const overrides = z.record(overrideKey, points);
+/** Au plus une surcharge par couple de classements (spec 018, FR-1802). */
+export const MAX_OVERRIDES = LADDER.length * LADDER.length;
+
+/** La taille est contrôlée avant toute validation des entrées, pour refuser au plus tôt un barème démesuré. */
+const overrides = z
+  .record(z.string(), z.unknown())
+  .refine((o) => Object.keys(o).length <= MAX_OVERRIDES, `Trop de surcharges (${MAX_OVERRIDES} au plus)`)
+  .pipe(z.record(overrideKey, points));
 
 export const ruleSetSchema = z.object({
   unrankedAs: z.enum(["40", "NC"]),
