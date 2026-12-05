@@ -37,7 +37,20 @@ async function withColdStartRetry<T>(fn: () => Promise<T>): Promise<T> {
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-// L'extension n'ajoute qu'un intercepteur : les types du client de base restent exacts.
-export const db: PrismaClient = globalForPrisma.prisma ?? (createClient() as unknown as PrismaClient);
+function client(): PrismaClient {
+  // L'extension n'ajoute qu'un intercepteur : les types du client de base restent exacts.
+  globalForPrisma.prisma ??= createClient() as unknown as PrismaClient;
+  return globalForPrisma.prisma;
+}
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+/**
+ * Client créé à la première utilisation, pas au chargement du module : `next build` charge les pages sans
+ * base disponible (image Docker), et une URL absente ne doit faire échouer que les vraies requêtes.
+ */
+export const db: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_, prop) {
+    const target = client();
+    const value = Reflect.get(target, prop, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  },
+});

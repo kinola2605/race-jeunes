@@ -37,3 +37,4 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
 | [019-groupes-saison](019-groupes-saison/spec.md) | Spécifiée, plan prêt — groupes de joueurs dans une saison, classement par groupe |
+| [020-tableaux-filtres-tris-pagination](020-tableaux-filtres-tris-pagination/spec.md) | Spécifiée, plan prêt — filtres par colonne, tris et pagination sur toutes les listes |

@@ -22,6 +22,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 Aucune migration.
 - Next.js 16 (le `middleware` devient `proxy`), Prisma 7 (adaptateur `pg`, `prisma.config.ts`, plus de moteur
   binaire), Zod 4, Vitest 5 ; mises à jour mineures ; `effect` forcé en 3.22.6 (`overrides`).
+- Client Prisma créé à la première requête (le build Docker se fait sans base) ; connexion distante en
+  `sslmode=verify-full` explicite (comportement inchangé, avertissement du pilote `pg` levé).
 - Node.js 20.19 au minimum (`engines`). Les commandes `db:seed`, `db:seed:volume` et `bootstrap-admin`
   chargent `.env` explicitement : Prisma 7 ne le fait plus.
 - CI : `npm audit --omit=dev --audit-level=high` bloquant, audit complet informatif ; Dependabot
