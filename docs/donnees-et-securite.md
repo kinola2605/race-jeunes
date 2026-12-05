@@ -84,7 +84,7 @@ journal. Le club reste le responsable du traitement : c'est à lui d'informer le
 | Anti-abus | Message d'erreur identique que le pseudo existe ou non ; blocage 15 minutes après 5 échecs par pseudo ou 20 par origine réseau |
 | Contrôle d'accès | Rôle vérifié **côté serveur** sur chaque page et chaque action |
 | Entrées | Validées avec Zod ; requêtes paramétrées par l'ORM |
-| CSRF | Vérification d'origine des server actions, et refus (403) par le middleware de toute écriture d'une autre origine |
+| CSRF | Vérification d'origine des server actions, et refus (403) par le proxy (`src/proxy.ts`) de toute écriture d'une autre origine |
 | En-têtes | CSP sans tiers, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` ; API en `no-store` |
 | Logo déposé | Type contrôlé d'après le contenu, 512 Ko au plus, servi sous une CSP qui interdit tout script |
 | Base de données | En [installation avancée](DEPLOIEMENT.md), l'application utilise un rôle **sans droit de modifier le schéma** ; les migrations partent du poste de l'exploitant, avec confirmation. En [installation en un clic](installation-simple.md), elle utilise le rôle fourni par l'intégration Neon (droits sur le schéma) et les migrations s'appliquent au déploiement : compromis assumé au profit de la simplicité |

@@ -108,7 +108,7 @@ Sommaire complet : [docs/README.md](docs/README.md).
 
 ## Technique
 
-Next.js 15 (App Router), React 19, TypeScript strict, PostgreSQL, Prisma 6, argon2id, CSS natif généré depuis
+Next.js 16 (App Router), React 19, TypeScript strict, PostgreSQL, Prisma 6, argon2id, CSS natif généré depuis
 des tokens de design. Le moteur de points est une bibliothèque pure, couverte à 100 %.
 
 ```bash

@@ -1,6 +1,6 @@
 # Architecture
 
-Une application **Next.js 15** (App Router, React 19) adossée à **PostgreSQL** via **Prisma 6**. Un seul
+Une application **Next.js 16** (App Router, React 19) adossée à **PostgreSQL** via **Prisma 6**. Un seul
 processus, une seule base : pas de micro-service, pas de file de messages, pas de cache distribué
 (constitution, principe IX).
 
@@ -50,7 +50,7 @@ se testent sans rien démarrer. Les services lisent la base, appellent ces fonct
 | Admin | `/admin` (suivi), `/admin/matchs`, `/admin/joueurs`, `/admin/saisons/…`, `/admin/journal`, `/admin/apparence` | rôle Admin |
 | Fichiers | `/api/export/{classement,matchs,journal}` (CSV, admin), `/api/mes-donnees` (JSON, soi-même ou admin) | session |
 
-Le middleware (`src/middleware.ts`) redirige toute visite sans session vers `/connexion` et refuse les
+Le proxy (`src/proxy.ts`, ex-middleware avant Next.js 16) redirige toute visite sans session vers `/connexion` et refuse les
 écritures venant d'une autre origine. Le rôle est **revérifié côté serveur** dans chaque page et chaque
 action : la navigation affichée n'est qu'un reflet.
 

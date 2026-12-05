@@ -5,6 +5,7 @@ import { defaultSeasonFor } from "@/server/services/player";
 import { adminDashboard } from "@/server/services/dashboard";
 import { validateMatchesAction } from "@/app/actions/matches";
 import { Alert, EmptyState, Icon, PageHead, ScoreBoard, formatDate } from "@/components/ui";
+import { daysSince } from "@/server/days";
 
 export const metadata: Metadata = { title: "Suivi" };
 
@@ -14,8 +15,7 @@ export default async function SuiviPage() {
   const season = await defaultSeasonFor(admin);
   const d = await adminDashboard(season?.id ?? null);
   const oldest = d.pending[0];
-  const ageDays = oldest ? Math.floor((Date.now() - oldest.createdAt.getTime()) / 86400000) : 0;
-  const daysSince = (date: Date) => Math.floor((Date.now() - date.getTime()) / 86400000);
+  const ageDays = oldest ? daysSince(oldest.createdAt) : 0;
   const anomalies = d.duplicates.size + d.externalNc.length;
 
   return (

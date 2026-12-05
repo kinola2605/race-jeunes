@@ -1,12 +1,11 @@
 # Spécification — Groupes de joueurs dans une saison
 
-**Branche** `019-groupes-saison` (à créer) · **Créée** 2026-12-05 · **Statut** Brouillon — décisions G-01 à G-06
-à valider · **Origine** demande du mainteneur : « pouvoir créer des groupes de joueurs dans une saison »
+**Branche** `019-groupes-saison` (à créer) · **Créée** 2026-12-05 · **Statut** Spécifiée — décisions G-01 à G-06
+validées le 2026-12-05 · **Plan** [plan.md](plan.md) · **Origine** demande du mainteneur : « pouvoir créer des groupes de joueurs dans une saison »
 
 > Ce document décrit le **quoi** et le **pourquoi**. La constitution reste la règle
 > (`.specify/memory/constitution.md`) ; les exigences existantes sont dans `specs/livrees/001-race-jeunes/spec.md`
-> (références `FR-xxx`). Les choix faits par défaut sont listés en § 8 : ils s'appliquent tant qu'ils ne sont
-> pas contredits.
+> (références `FR-xxx`). Les décisions sont listées en § 8.
 
 ## 1. Besoin
 
@@ -64,7 +63,8 @@ club le souhaite, le classement général.
 | FR-1901 | Sur la page d'une saison, une carte **« Groupes »** liste les groupes dans l'ordre, avec leur nombre d'engagés, et permet d'en **ajouter**, **renommer**, **monter / descendre** et **supprimer**. Le champ de nom affiche l'avertissement « Ne saisissez aucune donnée personnelle (nom réel, etc.) » (constitution III). | Saison (admin) |
 | FR-1902 | Supprimer un groupe ne supprime ni joueur, ni engagement, ni match : ses membres deviennent **« Sans groupe »**. La suppression d'un groupe non vide demande une confirmation qui indique le nombre de joueurs concernés. | Saison (admin) |
 | FR-1903 | Les groupes se gèrent tant que la saison est **en brouillon ou ouverte** ; en saison clôturée ou archivée, ils sont en lecture seule (règle FR-043, vérifiée côté serveur). | — |
-| FR-1904 | À la création d'une saison, l'admin peut **reprendre les groupes** d'une saison existante (noms et ordre, **sans** les membres), sur le modèle de la duplication du barème (FR-040). | Nouvelle saison |
+| FR-1904 | Les groupes se **définissent dès la création de la saison**, dans l'admin : le formulaire « Nouvelle saison » contient une section **« Groupes »** où l'admin saisit les noms dans l'ordre voulu (ajouter, retirer, monter / descendre, mêmes règles de nom que FR-1900, même avertissement données personnelles). La section est facultative : vide, la saison est créée sans groupe. La saison et ses groupes sont créés **en une seule opération** (tout ou rien). | Nouvelle saison |
+| FR-1905 | Dans cette même section, l'admin peut **pré-remplir** la liste avec les groupes d'une saison existante (noms et ordre, **sans** les membres), sur le modèle de la duplication du barème (FR-040), puis la modifier avant de valider. | Nouvelle saison |
 
 ### 4.2 Appartenance
 
@@ -123,6 +123,10 @@ club le souhaite, le classement général.
    et une requête directe de modification est refusée par le serveur.
 10. **Given** la saison 2026 avec Orange, Vert, Compétition, **when** l'admin crée 2027 en reprenant ses
     groupes, **then** 2027 a les trois groupes dans le même ordre et aucun membre.
+11. **Given** le formulaire « Nouvelle saison », **when** l'admin saisit les groupes « Mini », « Ados » puis
+    remonte « Ados » et valide, **then** la saison est créée avec Ados puis Mini, sans membre, et le journal
+    trace la création de la saison avec ses deux groupes. Avec deux noms identiques (« mini » / « Mini »), rien
+    n'est créé et le formulaire réaffiche la saisie avec un message.
 
 ## 6. Cas limites
 
@@ -150,11 +154,11 @@ club le souhaite, le classement général.
   étiquette (FR-1913) couvre le cas courant ; à reconsidérer à l'usage.
 - **Restreindre les adversaires au groupe** lors de la déclaration de match : non retenu (G-04).
 
-## 8. Décisions à valider
+## 8. Décisions
 
-Choix faits par défaut pour avancer ; chacun peut être modifié avant le développement.
+Proposées par défaut, **validées par le mainteneur le 2026-12-05**.
 
-| ID | Question | Choix par défaut | Alternative |
+| ID | Question | Décision | Alternative écartée |
 |---|---|---|---|
 | G-01 | Un joueur peut-il être dans **plusieurs groupes** d'une même saison ? | **Non, un seul** : les groupes forment des classements séparés, un joueur ne court qu'une course. Les regroupements multiples restent le rôle des étiquettes. | Plusieurs groupes (chevauchants) : complexifie la barre « Ma position » et l'accueil. |
 | G-02 | Les joueurs voient-ils les **autres groupes** ? | **Oui par défaut**, réglable par saison (« leur groupe seulement »). | Toujours leur groupe seulement. |

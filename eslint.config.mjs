@@ -1,12 +1,10 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
-
-const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
 const config = [
   { ignores: [".next/**", "node_modules/**", "design/**", "next-env.d.ts", "coverage/**", "playwright-report/**", "test-results/**", ".local-db/**", "public/sw.js"] },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+  ...nextVitals,
+  ...nextTs,
   // Logos SVG locaux : next/image n'apporte rien ici.
   { rules: { "@next/next/no-img-element": "off" } },
   {

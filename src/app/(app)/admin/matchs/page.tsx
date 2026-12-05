@@ -5,6 +5,7 @@ import { findDuplicates, matchesOfSeason, pendingMatches } from "@/server/servic
 import { cancelMatchAction, refuseMatchAction, validateMatchesAction, validateOneAction } from "@/app/actions/matches";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { EmptyState, Flash, Icon, MatchStatusBadge, PageHead, PiiNotice, ScoreBoard, formatDate } from "@/components/ui";
+import { daysSince } from "@/server/days";
 
 export const metadata: Metadata = { title: "Matchs" };
 
@@ -20,7 +21,6 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
   const vue = sp.vue === "valides" || sp.vue === "clos" ? sp.vue : "attente";
   const others = vue === "valides" ? all.filter((m) => m.status === "VALIDATED").slice(0, 60) : vue === "clos" ? all.filter((m) => m.status === "REFUSED" || m.status === "CANCELLED").slice(0, 60) : [];
   const refusing = sp.refuser ? pending.find((m) => m.id === sp.refuser) : undefined;
-  const daysSince = (date: Date) => Math.floor((Date.now() - date.getTime()) / 86400000);
   const label = (m: (typeof pending)[number]) => `${m.playerA.pseudo} vs ${m.playerB?.pseudo ?? `Ext. · ${m.externalLabel}`}`;
 
   return (
