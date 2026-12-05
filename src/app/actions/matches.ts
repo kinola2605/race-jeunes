@@ -17,7 +17,9 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
   const sets = [1, 2, 3]
     .map((i) => [str(fd, `s${i}a`), str(fd, `s${i}b`)] as const)
     .filter(([a, b]) => a !== "" && b !== "")
-    .map(([a, b], idx, arr) => (idx === 2 && idx === arr.length - 1 && Math.max(Number(a), Number(b)) >= 10 ? `${a}-${b}` : `${a}/${b}`));
+    .map(([a, b], idx, arr) =>
+      idx === 2 && idx === arr.length - 1 && Math.max(Number(a), Number(b)) >= 10 ? `${a}-${b}` : `${a}/${b}`,
+    );
   await run(back, async () => {
     await declareMatch(user, {
       seasonId: str(fd, "seasonId"),
@@ -28,7 +30,9 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
       externalLabel: str(fd, "externalLabel"),
       externalRanking: str(fd, "externalRanking"),
       result: str(fd, "result") === "LOSS" ? "LOSS" : "WIN",
-      kind: (["NORMAL", "WALKOVER", "RETIREMENT"].includes(str(fd, "kind")) ? str(fd, "kind") : "NORMAL") as MatchKind,
+      kind: (["NORMAL", "WALKOVER", "RETIREMENT"].includes(str(fd, "kind"))
+        ? str(fd, "kind")
+        : "NORMAL") as MatchKind,
       score: sets.join(" "),
       tournament: str(fd, "inTournament") === "on" ? str(fd, "tournament") : "",
       validateNow: isAdmin && str(fd, "validateNow") === "on",

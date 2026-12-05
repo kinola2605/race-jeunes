@@ -24,7 +24,9 @@ export async function loginAction(_prev: LoginState, fd: FormData): Promise<Logi
 /** FR-005 à FR-007 */
 export async function changePasswordAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser({ allowTemporary: true });
-  const r = await attempt(() => changeOwnPassword(user.id, str(fd, "current"), str(fd, "next"), str(fd, "confirm")));
+  const r = await attempt(() =>
+    changeOwnPassword(user.id, str(fd, "current"), str(fd, "next"), str(fd, "confirm")),
+  );
   if (!r.ok) return { error: r.error };
   await revokeSessions(user.id, true);
   if (user.mustChangePassword) redirect(user.role === "ADMIN" ? "/admin" : "/accueil");
@@ -40,6 +42,11 @@ export async function logoutAction(): Promise<void> {
 export async function setThemeAction(fd: FormData): Promise<void> {
   await requireUser({ allowTemporary: true });
   const theme = str(fd, "theme") === "light" ? "light" : "dark";
-  (await cookies()).set("theme", theme, { path: "/", sameSite: "lax", httpOnly: true, maxAge: 365 * 24 * 3600 });
+  (await cookies()).set("theme", theme, {
+    path: "/",
+    sameSite: "lax",
+    httpOnly: true,
+    maxAge: 365 * 24 * 3600,
+  });
   redirect("/compte");
 }

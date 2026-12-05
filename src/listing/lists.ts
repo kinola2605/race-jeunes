@@ -311,7 +311,7 @@ export const myMatchesList: ListDef<MyMatchListRow> = {
 export interface EnrollListRow {
   id: string;
   pseudo: string;
-  ranking: string;
+  ranking: string | null;
   tags: readonly string[];
   /** engagés seulement */
   groupKey?: string;

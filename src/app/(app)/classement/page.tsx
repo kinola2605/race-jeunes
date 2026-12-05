@@ -8,19 +8,24 @@ import { TeamStandings } from "@/components/team-standings";
 import { visibleSeasons, listSeasons } from "@/server/services/seasons";
 import { latestPublished } from "@/server/services/scoring";
 import { db } from "@/server/db";
-import { seriesOf, isRanking } from "@/scoring";
 import { SeasonPicker } from "@/components/season-picker";
 import { Avatar } from "@/components/avatar";
 import { EmptyState, Icon, Ordinal, PageHead, formatDateTime, pts } from "@/components/ui";
+import { ListFrame, ListTable } from "@/components/listing/list";
+import { choiceFilter, listInMemory, pageOf, type RawParams } from "@/listing";
+import { SERIES_OPTIONS, standingsList } from "@/listing/lists";
 
 export const metadata: Metadata = { title: "Classement" };
 
-type Search = Promise<{ saison?: string; tag?: string; serie?: string; detail?: string; groupe?: string }>;
+type Search = Promise<RawParams>;
 
-/** E04 — FR-120 à FR-123 ; spec 019, FR-1920 à FR-1925 */
+const one = (v: string | readonly string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/** E04 — FR-120 à FR-123 ; spec 019, FR-1920 à FR-1925 ; spec 020, FR-2060, FR-2070 à FR-2074 */
 export default async function ClassementPage({ searchParams }: { searchParams: Search }) {
   const user = await requireUser();
-  const sp = await searchParams;
+  const raw = await searchParams;
+  const sp = { saison: one(raw.saison), detail: one(raw.detail), groupe: one(raw.groupe) };
   const season = await resolveSeason(user, sp.saison);
   const seasons = user.role === "ADMIN" ? await listSeasons() : await visibleSeasons();
   if (!season) {
@@ -56,9 +61,28 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
     notice = "Le classement de cette saison est réservé aux engagés.";
   }
   const tags = [...new Set(tabRows.flatMap((r) => r.tags))].sort((a, b) => a.localeCompare(b, "fr"));
-  if (sp.tag) rows = rows.filter((r) => r.tags.includes(sp.tag!));
-  if (sp.serie)
-    rows = rows.filter((r) => isRanking(r.startingRanking) && seriesOf(r.startingRanking) === sp.serie);
+  // Spec 020 : filtres, tri et pagination après les contrôles de visibilité (FR-2003) ; les rangs ne sont jamais
+  // renumérotés (FR-2070). En « chacun son rang », le joueur ne voit que sa ligne, sans contrôle de liste (FR-2072).
+  const selfOnly = !admin && season.visibility === "SELF";
+  const listed = listInMemory(standingsList, raw, rows, {
+    base: "/classement",
+    choices: { etiquettes: tags.map((t) => ({ value: t, label: t })) },
+  });
+  const { list } = listed;
+  const shown = selfOnly ? rows : listed.rows;
+  const tagOn = choiceFilter(list.state, "etiquettes");
+  const serieOn = choiceFilter(list.state, "classement");
+  const onlyValue = (values: readonly string[] | undefined, v: string) =>
+    values?.length === 1 && values[0] === v;
+  // FR-2071 : page où se trouve la ligne du joueur, avec les filtres et le tri en cours
+  const minePage =
+    mine && rows.some((r) => r.playerId === user.id)
+      ? pageOf(listed.all, listed.page.size, (r) => r.playerId === user.id)
+      : undefined;
+  const sortedBy =
+    list.state.sort.key !== "rang"
+      ? standingsList.columns.find((c) => c.key === list.state.sort.key)?.label
+      : undefined;
 
   const lastEntry = await db.pointsEntry.findFirst({
     where: { match: { seasonId: season.id } },
@@ -86,13 +110,11 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
   const tabName =
     tab && tab !== GENERAL_TAB && !showTeams ? tabs.find((t) => t.key === tab)?.label : undefined;
   const detail = detailRow ? await playerBreakdown(season.id, detailRow.playerId) : [];
+  // lien qui garde la saison, le groupe et l'état de la liste (filtres, tri, page)
   const q = (extra: Record<string, string | undefined>) => {
-    const p = new URLSearchParams({
-      saison: season.slug,
-      ...(tab ? { groupe: tab } : {}),
-      ...(sp.tag ? { tag: sp.tag } : {}),
-      ...(sp.serie ? { serie: sp.serie } : {}),
-    });
+    const p = new URLSearchParams(list.href({}).split("?")[1] ?? "");
+    p.set("saison", season.slug);
+    if (tab) p.set("groupe", tab);
     for (const [k, v] of Object.entries(extra)) {
       if (v === undefined) p.delete(k);
       else p.set(k, v);
@@ -115,7 +137,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
             href={
               showTeams
                 ? `/api/export/equipes?saison=${season.slug}`
-                : `/api/export/classement?saison=${season.slug}${tab !== GENERAL_TAB ? `&groupe=${tab}` : ""}`
+                : `/api/export/classement?${list.exportQuery([["saison", season.slug], ...(tab !== GENERAL_TAB ? ([["groupe", tab]] as [string, string][]) : [])])}`
             }
           >
             <Icon name="download" />
@@ -134,7 +156,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
               <Link
                 key={t.key}
                 className="chip"
-                href={q({ groupe: t.key, tag: undefined, serie: undefined, detail: undefined })}
+                href={`/classement?${new URLSearchParams({ saison: season.slug, groupe: t.key }).toString()}`}
                 aria-current={tab === t.key ? "true" : undefined}
               >
                 {t.label}
@@ -142,7 +164,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
             ))}
           </div>
         ) : null}
-        {!showTeams ? (
+        {!showTeams && !selfOnly ? (
           <>
             <div className="filter-row" role="group" aria-label="Filtrer par étiquette">
               <span className="filter-label" aria-hidden="true">
@@ -150,8 +172,9 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
               </span>
               <Link
                 className="chip"
-                href={q({ tag: undefined, serie: undefined })}
-                aria-current={!sp.tag && !sp.serie ? "true" : undefined}
+                href={list.href({ filters: { etiquettes: undefined, classement: undefined } }, list.anchor)}
+                scroll={false}
+                aria-current={!tagOn && !serieOn ? "true" : undefined}
               >
                 Tous
               </Link>
@@ -159,8 +182,9 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
                 <Link
                   key={t}
                   className="chip"
-                  href={q({ tag: t })}
-                  aria-current={sp.tag === t ? "true" : undefined}
+                  href={list.href({ filters: { etiquettes: { kind: "choice", values: [t] } } }, list.anchor)}
+                  scroll={false}
+                  aria-current={onlyValue(tagOn, t) ? "true" : undefined}
                 >
                   {t}
                 </Link>
@@ -170,20 +194,18 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
               <span className="filter-label" aria-hidden="true">
                 Série
               </span>
-              {(
-                [
-                  ["15+", "15/x et mieux"],
-                  ["30", "30/x"],
-                  ["40-NC", "40 et NC"],
-                ] as const
-              ).map(([k, label]) => (
+              {SERIES_OPTIONS.map((o) => (
                 <Link
-                  key={k}
+                  key={o.value}
                   className="chip"
-                  href={q({ serie: k })}
-                  aria-current={sp.serie === k ? "true" : undefined}
+                  href={list.href(
+                    { filters: { classement: { kind: "choice", values: [o.value] } } },
+                    list.anchor,
+                  )}
+                  scroll={false}
+                  aria-current={onlyValue(serieOn, o.value) ? "true" : undefined}
                 >
-                  {label}
+                  {o.label}
                 </Link>
               ))}
             </div>
@@ -216,12 +238,50 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
           }
         />
       ) : (
-        <>
+        <ListFrame
+          list={list}
+          page={
+            selfOnly
+              ? { ...listed.page, total: rows.length, pages: 1, page: 1, from: 1, to: rows.length }
+              : listed.page
+          }
+          unfiltered={listed.unfiltered}
+          panel={selfOnly ? "none" : "mobile"}
+        >
+          {sortedBy && !selfOnly ? (
+            <p className="small muted">Trié par {sortedBy} — les rangs restent ceux du classement.</p>
+          ) : null}
+          {/* FR-2071 : retrouver sa ligne dans un classement filtré ou paginé */}
+          {!admin &&
+          !selfOnly &&
+          mine &&
+          minePage !== undefined &&
+          (list.active.length > 0 || listed.page.pages > 1) ? (
+            minePage === null ? (
+              <p className="small muted">
+                Votre ligne est hors des filtres.{" "}
+                <Link className="link" href={list.clearHref} scroll={false}>
+                  Effacer les filtres
+                </Link>
+              </p>
+            ) : (
+              <p className="small">
+                {/* deux ancres : la carte sur téléphone, la ligne du tableau sur ordinateur */}
+                <Link className="link hide-tablet-up" href={list.href({ page: minePage }, "moi-carte")}>
+                  Voir ma ligne{listed.page.pages > 1 ? ` (page ${minePage})` : ""}
+                </Link>
+                <Link className="link hide-mobile" href={list.href({ page: minePage }, "moi")}>
+                  Voir ma ligne{listed.page.pages > 1 ? ` (page ${minePage})` : ""}
+                </Link>
+              </p>
+            )
+          ) : null}
           <ol className="rank hide-tablet-up" aria-label="Classement">
-            {rows.map((r) => {
+            {shown.map((r) => {
               const me = r.playerId === user.id;
               return (
                 <li
+                  id={me ? "moi-carte" : undefined}
                   key={r.playerId}
                   className={`rank-row${me ? " is-me" : ""}`}
                   aria-current={me ? "true" : undefined}
@@ -275,77 +335,71 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
               <Icon name="chev-d" />
             </Link>
           ) : null}
-          <div className="table-wrap hide-mobile">
-            <table className="table">
-              <caption className="sr-only">Classement {season.title}</caption>
-              <thead>
-                <tr>
-                  <th className="num">Rang</th>
-                  <th>Pseudo</th>
-                  <th>Classement</th>
-                  <th>Étiquettes</th>
-                  <th className="num">Matchs</th>
-                  <th className="num">V</th>
-                  <th className="num">D</th>
-                  <th className="num">Perfs</th>
-                  <th className="num">Bonus</th>
-                  <th className="num">Points</th>
+          <ListTable
+            list={list}
+            controls={!selfOnly}
+            caption={`Classement ${season.title}`}
+            columns={[
+              { key: "rang", className: "num" },
+              { key: "pseudo" },
+              { key: "classement" },
+              { key: "etiquettes" },
+              { key: "matchs", className: "num" },
+              { key: "v", className: "num" },
+              { key: "d", className: "num" },
+              { key: "perfs", className: "num" },
+              { key: "bonus", className: "num" },
+              { key: "points", className: "num" },
+              ...(admin ? [{ key: "detail", label: <span className="sr-only">Détail</span> }] : []),
+            ]}
+          >
+            {shown.map((r) => {
+              const me = r.playerId === user.id;
+              return (
+                <tr
+                  id={me ? "moi" : undefined}
+                  key={r.playerId}
+                  className={me ? "is-selected" : undefined}
+                  aria-current={me ? "true" : undefined}
+                >
+                  <td className="num strong">{r.shownRank}</td>
+                  <td className="strong">
+                    <span className="with-avatar">
+                      <Avatar pseudo={r.pseudo} avatar={r.avatar} />
+                      {r.pseudo}
+                    </span>{" "}
+                    {me ? <span className="badge badge-me">Vous</span> : null}
+                  </td>
+                  <td>{r.startingRanking}</td>
+                  <td>
+                    {r.tags.map((t) => (
+                      <span key={t} className="badge badge-tag" style={{ marginRight: 4 }}>
+                        {t}
+                      </span>
+                    ))}
+                  </td>
+                  <td className="num">{r.matches}</td>
+                  <td className="num">{r.wins}</td>
+                  <td className="num">{r.losses}</td>
+                  <td className="num">{r.perfs}</td>
+                  <td className="num">{r.bonus}</td>
+                  <td className="num strong">{r.points}</td>
                   {admin ? (
-                    <th>
-                      <span className="sr-only">Détail</span>
-                    </th>
+                    <td>
+                      <Link
+                        className="link"
+                        href={q({ detail: r.playerId }) + "#detail"}
+                        aria-label={`Détail — ${r.pseudo}`}
+                      >
+                        Détail
+                      </Link>
+                    </td>
                   ) : null}
                 </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const me = r.playerId === user.id;
-                  return (
-                    <tr
-                      key={r.playerId}
-                      className={me ? "is-selected" : undefined}
-                      aria-current={me ? "true" : undefined}
-                    >
-                      <td className="num strong">{r.shownRank}</td>
-                      <td className="strong">
-                        <span className="with-avatar">
-                          <Avatar pseudo={r.pseudo} avatar={r.avatar} />
-                          {r.pseudo}
-                        </span>{" "}
-                        {me ? <span className="badge badge-me">Vous</span> : null}
-                      </td>
-                      <td>{r.startingRanking}</td>
-                      <td>
-                        {r.tags.map((t) => (
-                          <span key={t} className="badge badge-tag" style={{ marginRight: 4 }}>
-                            {t}
-                          </span>
-                        ))}
-                      </td>
-                      <td className="num">{r.matches}</td>
-                      <td className="num">{r.wins}</td>
-                      <td className="num">{r.losses}</td>
-                      <td className="num">{r.perfs}</td>
-                      <td className="num">{r.bonus}</td>
-                      <td className="num strong">{r.points}</td>
-                      {admin ? (
-                        <td>
-                          <Link
-                            className="link"
-                            href={q({ detail: r.playerId }) + "#detail"}
-                            aria-label={`Détail — ${r.pseudo}`}
-                          >
-                            Détail
-                          </Link>
-                        </td>
-                      ) : null}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
+              );
+            })}
+          </ListTable>
+        </ListFrame>
       )}
 
       {detailRow ? (

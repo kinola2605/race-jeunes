@@ -220,16 +220,19 @@ export function ListTable<R>({
   caption,
   children,
   className = "table-wrap hide-mobile",
+  controls = true,
 }: {
   list: OpenList<R>;
   columns: readonly TableColumn[];
   caption: string;
   children: ReactNode;
   className?: string;
+  /** false : en-têtes simples, sans tri ni filtre (classement « chacun son rang », FR-2072) */
+  controls?: boolean;
 }) {
   const formId = `${list.anchor}-f`;
   const defs = new Map(list.def.columns.map((c) => [c.key, c]));
-  const hasFilters = columns.some((c) => defs.get(c.key)?.filter);
+  const hasFilters = controls && columns.some((c) => defs.get(c.key)?.filter);
   return (
     <div className={className}>
       {hasFilters ? <FilterForm list={list} id={formId} /> : null}
@@ -239,7 +242,8 @@ export function ListTable<R>({
           <tr>
             {columns.map((c) => {
               const d = defs.get(c.key);
-              if (d?.sort) return <SortTh key={c.key} list={list} col={d} className={c.className} />;
+              if (controls && d?.sort)
+                return <SortTh key={c.key} list={list} col={d} className={c.className} />;
               return (
                 <th key={c.key} scope="col" className={c.className}>
                   {d ? d.label : c.label}

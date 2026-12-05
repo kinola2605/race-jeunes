@@ -6,7 +6,8 @@ import { install, needsInstallation } from "@/server/services/installation";
 import { attempt, clientIp, str } from "./util";
 
 /** Après une erreur, les champs non secrets sont réaffichés (React vide le formulaire à chaque envoi). */
-export type InstallState = { error?: string; values?: { clubName: string; clubShortName: string; pseudo: string } } | undefined;
+export type InstallState =
+  { error?: string; values?: { clubName: string; clubShortName: string; pseudo: string } } | undefined;
 
 /** Spec 016 — FR-1605 à FR-1607 : crée le premier admin et le nom du club, puis connecte l'admin. */
 export async function installAction(_prev: InstallState, fd: FormData): Promise<InstallState> {

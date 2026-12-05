@@ -3,9 +3,23 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { GroupVisibility, RankingMode, RankingVisibility } from "@prisma/client";
 import { requireAdmin } from "@/server/auth/session";
-import { createPlayer, importPlayersCsv, resetPassword, setAccountStatus, updatePlayer, type ImportReport } from "@/server/services/accounts";
+import {
+  createPlayer,
+  importPlayersCsv,
+  resetPassword,
+  setAccountStatus,
+  updatePlayer,
+  type ImportReport,
+} from "@/server/services/accounts";
 import { enrollPlayers, setStartingRanking, unenroll } from "@/server/services/enrollments";
-import { assignGroup, createGroup, deleteGroup, moveGroup, renameGroup, updateGroupVisibility } from "@/server/services/groups";
+import {
+  assignGroup,
+  createGroup,
+  deleteGroup,
+  moveGroup,
+  renameGroup,
+  updateGroupVisibility,
+} from "@/server/services/groups";
 import {
   createSeason,
   discardDraft,
@@ -19,6 +33,7 @@ import {
 } from "@/server/services/seasons";
 import { validateRuleSet } from "@/scoring";
 import { db } from "@/server/db";
+import { safeReturnQuery } from "@/listing";
 import { attempt, run, str } from "./util";
 
 // ---------------------------------------------------------------- comptes
@@ -34,7 +49,10 @@ export async function createPlayerAction(_prev: HandoverState, fd: FormData): Pr
     createPlayer(admin, {
       pseudo: str(fd, "pseudo"),
       ranking: str(fd, "ranking"),
-      tags: fd.getAll("tags").filter((t): t is string => typeof t === "string").concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
+      tags: fd
+        .getAll("tags")
+        .filter((t): t is string => typeof t === "string")
+        .concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
       enrollSeasonId: str(fd, "enrollSeasonId") || null,
     }),
   );
@@ -67,7 +85,10 @@ export async function updatePlayerAction(fd: FormData): Promise<void> {
     await updatePlayer(admin, id, {
       pseudo: str(fd, "pseudo"),
       ranking: str(fd, "ranking"),
-      tags: fd.getAll("tags").filter((t): t is string => typeof t === "string").concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
+      tags: fd
+        .getAll("tags")
+        .filter((t): t is string => typeof t === "string")
+        .concat(str(fd, "newTag") ? [str(fd, "newTag")] : []),
     });
     return "Modifications enregistrées.";
   });
@@ -114,7 +135,9 @@ export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData)
       startsOn: str(fd, "startsOn") || null,
       endsOn: str(fd, "endsOn") || null,
       rankingMode: (str(fd, "rankingMode") === "EVOLVING" ? "EVOLVING" : "FROZEN") as RankingMode,
-      visibility: (["ALL", "ENROLLED", "SELF"].includes(str(fd, "visibility")) ? str(fd, "visibility") : "ALL") as RankingVisibility,
+      visibility: (["ALL", "ENROLLED", "SELF"].includes(str(fd, "visibility"))
+        ? str(fd, "visibility")
+        : "ALL") as RankingVisibility,
       copyFromRuleSetId: str(fd, "bareme") === "copy" ? str(fd, "copyFromRuleSetId") || null : null,
       groups,
       groupVisibility: (str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL") as GroupVisibility,
@@ -122,7 +145,18 @@ export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData)
     }),
   );
   if (!r.ok) {
-    const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupsCopiedFrom"];
+    const keys = [
+      "title",
+      "slug",
+      "startsOn",
+      "endsOn",
+      "rankingMode",
+      "visibility",
+      "bareme",
+      "copyFromRuleSetId",
+      "groupVisibility",
+      "groupsCopiedFrom",
+    ];
     return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups };
   }
   redirect(`/admin/saisons/${r.data.slug}?ok=${encodeURIComponent("Saison créée en brouillon.")}`);
@@ -133,7 +167,12 @@ export async function seasonTransitionAction(fd: FormData): Promise<void> {
   const id = str(fd, "seasonId");
   const to = str(fd, "to") as "OPEN" | "CLOSED" | "ARCHIVED" | "REOPEN";
   const season = await db.season.findUniqueOrThrow({ where: { id } });
-  const labels = { OPEN: "Saison ouverte.", CLOSED: "Saison clôturée.", ARCHIVED: "Saison archivée.", REOPEN: "Saison rouverte." };
+  const labels = {
+    OPEN: "Saison ouverte.",
+    CLOSED: "Saison clôturée.",
+    ARCHIVED: "Saison archivée.",
+    REOPEN: "Saison rouverte.",
+  };
   await run(`/admin/saisons/${season.slug}`, async () => {
     await transitionSeason(admin, id, to, str(fd, "confirmSlug"));
     revalidatePath("/", "layout");
@@ -189,7 +228,9 @@ export async function publishAction(fd: FormData): Promise<void> {
   await run(`/admin/saisons/${season.slug}/bareme`, async () => {
     await publishDraft(admin, season.id, recalc);
     revalidatePath("/", "layout");
-    return recalc ? "Version publiée et matchs recalculés." : "Version publiée pour les prochains matchs validés.";
+    return recalc
+      ? "Version publiée et matchs recalculés."
+      : "Version publiée pour les prochains matchs validés.";
   });
 }
 
@@ -214,11 +255,16 @@ export async function discardDraftAction(fd: FormData): Promise<void> {
 
 // ---------------------------------------------------------------- engagements
 
+/** Spec 020, FR-2050 : retour sur les listes d'engagements avec leurs filtres, tris et pages (jamais une adresse libre). */
+function engagements(fd: FormData, slug: string): string {
+  return `/admin/saisons/${slug}/engagements${safeReturnQuery(str(fd, "retour"))}`;
+}
+
 export async function enrollAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
   const ids = fd.getAll("userId").filter((v): v is string => typeof v === "string");
-  await run(`/admin/saisons/${season.slug}/engagements`, async () => {
+  await run(engagements(fd, season.slug), async () => {
     const n = await enrollPlayers(admin, season.id, ids, str(fd, "groupId") || null);
     revalidatePath("/", "layout");
     return `${n} joueur${n > 1 ? "s" : ""} engagé${n > 1 ? "s" : ""}.`;
@@ -228,7 +274,7 @@ export async function enrollAction(fd: FormData): Promise<void> {
 export async function unenrollAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
-  await run(`/admin/saisons/${season.slug}/engagements`, async () => {
+  await run(engagements(fd, season.slug), async () => {
     await unenroll(admin, season.id, str(fd, "userId"));
     return "Engagement retiré.";
   });
@@ -237,7 +283,7 @@ export async function unenrollAction(fd: FormData): Promise<void> {
 export async function startingRankingAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
-  await run(`/admin/saisons/${season.slug}/engagements`, async () => {
+  await run(engagements(fd, season.slug), async () => {
     await setStartingRanking(admin, season.id, str(fd, "userId"), str(fd, "ranking"));
     return "Classement de départ modifié.";
   });
@@ -252,10 +298,7 @@ async function seasonOf(fd: FormData) {
 /** Retour vers la page d'origine du formulaire (saison, engagements ou fiche joueur), jamais une adresse libre. */
 function backTo(fd: FormData, slug: string): string {
   const back = str(fd, "back");
-  if (back === "engagements") {
-    const filter = str(fd, "filtre");
-    return `/admin/saisons/${slug}/engagements${filter ? `?groupe=${encodeURIComponent(filter)}` : ""}`;
-  }
+  if (back === "engagements") return engagements(fd, slug);
   if (back === "joueur") return `/admin/joueurs/${encodeURIComponent(str(fd, "playerId"))}?onglet=saisons`;
   return `/admin/saisons/${slug}#groupes`;
 }

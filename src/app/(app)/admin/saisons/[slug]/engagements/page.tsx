@@ -10,34 +10,81 @@ import { listGroups } from "@/server/services/groups";
 import { NO_GROUP_TAB } from "@/groups/groups";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Flash, Icon, PageHead } from "@/components/ui";
+import { ListFrame } from "@/components/listing/list";
+import { CheckAll } from "@/components/listing/client";
+import { choiceFilter, currentQuery, listInMemory, type RawParams } from "@/listing";
+import { enrolledList, toEnrollList } from "@/listing/lists";
 
 export const metadata: Metadata = { title: "Engagements" };
 
-/** E11 — FR-080 à FR-082 ; spec 019, FR-1911 à FR-1913 */
-export default async function EngagementsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; erreur?: string; tag?: string; groupe?: string }> }) {
+const one = (v: string | readonly string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/** E11 — FR-080 à FR-082 ; spec 019, FR-1911 à FR-1913 ; deux listes filtrables et paginées : spec 020, FR-2066 */
+export default async function EngagementsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<RawParams>;
+}) {
   const { slug } = await params;
-  const sp = await searchParams;
+  const raw = await searchParams;
+  const sp = { ok: one(raw.ok), erreur: one(raw.erreur), tag: one(raw.tag) };
   const season = await getSeason(slug);
   if (!season) notFound();
   const [board, groups] = await Promise.all([enrollmentBoard(season.id), listGroups(season.id)]);
-  const played = new Set(
-    (await db.match.findMany({ where: { seasonId: season.id }, select: { playerAId: true, playerBId: true } })).flatMap((m) => [m.playerAId, m.playerBId ?? ""]),
-  );
+  const matchCount = new Map<string, number>();
+  for (const m of await db.match.findMany({
+    where: { seasonId: season.id },
+    select: { playerAId: true, playerBId: true },
+  }))
+    for (const id of [m.playerAId, m.playerBId]) if (id) matchCount.set(id, (matchCount.get(id) ?? 0) + 1);
   const writable = season.status === "DRAFT" || season.status === "OPEN";
   const allEnrolled = board.filter((b) => b.enrollment);
-  const free = board.filter((b) => !b.enrollment);
-  const tags = [...new Set(free.flatMap((b) => b.tags))].sort();
+  const allFree = board.filter((b) => !b.enrollment);
+  const tags = [...new Set(allFree.flatMap((b) => b.tags))].sort();
   const enrolledTags = [...new Set(allEnrolled.flatMap((b) => b.tags))].sort();
   const preselect = (b: (typeof board)[number]) => (sp.tag ? b.tags.includes(sp.tag) : false);
-  // spec 019, FR-1911 : filtre des engagés par groupe (?groupe=<id>|sans)
-  const groupFilter = sp.groupe === NO_GROUP_TAB || groups.some((g) => g.id === sp.groupe) ? sp.groupe : undefined;
-  const enrolled = groupFilter ? allEnrolled.filter((b) => (b.enrollment!.groupId ?? NO_GROUP_TAB) === groupFilter) : allEnrolled;
-  const ungrouped = allEnrolled.filter((b) => !b.enrollment!.groupId).length;
   const base = `/admin/saisons/${season.slug}/engagements`;
-  const href = (p: { tag?: string; groupe?: string }) => {
-    const q = new URLSearchParams(Object.entries(p).filter((e): e is [string, string] => !!e[1]));
-    return q.size ? `${base}?${q.toString()}` : base;
+  const asChoices = (values: string[]) => values.map((t) => ({ value: t, label: t }));
+  // Spec 020 : deux listes indépendantes (paramètres « a. » et « e. ») sur la même page
+  const free = listInMemory(toEnrollList, raw, allFree, { base, choices: { etiquettes: asChoices(tags) } });
+  const enrolled = listInMemory(
+    enrolledList,
+    raw,
+    allEnrolled.map((b) => ({
+      ...b,
+      groupKey: b.enrollment!.groupId ?? NO_GROUP_TAB,
+      matches: matchCount.get(b.id) ?? 0,
+    })),
+    {
+      base,
+      choices: {
+        etiquettes: asChoices(enrolledTags),
+        groupe: [
+          ...groups.map((g) => ({ value: g.id, label: g.name })),
+          { value: NO_GROUP_TAB, label: "Sans groupe" },
+        ],
+      },
+    },
+  );
+  const groupOn = choiceFilter(enrolled.list.state, "groupe");
+  const groupFilter = groupOn?.length === 1 ? groupOn[0] : undefined;
+  const ungrouped = allEnrolled.filter((b) => !b.enrollment!.groupId).length;
+  // FR-2050 : après une action, retour sur la même page avec les mêmes filtres, tris et pages
+  const retour = currentQuery(raw);
+  const withTag = (t: string | undefined) => {
+    const p = new URLSearchParams(retour.slice(1));
+    p.delete("tag");
+    if (t) p.set("tag", t);
+    const qs = p.toString();
+    return `${base}${qs ? `?${qs}` : ""}`;
   };
+  const groupHref = (g: string | undefined) =>
+    enrolled.list.href(
+      { filters: { groupe: g ? { kind: "choice", values: [g] } : undefined } },
+      enrolled.list.anchor,
+    );
 
   return (
     <>
@@ -57,78 +104,105 @@ export default async function EngagementsPage({ params, searchParams }: { params
         lead={`${allEnrolled.length} engagés · classement de référence ${season.rankingMode === "FROZEN" ? "figé à l'engagement" : "évolutif"} (paramètre de saison)`}
       />
       <Flash ok={sp.ok} error={sp.erreur} />
-      {!writable ? <p className="muted">Saison en lecture seule : les engagements ne sont plus modifiables.</p> : null}
+      {!writable ? (
+        <p className="muted">Saison en lecture seule : les engagements ne sont plus modifiables.</p>
+      ) : null}
 
-      {writable && free.length > 0 ? (
+      {writable && allFree.length > 0 ? (
         <section className="section" style={{ marginTop: 0 }} aria-labelledby="t-free">
           <h2 className="section-title" id="t-free">
-            À engager ({free.length})
+            À engager ({allFree.length})
           </h2>
           <div className="filter-row mb-4" role="group" aria-label="Sélection rapide par étiquette">
             <span className="filter-label" aria-hidden="true">
               Cocher
             </span>
-            <Link className={`chip${!sp.tag ? " is-on" : ""}`} href={href({ groupe: groupFilter })}>
+            <Link className={`chip${!sp.tag ? " is-on" : ""}`} href={withTag(undefined)} scroll={false}>
               Aucun
             </Link>
             {tags.map((t) => (
-              <Link key={t} className={`chip${sp.tag === t ? " is-on" : ""}`} href={href({ tag: t, groupe: groupFilter })}>
+              <Link
+                key={t}
+                className={`chip${sp.tag === t ? " is-on" : ""}`}
+                href={withTag(t)}
+                scroll={false}
+              >
                 {t}
               </Link>
             ))}
           </div>
-          <form action={enrollAction} className="select-form">
-            <input type="hidden" name="seasonId" value={season.id} />
-            {/* Clé sur l'étiquette : les cases pré-cochées (defaultChecked) se remontent à chaque navigation. */}
-            <ul key={`free-${sp.tag ?? ""}`} className="list" aria-label="Joueurs non engagés">
-              {free.map((b) => (
-                <li key={b.id}>
-                  <label className="item" style={{ cursor: "pointer" }}>
-                    <input type="checkbox" name="userId" value={b.id} defaultChecked={preselect(b)} style={{ width: 24, height: 24, margin: 4, accentColor: "var(--accent)" }} />
-                    <div className="item-main">
-                      <div className="item-title">{b.pseudo}</div>
-                      <div className="item-meta">
-                        {b.ranking} · {b.tags.join(", ") || "sans étiquette"}
+          <ListFrame list={free.list} page={free.page} unfiltered={free.unfiltered} panel="always">
+            <form action={enrollAction} className="select-form" data-check-scope>
+              <input type="hidden" name="seasonId" value={season.id} />
+              <input type="hidden" name="retour" value={retour} />
+              {free.rows.length > 1 ? (
+                <div className="mb-4">
+                  <CheckAll name="userId" label="Tout cocher sur cette page" />
+                </div>
+              ) : null}
+              {/* Clé sur l'étiquette : les cases pré-cochées (defaultChecked) se remontent à chaque navigation. */}
+              <ul key={`free-${sp.tag ?? ""}`} className="list" aria-label="Joueurs non engagés">
+                {free.rows.map((b) => (
+                  <li key={b.id}>
+                    <label className="item" style={{ cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        name="userId"
+                        value={b.id}
+                        defaultChecked={preselect(b)}
+                        style={{ width: 24, height: 24, margin: 4, accentColor: "var(--accent)" }}
+                      />
+                      <div className="item-main">
+                        <div className="item-title">{b.pseudo}</div>
+                        <div className="item-meta">
+                          {b.ranking} · {b.tags.join(", ") || "sans étiquette"}
+                        </div>
                       </div>
-                    </div>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            {/* Spec 011 : la barre n'apparaît que si au moins un joueur est coché, avec le nombre coché. */}
-            <div className="select-bar">
-              <span>
-                <span className="select-count" aria-hidden="true" /> sélectionné(s)
-              </span>
-              <div className="row" style={{ gap: 8, justifyContent: "flex-end", marginLeft: "auto" }}>
-                {groups.length > 0 ? (
-                  <>
-                    <label className="sr-only" htmlFor="enroll-group">
-                      Groupe des joueurs engagés
                     </label>
-                    <select className="select" id="enroll-group" name="groupId" defaultValue={groupFilter && groupFilter !== NO_GROUP_TAB ? groupFilter : ""} style={{ width: "auto" }}>
-                      <option value="">Sans groupe</option>
-                      {groups.map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {g.name}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                ) : null}
-                <SubmitButton>
-                  <Icon name="plus" />
-                  Engager la sélection
-                </SubmitButton>
+                  </li>
+                ))}
+              </ul>
+              {/* Spec 011 : la barre n'apparaît que si au moins un joueur est coché, avec le nombre coché. */}
+              <div className="select-bar">
+                <span>
+                  <span className="select-count" aria-hidden="true" /> sélectionné(s)
+                </span>
+                <div className="row" style={{ gap: 8, justifyContent: "flex-end", marginLeft: "auto" }}>
+                  {groups.length > 0 ? (
+                    <>
+                      <label className="sr-only" htmlFor="enroll-group">
+                        Groupe des joueurs engagés
+                      </label>
+                      <select
+                        className="select"
+                        id="enroll-group"
+                        name="groupId"
+                        defaultValue={groupFilter && groupFilter !== NO_GROUP_TAB ? groupFilter : ""}
+                        style={{ width: "auto" }}
+                      >
+                        <option value="">Sans groupe</option>
+                        {groups.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  ) : null}
+                  <SubmitButton>
+                    <Icon name="plus" />
+                    Engager la sélection
+                  </SubmitButton>
+                </div>
               </div>
-            </div>
-          </form>
+            </form>
+          </ListFrame>
         </section>
       ) : null}
 
       <section className="section" aria-labelledby="t-enr">
         <h2 className="section-title" id="t-enr">
-          Engagés ({groupFilter ? `${enrolled.length} sur ${allEnrolled.length}` : allEnrolled.length})
+          Engagés ({allEnrolled.length})
         </h2>
         {groups.length > 0 ? (
           <div className="mb-4">
@@ -136,15 +210,31 @@ export default async function EngagementsPage({ params, searchParams }: { params
               <span className="filter-label" aria-hidden="true">
                 Groupe
               </span>
-              <Link className="chip" href={href({ tag: sp.tag })} aria-current={!groupFilter ? "true" : undefined}>
+              <Link
+                className="chip"
+                href={groupHref(undefined)}
+                scroll={false}
+                aria-current={!groupOn ? "true" : undefined}
+              >
                 Tous
               </Link>
               {groups.map((g) => (
-                <Link key={g.id} className="chip" href={href({ tag: sp.tag, groupe: g.id })} aria-current={groupFilter === g.id ? "true" : undefined}>
+                <Link
+                  key={g.id}
+                  className="chip"
+                  href={groupHref(g.id)}
+                  scroll={false}
+                  aria-current={groupFilter === g.id ? "true" : undefined}
+                >
                   {g.name} · {g.members}
                 </Link>
               ))}
-              <Link className="chip" href={href({ tag: sp.tag, groupe: NO_GROUP_TAB })} aria-current={groupFilter === NO_GROUP_TAB ? "true" : undefined}>
+              <Link
+                className="chip"
+                href={groupHref(NO_GROUP_TAB)}
+                scroll={false}
+                aria-current={groupFilter === NO_GROUP_TAB ? "true" : undefined}
+              >
                 Sans groupe · {ungrouped}
               </Link>
             </div>
@@ -153,11 +243,16 @@ export default async function EngagementsPage({ params, searchParams }: { params
                 <span className="filter-label" aria-hidden="true">
                   Cocher
                 </span>
-                <Link className={`chip${!sp.tag ? " is-on" : ""}`} href={href({ groupe: groupFilter })}>
+                <Link className={`chip${!sp.tag ? " is-on" : ""}`} href={withTag(undefined)} scroll={false}>
                   Aucun
                 </Link>
                 {enrolledTags.map((t) => (
-                  <Link key={t} className={`chip${sp.tag === t ? " is-on" : ""}`} href={href({ tag: t, groupe: groupFilter })}>
+                  <Link
+                    key={t}
+                    className={`chip${sp.tag === t ? " is-on" : ""}`}
+                    href={withTag(t)}
+                    scroll={false}
+                  >
                     {t}
                   </Link>
                 ))}
@@ -167,91 +262,120 @@ export default async function EngagementsPage({ params, searchParams }: { params
         ) : null}
         {/* Spec 019, FR-1911 : les cases des engagés alimentent le formulaire de placement (attribut form), les
             formulaires de chaque ligne restent indépendants. */}
-        <div className={groups.length > 0 && writable ? "select-form" : undefined}>
-          <ul key={`enrolled-${sp.tag ?? ""}`} className="list">
-            {enrolled.map((b) => (
-              <li key={b.id}>
-                <div className="enr-row">
-                  {groups.length > 0 && writable ? (
-                    <input
-                      type="checkbox"
-                      form="assign-group"
-                      name="userId"
-                      value={b.id}
-                      defaultChecked={preselect(b)}
-                      aria-label={`Sélectionner ${b.pseudo}`}
-                      style={{ width: 24, height: 24, margin: 4, accentColor: "var(--accent)" }}
-                    />
-                  ) : null}
-                  <div className="item-main">
-                    <div className="item-title">
-                      {b.pseudo}
-                      {groups.length > 0 ? <span className={`badge${b.enrollment!.group ? "" : " badge-off"}`}>{b.enrollment!.group?.name ?? "Sans groupe"}</span> : null}
-                    </div>
-                    <div className="item-meta">
-                      {b.enrollment!.startingRanking === b.ranking ? `départ ${b.ranking}` : `départ ${b.enrollment!.startingRanking} · actuel ${b.ranking}`}
-                      {b.tags.length ? ` · ${b.tags.join(", ")}` : ""}
-                    </div>
-                  </div>
-                  {writable ? (
-                    <div className="enr-controls">
-                      <form action={startingRankingAction} className="enr-controls">
-                        <input type="hidden" name="seasonId" value={season.id} />
-                        <input type="hidden" name="userId" value={b.id} />
-                        <label className="sr-only" htmlFor={`r-${b.id}`}>
-                          Classement de départ de {b.pseudo}
-                        </label>
-                        <select className="select" id={`r-${b.id}`} name="ranking" defaultValue={b.enrollment!.startingRanking}>
-                          {LADDER.map((r) => (
-                            <option key={r}>{r}</option>
-                          ))}
-                        </select>
-                        <button className="btn btn-ghost btn-sm" type="submit">
-                          Modifier
-                        </button>
-                      </form>
-                      {!played.has(b.id) ? (
-                        <form action={unenrollAction}>
-                          <input type="hidden" name="seasonId" value={season.id} />
-                          <input type="hidden" name="userId" value={b.id} />
-                          <ConfirmButton message={`Retirer ${b.pseudo} de la saison ?`}>
-                            <Icon name="x" />
-                            Retirer
-                          </ConfirmButton>
-                        </form>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-          {groups.length > 0 && writable ? (
-            <form id="assign-group" action={assignGroupAction} className="select-bar">
-              <input type="hidden" name="seasonId" value={season.id} />
-              <input type="hidden" name="back" value="engagements" />
-              {groupFilter ? <input type="hidden" name="filtre" value={groupFilter} /> : null}
-              <span>
-                <span className="select-count" aria-hidden="true" /> sélectionné(s)
-              </span>
-              <div className="row" style={{ gap: 8, justifyContent: "flex-end", marginLeft: "auto" }}>
-                <label className="sr-only" htmlFor="assign-group-id">
-                  Placer dans le groupe
-                </label>
-                <select className="select" id="assign-group-id" name="groupId" defaultValue={groups[0]?.id} style={{ width: "auto" }}>
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                  <option value="">Sans groupe</option>
-                </select>
-                <SubmitButton>Placer dans le groupe</SubmitButton>
+        <ListFrame list={enrolled.list} page={enrolled.page} unfiltered={enrolled.unfiltered} panel="always">
+          <div className={groups.length > 0 && writable ? "select-form" : undefined} data-check-scope>
+            {groups.length > 0 && writable && enrolled.rows.length > 1 ? (
+              <div className="mb-4">
+                <CheckAll name="userId" label="Tout cocher sur cette page" />
               </div>
-            </form>
-          ) : null}
-        </div>
-        <p className="small subtle">Un engagé ayant des matchs ne peut pas être retiré. Les comptes désactivés n&apos;apparaissent pas dans la liste à engager.</p>
+            ) : null}
+            <ul key={`enrolled-${sp.tag ?? ""}`} className="list">
+              {enrolled.rows.map((b) => (
+                <li key={b.id}>
+                  <div className="enr-row">
+                    {groups.length > 0 && writable ? (
+                      <input
+                        type="checkbox"
+                        form="assign-group"
+                        name="userId"
+                        value={b.id}
+                        defaultChecked={preselect(b)}
+                        aria-label={`Sélectionner ${b.pseudo}`}
+                        style={{ width: 24, height: 24, margin: 4, accentColor: "var(--accent)" }}
+                      />
+                    ) : null}
+                    <div className="item-main">
+                      <div className="item-title">
+                        {b.pseudo}
+                        {groups.length > 0 ? (
+                          <span className={`badge${b.enrollment!.group ? "" : " badge-off"}`}>
+                            {b.enrollment!.group?.name ?? "Sans groupe"}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="item-meta">
+                        {b.enrollment!.startingRanking === b.ranking
+                          ? `départ ${b.ranking}`
+                          : `départ ${b.enrollment!.startingRanking} · actuel ${b.ranking}`}
+                        {b.tags.length ? ` · ${b.tags.join(", ")}` : ""}
+                      </div>
+                    </div>
+                    {writable ? (
+                      <div className="enr-controls">
+                        <form action={startingRankingAction} className="enr-controls">
+                          <input type="hidden" name="seasonId" value={season.id} />
+                          <input type="hidden" name="retour" value={retour} />
+                          <input type="hidden" name="userId" value={b.id} />
+                          <label className="sr-only" htmlFor={`r-${b.id}`}>
+                            Classement de départ de {b.pseudo}
+                          </label>
+                          <select
+                            className="select"
+                            id={`r-${b.id}`}
+                            name="ranking"
+                            defaultValue={b.enrollment!.startingRanking}
+                          >
+                            {LADDER.map((r) => (
+                              <option key={r}>{r}</option>
+                            ))}
+                          </select>
+                          <button className="btn btn-ghost btn-sm" type="submit">
+                            Modifier
+                          </button>
+                        </form>
+                        {!matchCount.has(b.id) ? (
+                          <form action={unenrollAction}>
+                            <input type="hidden" name="seasonId" value={season.id} />
+                            <input type="hidden" name="retour" value={retour} />
+                            <input type="hidden" name="userId" value={b.id} />
+                            <ConfirmButton message={`Retirer ${b.pseudo} de la saison ?`}>
+                              <Icon name="x" />
+                              Retirer
+                            </ConfirmButton>
+                          </form>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {groups.length > 0 && writable ? (
+              <form id="assign-group" action={assignGroupAction} className="select-bar">
+                <input type="hidden" name="seasonId" value={season.id} />
+                <input type="hidden" name="back" value="engagements" />
+                <input type="hidden" name="retour" value={retour} />
+                <span>
+                  <span className="select-count" aria-hidden="true" /> sélectionné(s)
+                </span>
+                <div className="row" style={{ gap: 8, justifyContent: "flex-end", marginLeft: "auto" }}>
+                  <label className="sr-only" htmlFor="assign-group-id">
+                    Placer dans le groupe
+                  </label>
+                  <select
+                    className="select"
+                    id="assign-group-id"
+                    name="groupId"
+                    defaultValue={groups[0]?.id}
+                    style={{ width: "auto" }}
+                  >
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                    <option value="">Sans groupe</option>
+                  </select>
+                  <SubmitButton>Placer dans le groupe</SubmitButton>
+                </div>
+              </form>
+            ) : null}
+          </div>
+        </ListFrame>
+        <p className="small subtle">
+          Un engagé ayant des matchs ne peut pas être retiré. Les comptes désactivés n&apos;apparaissent pas
+          dans la liste à engager.
+        </p>
       </section>
     </>
   );
