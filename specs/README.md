@@ -35,3 +35,4 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | Spec | Statut |
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
+| [018-securite-dependances](018-securite-dependances/spec.md) | Brouillon — vulnérabilités (CVE), mise à jour des dépendances, page « Nouveautés » |
