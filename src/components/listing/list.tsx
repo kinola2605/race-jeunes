@@ -290,7 +290,13 @@ function ListPanel<R>({ list, className }: { list: OpenList<R>; className?: stri
         {sortable.length > 0 ? (
           <label className="field">
             <span className="field-label">Trier par</span>
-            <select className="select" name={list.names.sort} defaultValue={current} data-v={current}>
+            <select
+              className="select"
+              name={list.names.sort}
+              defaultValue={current}
+              data-v={current}
+              data-default={`${list.def.defaultSort.dir === "desc" ? "-" : ""}${list.def.defaultSort.key}`}
+            >
               {sortable.flatMap((c) => [
                 <option key={`${c.key}+`} value={c.key}>
                   {c.label} — croissant

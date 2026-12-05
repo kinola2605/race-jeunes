@@ -1,6 +1,6 @@
 # Spécification — Tableaux : filtres par colonne, tris et pagination
 
-**Branche** `020-tableaux-filtres-tris-pagination` (à créer) · **Créée** 2026-12-05 · **Statut** Spécifiée, plan prêt —
+**Branche** `feat/020-tableaux-filtres-tris-pagination` · **Créée** 2026-12-05 · **Statut** Implémentée (v1.17.0), en revue —
 décisions T-01 à T-08 validées le 2026-12-05 · **Plan** [plan.md](plan.md) · **Origine** demande du mainteneur : « dans tous les
 tableaux, rajouter des colonnes filtrantes, pouvoir faire des tris, et paginer parce que les listes commencent
 à devenir très longues »
@@ -102,7 +102,7 @@ un en-tête, paginer — qui marche aussi sur téléphone, où les tableaux sont
 | ID | Exigence |
 |---|---|
 | FR-2050 | Dans les listes à cases à cocher (file de validation des matchs, engagements), la sélection porte sur **la page affichée** ; une case « Tout cocher » dans l'en-tête coche les lignes de la page. L'action en lot indique le nombre de lignes cochées. Après l'action, la liste revient avec les mêmes filtres, tri et page (ou la page précédente si elle est vide). |
-| FR-2051 | Les **exports CSV** (FR-141 : classement, matchs, journal) proposés depuis un écran filtré exportent **toutes les lignes** correspondant aux filtres, dans l'ordre du tri, sans tenir compte de la pagination (T-05). Le nom du fichier indique qu'il est filtré (`…-filtre.csv`). L'export complet reste accessible. |
+| FR-2051 | Les **exports CSV** (FR-141 : classement, journal) proposés depuis un écran filtré exportent **toutes les lignes** correspondant aux filtres, dans l'ordre du tri, sans tenir compte de la pagination (T-05). Le nom du fichier indique qu'il est filtré (`…-filtre.csv`). L'export complet reste accessible. L'écran Matchs de l'admin n'a pas d'export propre : l'export des matchs reste celui de FR-141, complet. |
 
 ### 4.2 Listes concernées
 
@@ -113,7 +113,7 @@ départage. Les colonnes d'action (« Gérer », « Détail », cases à cocher)
 |---|---|---|---|
 | FR-2060 | **Classement** (`/classement`) | Rang T · Pseudo T F texte · Classement T F choix (série : 40/NC, 30/x, 15/x et mieux, comme FR-121) · Étiquettes F choix · Matchs T F plage · V T · D T · Perfs T · Bonus T · Points T F plage | Rang croissant · pseudo |
 | FR-2061 | **Joueurs** (admin) | Pseudo T F texte (remplace la recherche actuelle) · Classement T (ordre de l'échelle FFT) F choix · Étiquettes F choix · Statut T F choix (Actif, Mdp temporaire, Désactivé ; défaut « Actif » comme aujourd'hui) · Saisons T F plage | Pseudo A→Z · identifiant |
-| FR-2062 | **Journal d'audit** (admin) | Date T F plage de dates · Auteur T F texte · Type T F choix (types actuels) · Action F texte · Cible F texte · Détail F texte | Date décroissante · identifiant |
+| FR-2062 | **Journal d'audit** (admin) | Date T F plage de dates · Auteur T F texte · Type T F choix (types actuels) · Action F texte · Cible F texte · Détail (ni triable ni filtrable : texte libre, non indexé) | Date décroissante · identifiant |
 | FR-2063 | **Matchs — file de validation** (admin, « En attente ») | Date du match T F plage · Déclaré depuis (jours) T · Saison F choix · Joueur (A ou B) F texte · Tournoi F texte · Doublon probable F choix (oui / non) | Plus ancien déclaré d'abord (inchangé) · identifiant |
 | FR-2064 | **Matchs — Validés / Refusés-annulés** (admin) | Date du match T F plage · Saison T F choix · Joueur F texte · Tournoi F texte · Type F choix (normal, abandon) · Statut F choix (vue Refusés / annulés) | Date décroissante · identifiant |
 | FR-2065 | **Mes matchs** (joueur) | Date T F plage · Adversaire T F texte · Résultat F choix (victoire, défaite, en attente ; remplace les onglets actuels qui deviennent des raccourcis) · Points T · Perf F choix. La saison reste choisie par le sélecteur de saison existant. | Date décroissante · identifiant. Le regroupement par mois est conservé **seulement** pour le tri par date. |
@@ -159,7 +159,7 @@ Elles prendront le composant commun plus tard si elles s'allongent (§ 7).
    valide, **then** seuls les matchs de la page affichée sont validés, et la file réapparaît avec le même
    filtre.
 10. **Given** le journal filtré Type = « Compte », **when** l'admin exporte en CSV, **then** le fichier
-    contient toutes les entrées de type Compte (toutes pages) dans l'ordre affiché, nommé `journal-filtre.csv`.
+    contient toutes les entrées de type Compte (toutes pages) dans l'ordre affiché, nommé `journal-audit-filtre.csv`.
 11. **Given** un téléphone, **when** le joueur ouvre « Filtrer et trier » dans Mes matchs, choisit Résultat =
     victoire et Trier par Points décroissant, puis Appliquer, **then** les cartes affichées correspondent et
     le bouton indique « Filtrer et trier (1) ».

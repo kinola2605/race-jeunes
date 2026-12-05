@@ -4,6 +4,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const isText = (el: Element) =>
   el instanceof HTMLInputElement && (el.type === "search" || el.type === "text");
+/** Nombre ou date : appliqué pendant la saisie, après une pause un peu plus longue. */
+const isTyped = (el: Element) =>
+  el instanceof HTMLInputElement && (el.type === "number" || el.type === "date");
 
 /**
  * Spec 020, FR-2002 — formulaire de filtres « vivant » : sans JavaScript, le formulaire GET et son bouton suffisent.
@@ -26,6 +29,11 @@ export function AutoSubmit({ formId, live = true }: { formId: string; live?: boo
         if (typeof v === "string" && v.trim() !== "") p.append(k, v.trim());
       // « * » (tous) ne sert qu'à vider un filtre qui a une valeur par défaut ; le choix par défaut lui-même est omis
       for (const el of Array.from(form.elements)) {
+        // un menu (le tri du panneau) resté sur sa valeur par défaut n'apparaît pas dans l'adresse
+        if (el instanceof HTMLSelectElement && el.dataset.default !== undefined) {
+          if (p.get(el.name) === el.dataset.default) p.delete(el.name);
+          continue;
+        }
         if (!(el instanceof HTMLInputElement) || el.type !== "hidden" || el.dataset.default === undefined)
           continue;
         const picked = p.getAll(el.name).filter((v) => v !== "*");
@@ -50,14 +58,12 @@ export function AutoSubmit({ formId, live = true }: { formId: string; live?: boo
       if (!live || !ours(e.target) || isText(e.target)) return;
       window.clearTimeout(timer);
       // une date ou un nombre se saisit en plusieurs frappes : petite pause avant d'appliquer
-      const typed =
-        e.target instanceof HTMLInputElement && (e.target.type === "number" || e.target.type === "date");
-      timer = window.setTimeout(go, typed ? 500 : 0);
+      timer = window.setTimeout(go, isTyped(e.target) ? 500 : 0);
     };
     const onInput = (e: Event) => {
-      if (!live || !ours(e.target) || !isText(e.target)) return;
+      if (!live || !ours(e.target) || !(isText(e.target) || isTyped(e.target))) return;
       window.clearTimeout(timer);
-      timer = window.setTimeout(go, 400);
+      timer = window.setTimeout(go, isText(e.target) ? 400 : 500);
     };
     form.addEventListener("submit", onSubmit);
     document.addEventListener("change", onChange);

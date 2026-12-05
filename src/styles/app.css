@@ -779,7 +779,9 @@ form[data-js] .list-submit { display: none; }
 .list-panel-body .actions { margin-top: var(--s-2); }
 .filter-set { border: 0; padding: 0; margin: 0 0 var(--s-4); min-width: 0; }
 .filter-set legend { margin-bottom: 6px; padding: 0; }
-.filter-set .range .input { flex: 1; min-width: 0; }
+.filter-set .range { flex-wrap: wrap; }
+.filter-set .range .input { flex: 1 1 130px; min-width: 0; width: 100%; }
+.list-panel-body .input, .list-panel-body .select { width: 100%; min-width: 0; }
 
 /* pagination */
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-4); font-size: var(--fs-sm); }
