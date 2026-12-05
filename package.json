@@ -19,6 +19,7 @@
     "docs:check": "node scripts/check-docs.mjs",
     "docs:captures": "node scripts/docs-captures.mjs",
     "docs:video": "node scripts/video/build.mjs",
+    "deps:audit": "node scripts/deps-audit.mjs",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:remote": "node scripts/migrate.mjs",
     "db:migrate:status": "prisma migrate status",

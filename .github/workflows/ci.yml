@@ -25,6 +25,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Audit des dépendances de production (bloquant, spec 018)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit complet (informatif)
+        continue-on-error: true
+        run: |
+          {
+            echo "### npm audit (toutes dépendances)"
+            echo '```'
+            npm audit || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: npx prisma generate
       - name: Tokens à jour
         run: npm run tokens && git diff --exit-code src/styles/tokens.css

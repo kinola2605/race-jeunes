@@ -34,6 +34,29 @@ pourquoi ; la documentation dit comment s'en servir.
   `npm run docs:video` si l'écran figure dans la vidéo de présentation.
 - `npm run docs:check` vérifie les liens et la version du README ; la CI le lance.
 
+## Dépendances et vulnérabilités
+
+Veille mise en place par la spec 018 :
+
+- **CI** : chaque PR et chaque push sur `main` lancent `npm audit --omit=dev --audit-level=high`. Une
+  vulnérabilité élevée ou critique dans une dépendance de **production** bloque la PR. L'audit complet (outils
+  de développement compris) est affiché dans le résumé du job, sans bloquer.
+- **Dependabot** : PR de sécurité dès qu'un avis est publié (réglage du dépôt « Dependabot security
+  updates ») ; PR de version le lundi, correctifs et mineures regroupés, majeures à part
+  ([`.github/dependabot.yml`](.github/dependabot.yml)).
+- **En local** : `npm run deps:audit` affiche l'audit de production, l'audit complet et `npm outdated`.
+
+Pour mettre à jour une dépendance :
+
+1. Une branche par lot ; les versions **majeures** une par une, en lisant leur guide de migration.
+2. `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`, `npm run test:e2e`.
+3. Vérification sur le déploiement preview (base Neon `preview`) avant la fusion.
+4. Entrée **Sécurité** ou **Améliorations** dans le CHANGELOG : elle apparaît sur la page « Nouveautés ».
+
+Une dépendance transitive vulnérable sans correctif chez son parent peut être forcée par `overrides` dans
+`package.json` (exemple : `effect`, imposé par `@prisma/config`), à condition que la suite complète passe.
+Retirez l'`overrides` dès que le parent embarque la version corrigée.
+
 ## Release
 
 **Chaque évolution poussée en production donne lieu à une release GitHub.** Dans la PR de l'évolution :

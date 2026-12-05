@@ -1,0 +1,34 @@
+# Spec 018 (FR-1812) — veille des dépendances.
+# Les mises à jour de SÉCURITÉ sont activées dans les réglages du dépôt (Dependabot security updates) ;
+# ce fichier ajoute des mises à jour de version hebdomadaires, regroupées pour limiter le nombre de PR.
+# Dans le dépôt d'un club (spec 016), ces PR peuvent être ignorées : le workflow « Mettre à jour Race jeunes »
+# récupère les versions publiées par le projet, déjà à jour.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      correctifs-et-mineures:
+        update-types: [minor, patch]
+    ignore:
+      # Les types suivent le runtime (Node 22 sur Vercel et en CI).
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
