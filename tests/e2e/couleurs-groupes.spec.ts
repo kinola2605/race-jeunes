@@ -1,9 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ADMIN, login } from "./helpers";
 
 /** Spec 021 — couleurs des groupes (critères d'acceptation 1 à 6). */
 
 const flash = (page: Page) => page.locator(".alert-title").first();
+/** Pastille d'un sélecteur de couleur (bouton radio nommé par la couleur). */
+const swatch = (scope: Page | Locator, group: string, color: string) => scope.getByRole("group", { name: `Couleur du groupe ${group}` }).getByLabel(color, { exact: true });
 
 test("couleurs des groupes : automatique, choix, reprise, refus hors palette, affichage (spec 021)", async ({ page }) => {
   test.setTimeout(120_000);
@@ -18,7 +20,7 @@ test("couleurs des groupes : automatique, choix, reprise, refus hors palette, af
   await page.getByLabel("Nom du groupe 1").fill("Orange");
   await page.getByRole("button", { name: "Ajouter un groupe" }).click();
   await page.getByLabel("Nom du groupe 2").fill("Compétition");
-  await page.getByLabel("Couleur du groupe Compétition").selectOption({ label: "Violet" });
+  await swatch(page, "Compétition", "Violet").check();
   await page.getByRole("button", { name: "Créer en brouillon" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/saisons/${slug}`));
 
@@ -34,8 +36,8 @@ test("couleurs des groupes : automatique, choix, reprise, refus hors palette, af
   await expect(pill("Loisir")).toHaveAttribute("data-color", "jaune");
 
   // Critère 2 : changement de couleur, tracé au journal.
-  await card.getByLabel("Couleur du groupe Loisir").selectOption({ label: "Bleu" });
-  await card.getByRole("button", { name: "Modifier le groupe Loisir" }).click();
+  // un clic sur la pastille enregistre aussitôt
+  await swatch(card, "Loisir", "Bleu").check();
   await expect(flash(page)).toHaveText("Couleur du groupe « Loisir » modifiée.");
   await expect(pill("Loisir")).toHaveAttribute("data-color", "bleu");
   await page.goto("/admin/journal");
@@ -43,13 +45,8 @@ test("couleurs des groupes : automatique, choix, reprise, refus hors palette, af
 
   // Critère 6 : une valeur hors palette est refusée par le serveur.
   await page.goto(`/admin/saisons/${slug}`);
-  await card.getByLabel("Couleur du groupe Loisir").evaluate((el) => {
-    const opt = document.createElement("option");
-    opt.value = "#ff0000";
-    el.appendChild(opt);
-    (el as HTMLSelectElement).value = "#ff0000";
-  });
-  await card.getByRole("button", { name: "Modifier le groupe Loisir" }).click();
+  await swatch(card, "Loisir", "Rouge").evaluate((el) => ((el as HTMLInputElement).value = "#ff0000"));
+  await swatch(card, "Loisir", "Rouge").check();
   await expect(flash(page)).toContainText("Couleur inconnue");
   await expect(pill("Loisir")).toHaveAttribute("data-color", "bleu");
 
@@ -57,9 +54,9 @@ test("couleurs des groupes : automatique, choix, reprise, refus hors palette, af
   await page.goto("/admin/saisons/nouvelle");
   await page.getByLabel("Reprendre les groupes de").selectOption({ value: slug });
   await page.getByRole("button", { name: "Reprendre" }).click();
-  await expect(page.getByLabel("Couleur du groupe Orange")).toHaveValue("orange");
-  await expect(page.getByLabel("Couleur du groupe Compétition")).toHaveValue("violet");
-  await expect(page.getByLabel("Couleur du groupe Loisir")).toHaveValue("bleu");
+  await expect(swatch(page, "Orange", "Orange")).toBeChecked();
+  await expect(swatch(page, "Compétition", "Violet")).toBeChecked();
+  await expect(swatch(page, "Loisir", "Bleu")).toBeChecked();
 
   // Critère 3 : pastilles au classement (puces, général, équipes) de la saison de démonstration.
   await page.goto("/classement?saison=race-jeunes-2025-26&groupe=general");

@@ -19,6 +19,8 @@ const NAV: Record<"PLAYER" | "ADMIN", { href: string; icon: IconName; label: str
   ADMIN: [
     { href: "/admin", icon: "activity", label: "Suivi", exact: true },
     { href: "/admin/matchs", icon: "ball", label: "Matchs" },
+    // spec 021 (v1.17.1) : le classement, par groupe et par équipe, accessible depuis le menu de l'admin
+    { href: "/classement", icon: "trophy", label: "Classement" },
     { href: "/admin/joueurs", icon: "users", label: "Joueurs" },
     { href: "/admin/saisons", icon: "calendar", label: "Saisons" },
     { href: "/admin/journal", icon: "journal", label: "Journal" },

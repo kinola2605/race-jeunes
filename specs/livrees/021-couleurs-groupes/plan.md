@@ -5,7 +5,7 @@
 ## 1. Données
 
 - `SeasonGroup.color TEXT NULL` : clé de la palette (`jaune` … `blanc`), `NULL` = sans couleur.
-- Migration additive `prisma/migrations/20261205210000_group_color` ; aucune reprise de données (C-06).
+- Migration additive `prisma/migrations/20261205210000_group_color` ; v1.17.1 : migration `20261205230000_group_color_backfill`, couleur automatique des groupes sans couleur (C-06 révisée).
 - Valeur contrôlée côté serveur (`resolveGroupColor`) : jamais de couleur libre en base. À l'affichage, toute
   valeur inconnue est lue comme « sans couleur » (`shownGroupColor`).
 
@@ -27,8 +27,9 @@
   `--group-*` générées par `npm run tokens`. Encres : bleu marine sur les fonds clairs, blanc sur les fonds
   foncés ; contraste ≥ 4,5:1 vérifié par `src/groups/colors.test.ts`.
 - Composants `src/components/group-color.tsx` : `GroupPill` (nom sur fond de couleur, liseré `--field-border`
-  pour rester visible sur le fond du thème), `GroupDot` (pastille ronde décorative des puces), `GroupColorSelect`
-  (liste nommée, option « Automatique » à la création).
+  pour rester visible sur le fond du thème), `GroupDot` (pastille ronde décorative des puces), `GroupColorPicker`
+  (`group-color-picker.tsx`, composant client : boutons radio en pastilles de couleur, « A » pour Automatique,
+  enregistrement au clic sur la carte Groupes ; remplace en v1.17.1 la liste déroulante de noms).
 - Styles `.group-pill`, `.group-dot` (sélecteurs `data-color`) dans `src/styles/app.css` : pas de style en ligne.
 
 ## 4. Services et actions
@@ -46,7 +47,7 @@
 
 | Écran | Changement |
 |---|---|
-| Saison (admin), carte Groupes | Pastille, choix de couleur sur la ligne du nom (bouton « Modifier »), choix à l'ajout |
+| Saison (admin), carte Groupes | Pastille, pastilles de couleur sous le nom (enregistrées au clic), pastilles à l'ajout |
 | Nouvelle saison | Choix de couleur par ligne de groupe, pastille d'aperçu, reprise des couleurs |
 | Classement | Pastille ronde dans les puces, colonne « Groupe » au « Général » (pastille en tête des infos sur mobile), détail du calcul. `.main` reçoit `min-width: 0` : un tableau large défile dans son cadre au lieu d'élargir la page |
 | Classement des équipes | Nom de l'équipe sur sa pastille |

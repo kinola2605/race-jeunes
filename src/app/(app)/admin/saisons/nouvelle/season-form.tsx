@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createSeasonAction } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/forms";
-import { GroupColorSelect, GroupDot } from "@/components/group-color";
+import { GroupColorPicker } from "@/components/group-color-picker";
 import { Alert, Icon, PiiNotice } from "@/components/ui";
 import { AUTO_COLOR, NO_COLOR, type GroupColor } from "@/groups/colors";
 import { GROUP_NAME_MAX, MAX_GROUPS } from "@/groups/groups";
@@ -233,7 +233,6 @@ function GroupsEditor({
         <ol className="list mb-4" aria-label="Groupes de la saison">
           {rows.map(({ name, color }, i) => (
             <li key={i} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-              <GroupDot color={color} />
               <label className="sr-only" htmlFor={`group-${i}`}>
                 Nom du groupe {i + 1}
               </label>
@@ -245,14 +244,6 @@ function GroupsEditor({
                 maxLength={GROUP_NAME_MAX}
                 aria-describedby="groups-pii"
                 onChange={(e) => setRows(rows.map((r, k) => (k === i ? { ...r, name: e.target.value } : r)))}
-              />
-              <GroupColorSelect
-                id={`group-color-${i}`}
-                name="groupColor"
-                auto
-                value={color}
-                label={`Couleur du groupe ${name || i + 1}`}
-                onChange={(v) => setRows(rows.map((r, k) => (k === i ? { ...r, color: v } : r)))}
               />
               <button className="icon-btn" type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Monter le groupe ${name || i + 1}`}>
                 <Icon name="up" />
@@ -271,6 +262,16 @@ function GroupsEditor({
               >
                 <Icon name="x" />
               </button>
+              <div style={{ flexBasis: "100%" }}>
+                <GroupColorPicker
+                  id={`group-color-${i}`}
+                  name="groupColor"
+                  auto
+                  value={color}
+                  label={`Couleur du groupe ${name || i + 1}`}
+                  onChange={(v) => setRows(rows.map((r, k) => (k === i ? { ...r, color: v } : r)))}
+                />
+              </div>
             </li>
           ))}
         </ol>
