@@ -75,8 +75,14 @@ devant, puis celui qui a le plus de victoires. Si tout est égal, vous partagez 
 
 Une **perf**, c'est une victoire contre un joueur mieux classé que toi.
 
-Ta ligne « Ma position » reste toujours visible. Tu peux filtrer par groupe (étiquette) ou par série de
+Ta ligne « Ma position » reste toujours visible. Tu peux filtrer par étiquette ou par série de
 classement. Selon le choix du club, tu vois tout le classement ou seulement ton rang.
+
+Si la saison est courue **en groupes**, le classement s'ouvre sur **ton groupe** et ton rang est celui du
+groupe. Selon le choix du club, tu peux aussi voir les autres groupes, le classement **général** et le
+classement des **équipes** : le total des points des joueurs de chaque groupe. Tes points comptent pour ton
+équipe. L'accueil et « Saisons » t'indiquent le rang de ton groupe et de ton équipe ; à la fin de la saison,
+c'est le classement final.
 
 ## 6. Mes matchs et mes points
 

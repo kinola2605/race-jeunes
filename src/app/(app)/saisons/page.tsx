@@ -3,46 +3,81 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
 import { enrolledSeasonsOf } from "@/server/services/enrollments";
-import { seasonStandings } from "@/server/services/standings";
+import { groupStandings } from "@/server/services/standings";
 import { EmptyState, Ordinal, PageHead, SeasonStatusBadge } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Mes saisons" };
 
-/** E06 — FR-126 ; spec 010, FR-1013 */
+/** E06 — FR-126 ; spec 010, FR-1013 ; spec 019, FR-1926 */
 export default async function MesSaisonsPage() {
   const user = await requireUser();
   if (user.role === "ADMIN") redirect("/admin/saisons");
   const enrollments = (await enrolledSeasonsOf(user.id)).filter((e) => e.season.status !== "DRAFT");
   const cards = await Promise.all(
     enrollments.map(async (e) => {
-      const standings = await seasonStandings(e.seasonId);
-      return { e, me: standings.find((s) => s.playerId === user.id), total: standings.length };
+      const { rows, counts, teams } = await groupStandings(e.seasonId);
+      const me = rows.find((s) => s.playerId === user.id);
+      // FR-1942 : rang de l'équipe, si la saison montre tous les groupes
+      const team =
+        me?.groupId && e.season.groupVisibility === "ALL"
+          ? teams.find((t) => t.groupId === me.groupId)
+          : undefined;
+      return {
+        e,
+        me,
+        total: rows.length,
+        groupTotal: me?.groupId ? (counts.get(me.groupId) ?? 0) : 0,
+        team,
+        teamCount: teams.length,
+      };
     }),
   );
   return (
     <>
-      <PageHead eyebrow="Historique" title="Mes saisons" lead="Toutes vos saisons. Celles qui sont clôturées ou archivées restent consultables." />
+      <PageHead
+        eyebrow="Historique"
+        title="Mes saisons"
+        lead="Toutes vos saisons. Celles qui sont clôturées ou archivées restent consultables."
+      />
       {cards.length === 0 ? (
         <EmptyState icon="calendar" title="Aucune saison pour l'instant" />
       ) : (
         <div className="cases cases-2">
-          {cards.map(({ e, me, total }) => (
+          {cards.map(({ e, me, total, groupTotal, team, teamCount }) => (
             <article className="case" key={e.id}>
               <div className="row-between nowrap" style={{ alignItems: "flex-start" }}>
                 <h2 className="case-title mb-0">{e.season.title}</h2>
                 <SeasonStatusBadge status={e.season.status} />
               </div>
-              <p className="small subtle">Classement de départ {e.startingRanking}</p>
+              <p className="small subtle">
+                Classement de départ {e.startingRanking}
+                {me?.groupName ? ` · groupe ${me.groupName}` : ""}
+              </p>
               {me ? (
                 <>
                   <div className="stats mt-4">
-                    <div>
-                      <span className="stat-label">{e.season.status === "OPEN" ? "Rang" : "Rang final"}</span>
-                      <span className="stat-value">
-                        <Ordinal n={me.rank} />
-                        <small> / {total}</small>
-                      </span>
-                    </div>
+                    {me.groupId ? (
+                      <div>
+                        <span className="stat-label">
+                          {e.season.status === "OPEN" ? "Rang dans le groupe" : "Rang final du groupe"}
+                        </span>
+                        <span className="stat-value">
+                          <Ordinal n={me.groupRank} />
+                          <small> / {groupTotal}</small>
+                        </span>
+                      </div>
+                    ) : null}
+                    {!me.groupId || e.season.groupVisibility === "ALL" ? (
+                      <div>
+                        <span className="stat-label">
+                          {me.groupId ? "Au général" : e.season.status === "OPEN" ? "Rang" : "Rang final"}
+                        </span>
+                        <span className="stat-value">
+                          <Ordinal n={me.rank} />
+                          <small> / {total}</small>
+                        </span>
+                      </div>
+                    ) : null}
                     <div>
                       <span className="stat-label">Points</span>
                       <span className="stat-value">{me.points}</span>
@@ -51,6 +86,15 @@ export default async function MesSaisonsPage() {
                   <p className="small muted mt-4">
                     {me.wins} V · {me.losses} D · {me.perfs} perf{me.perfs > 1 ? "s" : ""}
                   </p>
+                  {team ? (
+                    <p className="small mt-2">
+                      {e.season.status === "OPEN" ? "Équipe" : "Classement final de l'équipe"} {team.name} :{" "}
+                      <strong>
+                        <Ordinal n={team.rank} /> sur {teamCount}
+                      </strong>{" "}
+                      · {team.points.toLocaleString("fr-FR")} pts
+                    </p>
+                  ) : null}
                 </>
               ) : null}
               <div className="row">

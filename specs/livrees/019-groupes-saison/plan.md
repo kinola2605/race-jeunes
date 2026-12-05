@@ -1,6 +1,6 @@
 # Plan technique — Groupes de joueurs dans une saison
 
-**Spec** [spec.md](spec.md) · **Constitution** [constitution.md](../../.specify/memory/constitution.md) · **Date** 2026-12-05
+**Spec** [spec.md](spec.md) · **Constitution** [constitution.md](../../../.specify/memory/constitution.md) · **Date** 2026-12-05
 · **Version visée** mineure suivante (1.16.0 si la spec 018 sort en 1.15.0)
 
 ## 1. Résumé
@@ -118,6 +118,16 @@ Composants : les puces réutilisent `.filter-row` / `.chip` (spec 010) ; aucune 
 token (constitution VII). Accessibilité (constitution VIII) : rangée de puces `role="group"` libellée
 « Choisir le groupe », `aria-current` sur la puce active, boutons ↑ / ↓ avec un libellé explicite
 (« Monter le groupe Vert »), confirmation de suppression lisible au clavier.
+
+## 6 bis. Classement des équipes (FR-1940 à FR-1944, ajout du 2026-12-05)
+
+- `src/groups/groups.ts` : `teamStandings(rows, groups)` (somme des points des membres actuels, ex aequo au même
+  rang) et puce `TEAMS_TAB` (« Équipes ») dans `tabsFor`, absente pour un joueur en `OWN`. Testé dans
+  `groups.test.ts` (critère 12).
+- `groupStandings` renvoie aussi `teams` : aucun stockage, le classement final se déduit des points figés à la
+  clôture.
+- `src/components/team-standings.tsx` : liste des équipes (classe `.rank` existante), titre « final » en saison
+  clôturée ou archivée. Pages : Classement (puce Équipes), Accueil, Mes saisons ; export `/api/export/equipes`.
 
 ## 7. Sécurité
 

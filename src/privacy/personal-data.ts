@@ -26,6 +26,8 @@ export interface RawEnrollment {
   startingRanking: string;
   matchGoal: number | null;
   createdAt: Date;
+  /** spec 019, FR-1934 : groupe de la saison (absent ou null = sans groupe) */
+  group?: { name: string } | null;
   season: { slug: string; title: string; status: string };
 }
 
@@ -119,6 +121,7 @@ export function buildPersonalData(raw: RawPersonalData, generatedAt: Date) {
       statut: e.season.status,
       classement_depart: e.startingRanking,
       objectif_matchs: e.matchGoal,
+      groupe: e.group?.name ?? null,
       engage_le: e.createdAt.toISOString(),
     })),
     matchs: raw.matches.map((m) => {

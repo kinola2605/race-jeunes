@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { LADDER } from "@/scoring";
 import { db } from "@/server/db";
 import { listTags } from "@/server/services/accounts";
-import { setStatusAction, updatePlayerAction } from "@/app/actions/admin";
+import { assignGroupAction, setStatusAction, updatePlayerAction } from "@/app/actions/admin";
 import { setMatchGoalAction } from "@/app/actions/goals";
 import { goalsOfPlayer } from "@/server/services/goals";
 import { mentalOfPlayer } from "@/server/services/mental";
@@ -35,7 +35,7 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
     include: {
       tags: { include: { tag: true } },
       rankingChanges: { orderBy: { effectiveAt: "desc" }, take: 10 },
-      enrollments: { include: { season: true }, orderBy: { createdAt: "desc" } },
+      enrollments: { include: { season: { include: { groups: { orderBy: { position: "asc" }, select: { id: true, name: true } } } }, group: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
     },
   });
   if (!user || user.role !== "PLAYER") notFound();
@@ -169,10 +169,38 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
                           <Link className="item-title link" href={`/admin/saisons/${e.season.slug}`}>
                             {e.season.title}
                           </Link>
-                          <div className="item-meta">départ {e.startingRanking}</div>
+                          <div className="item-meta">
+                            départ {e.startingRanking}
+                            {e.season.groups.length > 0 ? ` · groupe ${e.group?.name ?? "—"}` : ""}
+                          </div>
                         </div>
                         <SeasonStatusBadge status={e.season.status} />
                       </div>
+                      {/* Spec 019, FR-1914 : groupe de la saison, modifiable tant que la saison l'est. */}
+                      {writable && e.season.groups.length > 0 ? (
+                        <form action={assignGroupAction} className="row mt-2" style={{ gap: 8, alignItems: "flex-end" }}>
+                          <input type="hidden" name="seasonId" value={e.seasonId} />
+                          <input type="hidden" name="userId" value={user.id} />
+                          <input type="hidden" name="playerId" value={user.id} />
+                          <input type="hidden" name="back" value="joueur" />
+                          <div className="field" style={{ margin: 0 }}>
+                            <label htmlFor={`group-${e.seasonId}`} className="small">
+                              Groupe
+                            </label>
+                            <select className="select" id={`group-${e.seasonId}`} name="groupId" defaultValue={e.groupId ?? ""} style={{ width: "auto" }}>
+                              {e.season.groups.map((g) => (
+                                <option key={g.id} value={g.id}>
+                                  {g.name}
+                                </option>
+                              ))}
+                              <option value="">Sans groupe</option>
+                            </select>
+                          </div>
+                          <button className="btn btn-secondary btn-sm" type="submit" style={{ minHeight: 44 }}>
+                            Changer
+                          </button>
+                        </form>
+                      ) : null}
                       {goal ? (
                         <>
                           <p className="small mb-0 mt-2">

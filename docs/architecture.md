@@ -70,6 +70,8 @@ erDiagram
   User ||--o{ RankingChange : historise
   User ||--o{ Enrollment : "est engagé"
   Season ||--o{ Enrollment : compte
+  Season ||--o{ SeasonGroup : "groupes (équipes)"
+  SeasonGroup |o--o{ Enrollment : regroupe
   Season ||--o{ ScoringRuleSet : "versions du barème"
   Season ||--o{ Match : contient
   Season ||--o{ RecalcRun : trace
@@ -88,7 +90,8 @@ erDiagram
 | `RankingChange` | Historique des changements de classement |
 | `Season` | Saison : identifiant, titre, statut, mode de classement, visibilité |
 | `ScoringRuleSet` | Une version de barème (brouillon ou publiée), règles en JSON, numérotée par saison |
-| `Enrollment` | Engagement d'un joueur dans une saison : classement de départ, objectif de matchs |
+| `Enrollment` | Engagement d'un joueur dans une saison : classement de départ, objectif de matchs, groupe |
+| `SeasonGroup` | Groupe (équipe) d'une saison : nom unique dans la saison, ordre d'affichage. Rangs de groupe et classement des équipes calculés à l'affichage (`src/groups/`) |
 | `Match` | Match déclaré : joueur A, joueur B ou adversaire extérieur, score, type, tournoi, statut, classements figés à la validation |
 | `PointsEntry` | Points d'un joueur pour un match, avec la version de barème et le détail du calcul |
 | `RecalcRun` | Trace d'un recalcul, avec son résumé avant/après |

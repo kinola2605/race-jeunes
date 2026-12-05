@@ -4,22 +4,25 @@ import { UserError, assertAdmin, audit, db, type Actor } from "./common";
 import { assertWritable } from "./seasons";
 
 /** FR-080 : engagement individuel ou en lot, classement de départ = classement actuel. */
-export async function enrollPlayers(actor: Actor, seasonId: string, userIds: string[]): Promise<number> {
+/** Spec 019, FR-1912 : `groupId` place directement les joueurs engagés dans un groupe de la saison. */
+export async function enrollPlayers(actor: Actor, seasonId: string, userIds: string[], groupId: string | null = null): Promise<number> {
   assertAdmin(actor);
   if (userIds.length === 0) throw new UserError("Sélectionnez au moins un joueur.");
   return db.$transaction(async (tx) => {
     const season = await tx.season.findUniqueOrThrow({ where: { id: seasonId } });
     assertWritable(season);
+    const group = groupId ? await tx.seasonGroup.findUnique({ where: { id: groupId } }) : null;
+    if (groupId && (!group || group.seasonId !== seasonId)) throw new UserError("Groupe introuvable dans cette saison.");
     const users = await tx.user.findMany({ where: { id: { in: userIds }, role: "PLAYER", status: "ACTIVE" } });
     let count = 0;
     for (const u of users) {
       if (!u.ranking) continue;
       const exists = await tx.enrollment.findUnique({ where: { seasonId_userId: { seasonId, userId: u.id } } });
       if (exists) continue;
-      await tx.enrollment.create({ data: { seasonId, userId: u.id, startingRanking: u.ranking } });
+      await tx.enrollment.create({ data: { seasonId, userId: u.id, startingRanking: u.ranking, groupId: group?.id ?? null } });
       count++;
     }
-    await audit(tx, actor, "Engagement", "Joueurs engagés", season.slug, { count, pseudos: users.map((u) => u.pseudo) });
+    await audit(tx, actor, "Engagement", "Joueurs engagés", season.slug, { count, pseudos: users.map((u) => u.pseudo), ...(group ? { groupe: group.name } : {}) });
     return count;
   });
 }
@@ -63,7 +66,7 @@ export async function enrollmentBoard(seasonId: string) {
       orderBy: { pseudoKey: "asc" },
       include: { tags: { include: { tag: true } } },
     }),
-    db.enrollment.findMany({ where: { seasonId } }),
+    db.enrollment.findMany({ where: { seasonId }, include: { group: { select: { name: true } } } }),
   ]);
   const byUser = new Map(enrollments.map((e) => [e.userId, e]));
   return players.map((p) => ({

@@ -9,6 +9,7 @@
  */
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { PRESET_2025, PRESET_2026, computeMatchPoints, type Ranking, type RuleSet, rungOf } from "../src/scoring";
+import { groupNameKey } from "../src/groups/groups";
 import { hashPassword } from "../src/server/auth/password";
 import { describeDatabase, isLocalHost } from "../src/server/db-url";
 import { createPrismaClient } from "../src/server/prisma-client";
@@ -103,6 +104,8 @@ async function seedSeason(opts: {
   pending: number;
   seed: number;
   adminId: string;
+  /** spec 019 : groupes de la saison, dans l'ordre, avec la règle d'appartenance */
+  groups?: { name: string; member: (p: { pseudo: string; ranking: Ranking }) => boolean }[];
 }) {
   const rand = rng(opts.seed);
   const pick = <T,>(arr: T[]) => arr[Math.floor(rand() * arr.length)] as T;
@@ -123,8 +126,14 @@ async function seedSeason(opts: {
   const ruleSet = await db.scoringRuleSet.create({
     data: { seasonId: season.id, version: 1, status: "PUBLISHED", publishedAt: new Date(start), rules: opts.rules as unknown as Prisma.InputJsonValue },
   });
+  const groups = [];
+  for (const [position, g] of (opts.groups ?? []).entries()) {
+    const nameKey = groupNameKey(g.name);
+    groups.push({ ...g, row: await db.seasonGroup.create({ data: { seasonId: season.id, name: g.name, nameKey, position } }) });
+  }
   for (const p of opts.players) {
-    await db.enrollment.create({ data: { seasonId: season.id, userId: p.id, startingRanking: p.ranking } });
+    const groupId = groups.find((g) => g.member(p))?.row.id ?? null;
+    await db.enrollment.create({ data: { seasonId: season.id, userId: p.id, startingRanking: p.ranking, groupId } });
   }
 
   const makeMatch = async (status: "VALIDATED" | "PENDING") => {
@@ -224,6 +233,7 @@ async function main() {
     users.push({ id: u.id, pseudo, ranking });
   }
 
+  const tagOf = new Map(PLAYERS.map(([pseudo, , tag]) => [pseudo, tag]));
   // Saison passée : barème 2025 (NC = échelon propre, forfait 3 pts, sans plafond ni bonus).
   // Classements de départ un cran en dessous (les joueurs ont progressé depuis).
   const lastYear = users.slice(0, 16).map((u) => ({ ...u, ranking: (["NC", "40", "30/5", "30/4", "30/3", "30/2", "30/1", "30", "15/5", "15/4"] as Ranking[])[Math.max(0, rungOf(u.ranking) - 1)] ?? u.ranking }));
@@ -239,6 +249,11 @@ async function main() {
     pending: 0,
     seed: 2025,
     adminId: admin.id,
+    // spec 019 : la saison passée était courue en deux groupes (étiquettes « Groupe A » et « Groupe B »)
+    groups: [
+      { name: "Compétition", member: (p) => tagOf.get(p.pseudo) === "Groupe A" },
+      { name: "Loisir", member: (p) => tagOf.get(p.pseudo) !== "Groupe A" },
+    ],
   });
 
   // Saison en cours : barème 2026 (NC = 40, plafond 60, bonus d'assiduité).

@@ -4,6 +4,23 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.16.0] — 2026-12-05
+
+### Nouveautés — Groupes et équipes dans une saison (spec 019)
+- Une saison peut être courue **en groupes** : l'admin les définit dès la création de la saison (ou les reprend
+  d'une saison précédente), puis y répartit les joueurs, un par un ou en lot.
+- Chaque groupe a **son propre classement** : le joueur arrive sur son groupe, avec son rang dans le groupe.
+- **Classement des équipes** : le total des points des joueurs de chaque groupe, en cours de saison puis en
+  **classement final** à la clôture. L'accueil et « Saisons » indiquent le rang de son groupe et de son équipe.
+- Le club choisit si les joueurs voient tous les groupes, le général et les équipes, ou leur groupe seulement.
+- Le Suivi signale les engagés sans groupe ; l'export CSV du classement indique le groupe, et les équipes ont
+  leur propre export.
+
+### Technique — Groupes de saison (spec 019)
+- **Migration** additive `20261205190000_season_groups` : table `SeasonGroup`, colonnes `Enrollment.groupId`
+  et `Season.groupVisibility`. Les saisons existantes restent sans groupe.
+- Logique pure dans `src/groups/` (rangs par groupe, classement des équipes, puces), aucun rang stocké.
+
 ## [1.15.0] — 2026-12-05
 
 ### Nouveautés — Page « Nouveautés » (spec 018)
@@ -342,7 +359,8 @@ Première version de la Race jeunes.
 - CI GitHub Actions : lint, typage, tests unitaires, E2E Playwright, démarrage Docker.
 - Logo et bannière du projet.
 
-[Non publié]: https://github.com/kinola2605/race-jeunes/compare/v1.15.0...HEAD
+[Non publié]: https://github.com/kinola2605/race-jeunes/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.16.0
 [1.15.0]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.15.0
 [1.14.1]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.14.1
 [1.14.0]: https://github.com/kinola2605/race-jeunes/releases/tag/v1.14.0

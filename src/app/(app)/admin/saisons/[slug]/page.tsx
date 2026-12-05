@@ -3,25 +3,29 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { getSeason, ruleSetsOf } from "@/server/services/seasons";
+import { listGroups } from "@/server/services/groups";
 import { seasonTitleAction, seasonTransitionAction } from "@/app/actions/admin";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Alert, Flash, Icon, PageHead, PiiNotice, SeasonStatusBadge } from "@/components/ui";
+import { GroupsCard } from "./groups-card";
 
 export const metadata: Metadata = { title: "Saison" };
 
 const VIS = { ALL: "tous les joueurs connectés", ENROLLED: "engagés seulement", SELF: "chacun ne voit que son rang" };
 
-/** E09a (détail), E09c — FR-041 à FR-044 */
+/** E09a (détail), E09c — FR-041 à FR-044 ; spec 019, FR-1901 à FR-1903 */
 export default async function SaisonPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; erreur?: string; cloture?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const season = await getSeason(slug);
   if (!season) notFound();
-  const [{ published, draft }, enrolled, counts] = await Promise.all([
+  const [{ published, draft }, enrolled, counts, groups] = await Promise.all([
     ruleSetsOf(season.id),
     db.enrollment.count({ where: { seasonId: season.id } }),
     db.match.groupBy({ by: ["status"], where: { seasonId: season.id }, _count: true }),
+    listGroups(season.id),
   ]);
+  const ungrouped = enrolled - groups.reduce((n, g) => n + g.members, 0);
   const count = (s: string) => counts.find((c) => c.status === s)?._count ?? 0;
   const pending = count("PENDING");
 
@@ -134,6 +138,8 @@ export default async function SaisonPage({ params, searchParams }: { params: Pro
           </div>
         </section>
       </div>
+
+      <GroupsCard season={season} groups={groups} ungrouped={ungrouped} />
 
       <div className="layout-2 mt-8">
         <section className="cases" aria-labelledby="t-cycle">

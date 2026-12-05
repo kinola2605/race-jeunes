@@ -8,6 +8,8 @@ test("profil mental : l'admin lit les cinq indicateurs d'un joueur, saison par s
   await openPlayerTab(page, "Mental");
 
   const card = page.getByRole("region", { name: "Profil mental" });
+  // saison choisie explicitement : d'autres tests (groupes) engagent ce joueur dans une saison plus récente
+  await card.getByRole("navigation", { name: "Saison du profil mental" }).getByRole("link", { name: "Race jeunes 2026-2027" }).click();
   const current = card.getByRole("list", { name: "Indicateurs, Race jeunes 2026-2027" });
   await expect(current.getByRole("listitem")).toHaveCount(5);
   for (const label of ["Tie-breaks", "Sets décisifs", "Retours", "Face à un mieux classé", "Face à un moins bien classé"]) {

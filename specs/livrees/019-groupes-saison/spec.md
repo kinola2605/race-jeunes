@@ -1,6 +1,6 @@
 # Spécification — Groupes de joueurs dans une saison
 
-**Branche** `019-groupes-saison` (à créer) · **Créée** 2026-12-05 · **Statut** Spécifiée — décisions G-01 à G-06
+**Branche** `feat/019-groupes-saison` · **Créée** 2026-12-05 · **Statut** Livrée (v1.16.0) — décisions G-01 à G-07
 validées le 2026-12-05 · **Plan** [plan.md](plan.md) · **Origine** demande du mainteneur : « pouvoir créer des groupes de joueurs dans une saison »
 
 > Ce document décrit le **quoi** et le **pourquoi**. La constitution reste la règle
@@ -52,6 +52,9 @@ club le souhaite, le classement général.
   « Groupe », et je retrouve chaque changement dans le journal d'audit.
 - **US-G7** — En tant qu'admin, en créant une nouvelle saison, je reprends les groupes d'une saison existante
   (mêmes noms, même ordre) au lieu de les ressaisir.
+- **US-G8** — En tant que joueur, parent ou admin, quand la saison a des groupes, je vois le **classement des
+  équipes** (total des points des joueurs de chaque groupe) pendant la saison, puis le **classement final des
+  équipes** à sa clôture (ajout du mainteneur, 2026-12-05).
 
 ## 4. Exigences fonctionnelles
 
@@ -100,6 +103,19 @@ club le souhaite, le classement général.
 | FR-1934 | L'**espace RGPD** (spec 008) inclut, pour chaque engagement, le nom du groupe. | Mes données |
 | FR-1935 | Le **tableau de bord admin** (FR-140) signale, pour une saison ouverte qui a des groupes, les **engagés sans groupe** (anomalie à corriger, avec un lien vers Engagements filtré sur « Sans groupe »). | Tableau de bord admin |
 
+### 4.5 Classement des équipes (ajout du 2026-12-05)
+
+Demande du mainteneur : « classement par équipe nécessaire au sein d'une saison si la saison a été créée avec des
+groupes », avec le résultat **en cours de saison** et **à la fin de la saison**. Chaque groupe est une équipe.
+
+| ID | Exigence | Écran |
+|---|---|---|
+| FR-1940 | Dans une saison qui a des groupes, chaque groupe forme une **équipe**. Son **total** est la somme des points de ses **membres actuels** ; un joueur déplacé apporte tous ses points à sa nouvelle équipe (FR-1915), les engagés sans groupe ne comptent pour aucune équipe. Les équipes sont classées par total décroissant ; à total égal, elles partagent le rang (affichées dans l'ordre des groupes). Le nombre de joueurs, de victoires et de perfs de chaque équipe est affiché. | — |
+| FR-1941 | Le classement affiche une puce **« Équipes »** après « Général » : la liste des équipes avec rang, nom, nombre de joueurs, victoires, perfs et total ; l'équipe du joueur est mise en avant. Saison **ouverte** : « Classement des équipes » (résultat en cours, mis à jour à chaque match validé). Saison **clôturée ou archivée** : « Classement final des équipes », figé avec les points de la clôture. | Classement |
+| FR-1942 | L'**accueil** du joueur indique le rang de son équipe (« Équipe Verte : 2e sur 5 · 7 230 pts ») ; **« Mes saisons »** indique le rang de l'équipe, « classement final de l'équipe » pour une saison terminée. | Accueil, Mes saisons |
+| FR-1943 | L'admin **exporte** le classement des équipes en CSV (rang, équipe, joueurs, matchs, victoires, perfs, points). | Export |
+| FR-1944 | Visibilité : la puce « Équipes » et les rangs d'équipe suivent le réglage des groupes (FR-1924) : visibles des joueurs en « tous les groupes », **masqués** en « leur groupe seulement » ; l'admin les voit toujours. La visibilité de la saison (FR-123, « engagés seulement ») s'applique aussi. | Classement |
+
 ## 5. Critères d'acceptation (Given / When / Then)
 
 1. **Given** une saison ouverte sans groupe, **when** l'admin crée « Orange » puis « Vert », **then** la carte
@@ -128,6 +144,11 @@ club le souhaite, le classement général.
     trace la création de la saison avec ses deux groupes. Avec deux noms identiques (« mini » / « Mini »), rien
     n'est créé et le formulaire réaffiche la saisie avec un message.
 
+12. **Given** Jaune = {A 100 pts, B 50 pts}, Bleue = {C 150 pts}, Verte sans joueur et D sans groupe (30 pts),
+    **when** on ouvre la puce « Équipes », **then** Jaune et Bleue sont 1res ex aequo avec 150 pts, Verte est 3e avec
+    0 pt, et les 30 pts de D ne comptent pour aucune équipe. Après la clôture, le titre devient « Classement final
+    des équipes ».
+
 ## 6. Cas limites
 
 | Cas | Comportement |
@@ -149,7 +170,8 @@ club le souhaite, le classement général.
   objectif à tout le groupe » pourrait être ajoutée plus tard.
 - **Rôle enseignant / responsable de groupe** qui ne voit et ne valide que son groupe : dépend de EV-01
   (spec 002), non livré.
-- **Classement par équipes** (somme des points d'un groupe, groupe contre groupe) : non demandé.
+- **Rencontres par équipes** (groupe contre groupe, matchs d'équipe) : non demandé. Le classement des équipes
+  (§ 4.5) additionne les points individuels, sans match d'équipe.
 - **Répartition automatique** (par série de classement, par étiquette, en nombre égal) : la sélection par
   étiquette (FR-1913) couvre le cas courant ; à reconsidérer à l'usage.
 - **Restreindre les adversaires au groupe** lors de la déclaration de match : non retenu (G-04).
@@ -166,6 +188,7 @@ Proposées par défaut, **validées par le mainteneur le 2026-12-05**.
 | G-04 | Les matchs **entre groupes** comptent-ils ? | **Oui**, normalement, barème unique. | Interdits, ou comptés 0 point (demanderait une règle de barème nouvelle). |
 | G-05 | Changement de groupe en cours de saison | **Permis**, le joueur garde tout son total. | Bloqué dès le premier match validé (comme le classement de départ, FR-080). |
 | G-06 | Groupes vs étiquettes à terme | **Les deux coexistent** : étiquette = attribut durable du joueur (filtre, sélection), groupe = course de la saison. | Remplacer les étiquettes par les groupes (rupture pour les clubs qui s'en servent). |
+| G-07 | Comment calculer le résultat d'une équipe (ajout du 2026-12-05) ? | **Total des points** des membres (comme le tableau d'équipes fourni par le mainteneur). Les équipes de tailles différentes sont comparées telles quelles ; le nombre de joueurs est affiché à côté. | Moyenne par joueur (corrige l'écart de taille mais s'éloigne du tableau du club). |
 
 ## 9. Impacts (pour le plan)
 

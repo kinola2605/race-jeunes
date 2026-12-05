@@ -87,10 +87,15 @@ describe("buildPersonalData (FR-802, FR-803)", () => {
     expect(out.genere_le).toBe("2026-11-13T12:00:00.000Z");
   });
 
+  it("indique le groupe de chaque saison (spec 019, FR-1934)", () => {
+    const out = buildPersonalData({ ...raw, enrollments: [{ ...raw.enrollments[0]!, group: { name: "Vert" } }] }, d("2026-11-13T12:00:00Z"));
+    expect(out.saisons[0]?.groupe).toBe("Vert");
+  });
+
   it("trie les étiquettes et reprend historique, saisons, journal et sessions", () => {
     expect(out.etiquettes).toEqual(["Avancés", "Groupe compétition"]);
     expect(out.historique_classement).toEqual([{ date: "2026-09-01T10:00:00.000Z", avant: null, apres: "30/2" }]);
-    expect(out.saisons[0]).toMatchObject({ saison: "Race 2026", classement_depart: "30/2", objectif_matchs: 10 });
+    expect(out.saisons[0]).toMatchObject({ saison: "Race 2026", classement_depart: "30/2", objectif_matchs: 10, groupe: null });
     expect(out.journal).toEqual([{ date: "2026-09-01T10:00:00.000Z", auteur: "admin.demo", type: "Compte", action: "Compte créé", cible: "AceDuMatin" }]);
     expect(out.sessions).toEqual([{ ouverte_le: "2026-11-10T08:00:00.000Z", expire_le: "2026-12-10T08:00:00.000Z" }]);
   });

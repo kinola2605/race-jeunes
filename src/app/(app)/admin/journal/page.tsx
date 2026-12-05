@@ -5,7 +5,7 @@ import { Icon, PageHead, formatDateTime } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Journal d'audit" };
 
-const TYPES = ["Compte", "Saison", "Barème", "Engagement", "Match", "Import", "Sécurité", "Export", "Apparence"];
+const TYPES = ["Compte", "Saison", "Barème", "Engagement", "Groupe", "Match", "Import", "Sécurité", "Export", "Apparence"];
 
 /** Libellés lisibles des détails techniques (spec 011). Une clé inconnue est affichée telle quelle. */
 const DETAIL_LABELS: Record<string, string> = {

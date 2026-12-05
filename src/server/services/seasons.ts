@@ -1,5 +1,6 @@
 import "server-only";
-import type { Prisma, RankingMode, RankingVisibility, Season } from "@prisma/client";
+import type { GroupVisibility, Prisma, RankingMode, RankingVisibility, Season } from "@prisma/client";
+import { groupNameKey, parseGroupNames } from "@/groups/groups";
 import { emptyRuleSet, validateRuleSet, type RuleSet } from "@/scoring";
 import { UserError, assertAdmin, audit, db, type Actor } from "./common";
 import { computeEntries, latestPublished, parseRules } from "./scoring";
@@ -21,6 +22,12 @@ export interface CreateSeasonInput {
   rankingMode: RankingMode;
   visibility: RankingVisibility;
   copyFromRuleSetId?: string | null;
+  /** spec 019, FR-1904 : noms des groupes dans l'ordre (vide = saison sans groupe) */
+  groups?: string[];
+  /** spec 019, FR-1924 */
+  groupVisibility?: GroupVisibility;
+  /** spec 019, FR-1905 : saison dont la liste a été reprise (trace seulement) */
+  groupsCopiedFrom?: string | null;
 }
 
 /** FR-040, FR-068 : duplication = copie indépendante (nouvel enregistrement). */
@@ -33,11 +40,24 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
   const startsOn = input.startsOn ? new Date(input.startsOn) : null;
   const endsOn = input.endsOn ? new Date(input.endsOn) : null;
   if (startsOn && endsOn && endsOn < startsOn) throw new UserError("La date de fin précède la date de début.");
+  const parsedGroups = parseGroupNames(input.groups ?? []);
+  if (!parsedGroups.ok) throw new UserError(parsedGroups.error);
+  const groups = parsedGroups.names;
 
   return db.$transaction(async (tx) => {
     if (await tx.season.findUnique({ where: { slug } })) throw new UserError("Cet identifiant est déjà utilisé.");
     const season = await tx.season.create({
-      data: { slug, title, startsOn, endsOn, rankingMode: input.rankingMode, visibility: input.visibility },
+      data: {
+        slug,
+        title,
+        startsOn,
+        endsOn,
+        rankingMode: input.rankingMode,
+        visibility: input.visibility,
+        groupVisibility: input.groupVisibility ?? "ALL",
+        // FR-1904 : la saison et ses groupes en une seule opération
+        groups: { create: groups.map((name, position) => ({ name, nameKey: groupNameKey(name), position })) },
+      },
     });
     let rules: RuleSet = emptyRuleSet();
     let copiedFromId: string | null = null;
@@ -58,7 +78,11 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
         copiedFromId,
       },
     });
-    await audit(tx, actor, "Saison", "Saison créée", slug, { title, copiedFromId });
+    await audit(tx, actor, "Saison", "Saison créée", slug, {
+      title,
+      copiedFromId,
+      ...(groups.length > 0 ? { groupes: groups, ...(input.groupsCopiedFrom ? { groupesReprisDe: input.groupsCopiedFrom } : {}) } : {}),
+    });
     return season;
   });
 }
