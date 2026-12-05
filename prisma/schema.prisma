@@ -40,6 +40,14 @@ enum RankingVisibility {
   SELF
 }
 
+/// spec 019 : ce que les joueurs voient du classement quand la saison a des groupes
+enum GroupVisibility {
+  /// tous les groupes et le classement général (défaut)
+  ALL
+  /// leur groupe seulement
+  OWN
+}
+
 enum RuleSetStatus {
   DRAFT
   PUBLISHED
@@ -139,18 +147,21 @@ model RankingChange {
 }
 
 model Season {
-  id          String            @id @default(cuid())
-  slug        String            @unique
-  title       String
-  startsOn    DateTime?         @db.Date
-  endsOn      DateTime?         @db.Date
-  status      SeasonStatus      @default(DRAFT)
-  rankingMode RankingMode       @default(FROZEN)
-  visibility  RankingVisibility @default(ALL)
-  createdAt   DateTime          @default(now())
-  openedAt    DateTime?
-  closedAt    DateTime?
+  id              String            @id @default(cuid())
+  slug            String            @unique
+  title           String
+  startsOn        DateTime?         @db.Date
+  endsOn          DateTime?         @db.Date
+  status          SeasonStatus      @default(DRAFT)
+  rankingMode     RankingMode       @default(FROZEN)
+  visibility      RankingVisibility @default(ALL)
+  /// spec 019 : visibilité des groupes pour les joueurs
+  groupVisibility GroupVisibility   @default(ALL)
+  createdAt       DateTime          @default(now())
+  openedAt        DateTime?
+  closedAt        DateTime?
 
+  groups      SeasonGroup[]
   ruleSets    ScoringRuleSet[]
   enrollments Enrollment[]
   matches     Match[]
@@ -175,17 +186,38 @@ model ScoringRuleSet {
 }
 
 model Enrollment {
-  id              String   @id @default(cuid())
+  id              String       @id @default(cuid())
   seasonId        String
   userId          String
   startingRanking String
   /// objectif de matchs validés (hors forfaits) dans la saison, 1 à 200, null = aucun (spec 005)
   matchGoal       Int?
-  createdAt       DateTime @default(now())
-  season          Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
-  user            User     @relation(fields: [userId], references: [id])
+  /// spec 019 : groupe de la saison (au plus un, G-01) ; null = « Sans groupe ». Même saison : contrôlé par le service.
+  groupId         String?
+  createdAt       DateTime     @default(now())
+  season          Season       @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id])
+  group           SeasonGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@unique([seasonId, userId])
+  @@index([groupId])
+}
+
+/// spec 019 : groupe de joueurs d'une saison (nom de 2 à 40 caractères, 20 groupes au plus par saison).
+model SeasonGroup {
+  id        String       @id @default(cuid())
+  seasonId  String
+  name      String
+  /// nom sans casse, accents ni espaces multiples : unicité dans la saison
+  nameKey   String
+  /// ordre d'affichage, de 0 à n-1
+  position  Int
+  createdAt DateTime     @default(now())
+  season    Season       @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  members   Enrollment[]
+
+  @@unique([seasonId, nameKey])
+  @@index([seasonId, position])
 }
 
 /// Match. Côté A = joueur de l'application ayant déclaré ou pour qui l'admin saisit.

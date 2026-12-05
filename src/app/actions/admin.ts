@@ -1,10 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { RankingMode, RankingVisibility } from "@prisma/client";
+import type { GroupVisibility, RankingMode, RankingVisibility } from "@prisma/client";
 import { requireAdmin } from "@/server/auth/session";
 import { createPlayer, importPlayersCsv, resetPassword, setAccountStatus, updatePlayer, type ImportReport } from "@/server/services/accounts";
 import { enrollPlayers, setStartingRanking, unenroll } from "@/server/services/enrollments";
+import { assignGroup, createGroup, deleteGroup, moveGroup, renameGroup, updateGroupVisibility } from "@/server/services/groups";
 import {
   createSeason,
   discardDraft,
@@ -93,8 +94,19 @@ export async function importCsvAction(_prev: ImportState, fd: FormData): Promise
 
 // ---------------------------------------------------------------- saisons
 
-export async function createSeasonAction(fd: FormData): Promise<void> {
+export type CreateSeasonState =
+  | {
+      error: string;
+      /** saisie réaffichée après une erreur (spec 019, critère 11) */
+      values: Record<string, string>;
+      groups: string[];
+    }
+  | undefined;
+
+/** FR-040 ; spec 019, FR-1904 et FR-1905 : la saison et ses groupes sont créés ensemble. */
+export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData): Promise<CreateSeasonState> {
   const admin = await requireAdmin();
+  const groups = fd.getAll("group").filter((v): v is string => typeof v === "string");
   const r = await attempt(() =>
     createSeason(admin, {
       slug: str(fd, "slug"),
@@ -104,9 +116,15 @@ export async function createSeasonAction(fd: FormData): Promise<void> {
       rankingMode: (str(fd, "rankingMode") === "EVOLVING" ? "EVOLVING" : "FROZEN") as RankingMode,
       visibility: (["ALL", "ENROLLED", "SELF"].includes(str(fd, "visibility")) ? str(fd, "visibility") : "ALL") as RankingVisibility,
       copyFromRuleSetId: str(fd, "bareme") === "copy" ? str(fd, "copyFromRuleSetId") || null : null,
+      groups,
+      groupVisibility: (str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL") as GroupVisibility,
+      groupsCopiedFrom: str(fd, "groupsCopiedFrom") || null,
     }),
   );
-  if (!r.ok) redirect(`/admin/saisons/nouvelle?erreur=${encodeURIComponent(r.error)}`);
+  if (!r.ok) {
+    const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupsCopiedFrom"];
+    return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups };
+  }
   redirect(`/admin/saisons/${r.data.slug}?ok=${encodeURIComponent("Saison créée en brouillon.")}`);
 }
 
@@ -201,7 +219,7 @@ export async function enrollAction(fd: FormData): Promise<void> {
   const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
   const ids = fd.getAll("userId").filter((v): v is string => typeof v === "string");
   await run(`/admin/saisons/${season.slug}/engagements`, async () => {
-    const n = await enrollPlayers(admin, season.id, ids);
+    const n = await enrollPlayers(admin, season.id, ids, str(fd, "groupId") || null);
     revalidatePath("/", "layout");
     return `${n} joueur${n > 1 ? "s" : ""} engagé${n > 1 ? "s" : ""}.`;
   });
@@ -222,5 +240,87 @@ export async function startingRankingAction(fd: FormData): Promise<void> {
   await run(`/admin/saisons/${season.slug}/engagements`, async () => {
     await setStartingRanking(admin, season.id, str(fd, "userId"), str(fd, "ranking"));
     return "Classement de départ modifié.";
+  });
+}
+
+// ---------------------------------------------------------------- groupes (spec 019)
+
+async function seasonOf(fd: FormData) {
+  return db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
+}
+
+/** Retour vers la page d'origine du formulaire (saison, engagements ou fiche joueur), jamais une adresse libre. */
+function backTo(fd: FormData, slug: string): string {
+  const back = str(fd, "back");
+  if (back === "engagements") {
+    const filter = str(fd, "filtre");
+    return `/admin/saisons/${slug}/engagements${filter ? `?groupe=${encodeURIComponent(filter)}` : ""}`;
+  }
+  if (back === "joueur") return `/admin/joueurs/${encodeURIComponent(str(fd, "playerId"))}?onglet=saisons`;
+  return `/admin/saisons/${slug}#groupes`;
+}
+
+/** FR-1901 */
+export async function createGroupAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await seasonOf(fd);
+  await run(backTo(fd, season.slug), async () => {
+    const name = await createGroup(admin, season.id, str(fd, "name"));
+    revalidatePath("/", "layout");
+    return `Groupe « ${name} » créé.`;
+  });
+}
+
+export async function renameGroupAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await seasonOf(fd);
+  await run(backTo(fd, season.slug), async () => {
+    const name = await renameGroup(admin, season.id, str(fd, "groupId"), str(fd, "name"));
+    revalidatePath("/", "layout");
+    return `Groupe renommé en « ${name} ».`;
+  });
+}
+
+export async function moveGroupAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await seasonOf(fd);
+  await run(backTo(fd, season.slug), async () => {
+    await moveGroup(admin, season.id, str(fd, "groupId"), str(fd, "direction") === "up" ? "up" : "down");
+    revalidatePath("/", "layout");
+    return "Ordre des groupes modifié.";
+  });
+}
+
+/** FR-1902 */
+export async function deleteGroupAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await seasonOf(fd);
+  await run(backTo(fd, season.slug), async () => {
+    const { name, members } = await deleteGroup(admin, season.id, str(fd, "groupId"));
+    revalidatePath("/", "layout");
+    return `Groupe « ${name} » supprimé${members > 0 ? ` : ${members} joueur${members > 1 ? "s" : ""} sans groupe` : ""}.`;
+  });
+}
+
+/** FR-1911, FR-1914 : `groupId` vide = « Sans groupe ». */
+export async function assignGroupAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await seasonOf(fd);
+  const ids = fd.getAll("userId").filter((v): v is string => typeof v === "string");
+  await run(backTo(fd, season.slug), async () => {
+    const n = await assignGroup(admin, season.id, ids, str(fd, "groupId") || null);
+    revalidatePath("/", "layout");
+    return n === 0 ? "Aucun changement." : `${n} joueur${n > 1 ? "s" : ""} placé${n > 1 ? "s" : ""}.`;
+  });
+}
+
+/** FR-1924 */
+export async function groupVisibilityAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await seasonOf(fd);
+  await run(backTo(fd, season.slug), async () => {
+    await updateGroupVisibility(admin, season.id, str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL");
+    revalidatePath("/", "layout");
+    return "Visibilité des groupes enregistrée.";
   });
 }

@@ -1,0 +1,157 @@
+import Link from "next/link";
+import type { GroupVisibility } from "@prisma/client";
+import { createGroupAction, deleteGroupAction, groupVisibilityAction, moveGroupAction, renameGroupAction } from "@/app/actions/admin";
+import { ConfirmButton, SubmitButton } from "@/components/forms";
+import { Icon, PiiNotice } from "@/components/ui";
+import { GROUP_NAME_MAX, MAX_GROUPS } from "@/groups/groups";
+
+interface Group {
+  id: string;
+  name: string;
+  members: number;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+/** Spec 019 — FR-1901 à FR-1903, FR-1924 : groupes de la saison. */
+export function GroupsCard({
+  season,
+  groups,
+  ungrouped,
+}: {
+  season: { id: string; slug: string; groupVisibility: GroupVisibility; status: string };
+  groups: Group[];
+  ungrouped: number;
+}) {
+  const writable = season.status === "DRAFT" || season.status === "OPEN";
+  const hidden = (
+    <>
+      <input type="hidden" name="seasonId" value={season.id} />
+    </>
+  );
+  return (
+    <section className="cases mt-8" aria-labelledby="t-groupes" id="groupes">
+      <div className="case">
+        <div className="row-between">
+          <h2 className="case-title mb-0" id="t-groupes">
+            Groupes
+          </h2>
+          {groups.length > 0 ? (
+            <Link className="link small" href={`/admin/saisons/${season.slug}/engagements`}>
+              Répartir les engagés
+            </Link>
+          ) : null}
+        </div>
+        <p className="small muted">
+          {groups.length === 0
+            ? "Aucun groupe : un seul classement pour toute la saison. Chaque groupe a son propre classement ; le barème reste celui de la saison."
+            : `Chaque groupe a son propre classement ; le barème reste celui de la saison.${ungrouped > 0 ? ` ${plural(ungrouped, "engagé")} sans groupe.` : ""}`}
+        </p>
+
+        {groups.length > 0 ? (
+          <ol className="list" aria-label="Groupes de la saison">
+            {groups.map((g, i) => (
+              <li key={g.id}>
+                <div className="enr-row">
+                  {writable ? (
+                    <form action={renameGroupAction} className="row grow" style={{ gap: 6, flexWrap: "nowrap" }}>
+                      {hidden}
+                      <input type="hidden" name="groupId" value={g.id} />
+                      <label className="sr-only" htmlFor={`g-${g.id}`}>
+                        Nom du groupe {g.name}
+                      </label>
+                      <input className="input grow" id={`g-${g.id}`} name="name" defaultValue={g.name} required minLength={2} maxLength={GROUP_NAME_MAX} aria-describedby="groupes-pii" />
+                      <button className="btn btn-ghost btn-sm" type="submit" aria-label={`Renommer le groupe ${g.name}`}>
+                        <Icon name="edit" />
+                        <span className="hide-mobile">Renommer</span>
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="item-main">
+                      <div className="item-title">{g.name}</div>
+                    </div>
+                  )}
+                  <span className="small subtle">{plural(g.members, "engagé")}</span>
+                  {writable ? (
+                    <div className="enr-controls" style={{ marginLeft: 0 }}>
+                      <form action={moveGroupAction}>
+                        {hidden}
+                        <input type="hidden" name="groupId" value={g.id} />
+                        <input type="hidden" name="direction" value="up" />
+                        <button className="icon-btn" type="submit" disabled={i === 0} aria-label={`Monter le groupe ${g.name}`}>
+                          <Icon name="up" />
+                        </button>
+                      </form>
+                      <form action={moveGroupAction}>
+                        {hidden}
+                        <input type="hidden" name="groupId" value={g.id} />
+                        <input type="hidden" name="direction" value="down" />
+                        <button className="icon-btn" type="submit" disabled={i === groups.length - 1} aria-label={`Descendre le groupe ${g.name}`}>
+                          <Icon name="down" />
+                        </button>
+                      </form>
+                      <form action={deleteGroupAction}>
+                        {hidden}
+                        <input type="hidden" name="groupId" value={g.id} />
+                        <ConfirmButton
+                          message={
+                            g.members > 0
+                              ? `Supprimer le groupe « ${g.name} » ? Ses ${plural(g.members, "joueur")} passeront « Sans groupe » (points et matchs inchangés).`
+                              : `Supprimer le groupe « ${g.name} » ?`
+                          }
+                        >
+                          <Icon name="x" />
+                          <span className="sr-only">Supprimer le groupe {g.name}</span>
+                        </ConfirmButton>
+                      </form>
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+
+        {writable && groups.length < MAX_GROUPS ? (
+          <form action={createGroupAction} className="mt-4">
+            {hidden}
+            <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
+              <div className="field grow" style={{ margin: 0 }}>
+                <label htmlFor="new-group" className="small">
+                  Nouveau groupe
+                </label>
+                <input className="input" id="new-group" name="name" required minLength={2} maxLength={GROUP_NAME_MAX} placeholder="Orange" aria-describedby="groupes-pii" />
+              </div>
+              <SubmitButton className="btn btn-secondary" pendingLabel="Ajout…">
+                <Icon name="plus" />
+                Ajouter
+              </SubmitButton>
+            </div>
+          </form>
+        ) : null}
+        {writable ? <PiiNotice id="groupes-pii" /> : null}
+        {writable && groups.length >= MAX_GROUPS ? <p className="hint">{MAX_GROUPS} groupes au plus par saison.</p> : null}
+
+        {groups.length > 0 ? (
+          writable ? (
+            <form action={groupVisibilityAction} className="mt-4">
+              {hidden}
+              <fieldset style={{ marginBottom: "var(--s-3)" }}>
+                <legend>Les joueurs voient</legend>
+                <label className="check">
+                  <input type="radio" name="groupVisibility" value="ALL" defaultChecked={season.groupVisibility === "ALL"} /> Tous les groupes et le classement général
+                </label>
+                <label className="check">
+                  <input type="radio" name="groupVisibility" value="OWN" defaultChecked={season.groupVisibility === "OWN"} /> Leur groupe seulement
+                </label>
+              </fieldset>
+              <SubmitButton className="btn btn-secondary btn-sm">Enregistrer</SubmitButton>
+            </form>
+          ) : (
+            <p className="small subtle mb-0 mt-4">Les joueurs voient : {season.groupVisibility === "OWN" ? "leur groupe seulement" : "tous les groupes et le classement général"}.</p>
+          )
+        ) : null}
+      </div>
+    </section>
+  );
+}

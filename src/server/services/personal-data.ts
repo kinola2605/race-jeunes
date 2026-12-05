@@ -30,7 +30,7 @@ export async function loadPersonalData(userId: string): Promise<RawPersonalData 
     db.rankingChange.findMany({ where: { userId }, select: { from: true, to: true, effectiveAt: true }, orderBy: { effectiveAt: "asc" } }),
     db.enrollment.findMany({
       where: { userId },
-      select: { startingRanking: true, matchGoal: true, createdAt: true, season: { select: { slug: true, title: true, status: true } } },
+      select: { startingRanking: true, matchGoal: true, createdAt: true, group: { select: { name: true } }, season: { select: { slug: true, title: true, status: true } } },
       orderBy: { createdAt: "asc" },
     }),
     db.match.findMany({

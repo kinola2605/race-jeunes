@@ -15,9 +15,15 @@ export async function adminDashboard(seasonId: string | null) {
   });
   let withoutMatch: { pseudo: string; startingRanking: string }[] = [];
   let enrolledCount = 0;
+  // spec 019, FR-1935 : engagés sans groupe d'une saison ouverte qui a des groupes
+  let ungrouped = 0;
   if (seasonId) {
-    const enrollments = await db.enrollment.findMany({ where: { seasonId }, include: { user: true } });
+    const [enrollments, season] = await Promise.all([
+      db.enrollment.findMany({ where: { seasonId }, include: { user: true } }),
+      db.season.findUnique({ where: { id: seasonId }, select: { status: true, _count: { select: { groups: true } } } }),
+    ]);
     enrolledCount = enrollments.length;
+    if (season?.status === "OPEN" && season._count.groups > 0) ungrouped = enrollments.filter((e) => !e.groupId).length;
     const played = new Set(
       all.filter((m) => m.status === "VALIDATED").flatMap((m) => [m.playerAId, ...(m.playerBId ? [m.playerBId] : [])]),
     );
@@ -26,7 +32,7 @@ export async function adminDashboard(seasonId: string | null) {
       .map((e) => ({ pseudo: e.user.pseudo, startingRanking: e.startingRanking }))
       .sort((a, b) => a.pseudo.localeCompare(b.pseudo, "fr"));
   }
-  return { pending, duplicates, externalNc, temporary, withoutMatch, enrolledCount };
+  return { pending, duplicates, externalNc, temporary, withoutMatch, enrolledCount, ungrouped };
 }
 
 export async function auditEntries(opts: { type?: string; q?: string; take?: number }) {

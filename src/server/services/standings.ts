@@ -1,4 +1,5 @@
 import "server-only";
+import { GENERAL_TAB, NO_GROUP_TAB, groupRanks, teamStandings } from "@/groups/groups";
 import { aggregate, emptyRuleSet, rankStandings, type RankedStanding, type RuleSet, type ScoredEntry } from "@/scoring";
 import { db } from "./common";
 import { latestPublished } from "./scoring";
@@ -11,13 +12,16 @@ export interface StandingRow extends RankedStanding {
   currentRanking: string | null;
   tags: string[];
   disabled: boolean;
+  /** spec 019 : groupe de l'engagé dans la saison (null = sans groupe) */
+  groupId: string | null;
+  groupName: string | null;
 }
 
 /** Calcule le classement d'une saison à partir des points enregistrés (FR-120). */
 export async function seasonStandings(seasonId: string, rulesOverride?: RuleSet, entriesOverride?: ScoredEntry[]): Promise<StandingRow[]> {
   const enrollments = await db.enrollment.findMany({
     where: { seasonId },
-    include: { user: { include: { tags: { include: { tag: true } } } } },
+    include: { user: { include: { tags: { include: { tag: true } } } }, group: { select: { name: true } } },
   });
   const rules = rulesOverride ?? (await latestPublished(db, seasonId))?.parsed ?? emptyRuleSet();
   const entries: ScoredEntry[] =
@@ -52,8 +56,42 @@ export async function seasonStandings(seasonId: string, rulesOverride?: RuleSet,
       currentRanking: e.user.ranking,
       tags: e.user.tags.map((t) => t.tag.name),
       disabled: e.user.status === "DISABLED",
+      groupId: e.groupId,
+      groupName: e.group?.name ?? null,
     };
   });
+}
+
+export interface GroupStandingRow extends StandingRow {
+  /** rang dans le groupe de l'engagé (FR-1921) */
+  groupRank: number;
+}
+
+/**
+ * Spec 019 : classement de la saison avec le rang de chacun dans son groupe, les groupes dans l'ordre et le nombre
+ * d'engagés par groupe (clé null = sans groupe). Un seul calcul du classement.
+ */
+export async function groupStandings(seasonId: string) {
+  const [all, groups] = await Promise.all([
+    seasonStandings(seasonId),
+    db.seasonGroup.findMany({ where: { seasonId }, orderBy: { position: "asc" }, select: { id: true, name: true } }),
+  ]);
+  const ranks = groupRanks(all, (r) => r.groupId);
+  const rows: GroupStandingRow[] = all.map((r) => ({ ...r, groupRank: ranks.get(r.playerId) ?? r.rank }));
+  const counts = new Map<string | null, number>();
+  for (const r of rows) counts.set(r.groupId, (counts.get(r.groupId) ?? 0) + 1);
+  // FR-1940 : classement des équipes, calculé à partir du même classement
+  return { rows, groups, counts, teams: teamStandings(rows, groups) };
+}
+
+/** Lignes d'une puce de groupe, avec le rang à afficher : rang du groupe, ou rang général pour « Général ». */
+export function rowsOfTab(rows: readonly GroupStandingRow[], tab: string | null): (GroupStandingRow & { shownRank: number })[] {
+  if (tab === null || tab === GENERAL_TAB) return rows.map((r) => ({ ...r, shownRank: r.rank }));
+  const groupId = tab === NO_GROUP_TAB ? null : tab;
+  return rows
+    .filter((r) => r.groupId === groupId)
+    .map((r) => ({ ...r, shownRank: r.groupRank }))
+    .sort((a, b) => a.groupRank - b.groupRank || a.rank - b.rank);
 }
 
 /** Résumé par type de règle pour le détail agrégé d'un joueur (FR-122). */

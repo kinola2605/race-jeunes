@@ -17,6 +17,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { LADDER, PRESET_2025, PRESET_2026, computeMatchPoints, parseScore, rungOf, type Ranking, type RuleSet } from "../src/scoring";
 import { AVATAR_COLORS, AVATAR_ICONS } from "../src/avatar/avatar";
+import { groupNameKey } from "../src/groups/groups";
 import { hashPassword } from "../src/server/auth/password";
 import { describeDatabase, isLocalHost } from "../src/server/db-url";
 import { createPrismaClient } from "../src/server/prisma-client";
@@ -59,6 +60,8 @@ function rng(seed: number) {
 
 const FIRST = ["Lob", "Smash", "Ace", "Slice", "Lift", "Volée", "Amorti", "Passing", "Revers", "Service", "Balle", "Filet", "Court", "Set", "Break", "Chop"];
 const SECOND = ["Express", "Éclair", "Royal", "Turbo", "Zen", "Magique", "Canon", "Fusée", "Malin", "Soleil", "Tornade", "Pirate", "Ninja", "Comète", "Mistral", "Tempo"];
+/** spec 019 : équipes des deux dernières saisons (groupes de saison) */
+const TEAMS = ["Jaune", "Bleue", "Verte", "Rouge", "Noire"];
 const GROUPS = ["Démo · Groupe A", "Démo · Groupe B", "Démo · Compétition", "Démo · École de tennis"];
 const TOURNAMENTS = ["Open jeunes des Coteaux", "Tournoi de la Toussaint", "Tournoi d'hiver du Parc", "Open de printemps", "Tournoi des Petits As du coin", "Tournoi de Pâques", "Grand Prix jeunes", "Tournoi d'été"];
 const EXTERNALS = ["Interclubs, club voisin", "Match amical, club voisin", "Championnat départemental", "Rencontre par équipes"];
@@ -283,8 +286,17 @@ async function main() {
         for (let back = SEASONS.length - 1; back > index; back--) if (rng(p.rung * 97 + back * 13 + p.pseudo.length)() < 0.75) rung -= 1;
         return { ...p, rung: Math.max(0, rung) };
       });
+    // spec 019 : les deux dernières saisons sont courues en équipes ; quelques joueurs de la saison ouverte restent
+    // sans groupe pour montrer l'alerte du tableau de bord
+    const teamIds: string[] = [];
+    if (index >= SEASONS.length - 2) {
+      for (const [position, name] of TEAMS.entries()) {
+        teamIds.push((await db.seasonGroup.create({ data: { seasonId: season.id, name, nameKey: groupNameKey(name), position } })).id);
+      }
+    }
+    const teamOf = (i: number) => (teamIds.length === 0 || (plan.status === "OPEN" && i % 40 === 39) ? null : teamIds[i % teamIds.length]!);
     await db.enrollment.createMany({
-      data: enrolled.map((p) => ({ seasonId: season.id, userId: p.id, startingRanking: LADDER[p.rung]!, matchGoal: plan.status === "OPEN" && rand() < 0.6 ? pick([8, 10, 12, 15, 20]) : null, createdAt: start })),
+      data: enrolled.map((p, i) => ({ seasonId: season.id, userId: p.id, groupId: teamOf(i), startingRanking: LADDER[p.rung]!, matchGoal: plan.status === "OPEN" && rand() < 0.6 ? pick([8, 10, 12, 15, 20]) : null, createdAt: start })),
     });
     for (const p of enrolled) {
       const previous = rankingRows.findLast((r) => r.userId === p.id);

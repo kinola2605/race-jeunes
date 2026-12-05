@@ -96,8 +96,31 @@ titre libre, et son propre barème.
 | **Barème** | Copier celui d'une autre saison, ou partir d'un barème vide | Copiez celui de l'an dernier : la copie est indépendante |
 | **Classement de référence des engagés** | *Figé* à l'engagement, ou *évolutif* (classement à la date du match) | Figé : tout le monde garde le même repère toute la saison |
 | **Visibilité du classement** | Tous les joueurs connectés, engagés seulement, ou chacun ne voit que son rang | Selon l'âge et l'esprit du groupe |
+| **Groupes** (facultatif) | Noms des groupes dans l'ordre voulu, ou repris d'une saison existante | Voir [Groupes et équipes](#groupes-et-équipes) |
 
 La saison est créée en **brouillon** : seuls les admins la voient.
+
+### Groupes et équipes
+
+Une saison peut être courue **en groupes** (par exemple Jaune, Bleue, Verte, Rouge, Noire, ou « Mini » et
+« Ados ») : chaque groupe a **son propre classement**, et les groupes forment des **équipes** classées entre
+elles. Le barème reste celui de la saison, et un match entre deux groupes compte normalement pour chacun.
+
+- **Définir les groupes** : dans « Nouvelle saison » (section *Groupes*, avec « Reprendre les groupes de… »
+  pour recopier ceux de l'an dernier), puis à tout moment sur la page de la saison (carte *Groupes* : ajouter,
+  renommer, monter, descendre, supprimer). 20 groupes au plus.
+- **Répartir les joueurs** : à l'engagement (choix du groupe à côté de « Engager la sélection »), en lot sur
+  l'écran Engagements (cochez, par exemple avec une étiquette, puis « Placer dans le groupe »), ou sur la fiche
+  du joueur, onglet Saisons. Un joueur est dans **un seul groupe** par saison.
+- **Changer un joueur de groupe** en cours de saison est permis : il garde tous ses points, qu'il apporte à
+  son nouveau groupe. Supprimer un groupe ne supprime ni joueur ni match : ses membres passent « Sans groupe ».
+- **Classement des équipes** : total des points des joueurs de chaque groupe, mis à jour à chaque match validé,
+  puis **figé à la clôture** (classement final). Puce « Équipes » du classement, export CSV.
+- **Ce que voient les joueurs** : « tous les groupes, le général et les équipes », ou « leur groupe seulement ».
+- Le **Suivi** signale les engagés d'une saison ouverte qui n'ont pas encore de groupe.
+
+Les **étiquettes** restent utiles : elles décrivent un joueur d'une saison à l'autre et servent à cocher
+rapidement ; le groupe, lui, est propre à une saison.
 
 ### Cycle de vie
 
@@ -150,6 +173,8 @@ Le barème d'une saison clôturée est verrouillé.
 matchs.
 
 - Cochez des joueurs un par un, ou utilisez la **sélection rapide par étiquette** pour engager tout un groupe.
+- Si la saison a des groupes, choisissez le groupe au moment d'engager, ou placez ensuite les engagés cochés
+  avec « Placer dans le groupe ». Les puces *Groupe* filtrent la liste des engagés.
 - Le **classement de départ** est par défaut le classement actuel du joueur. Il reste modifiable tant que le
   joueur n'a aucun match validé.
 - Un engagé sans aucun match dans la saison peut être retiré.

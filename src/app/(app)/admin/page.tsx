@@ -16,7 +16,7 @@ export default async function SuiviPage() {
   const d = await adminDashboard(season?.id ?? null);
   const oldest = d.pending[0];
   const ageDays = oldest ? daysSince(oldest.createdAt) : 0;
-  const anomalies = d.duplicates.size + d.externalNc.length;
+  const anomalies = d.duplicates.size + d.externalNc.length + (d.ungrouped > 0 ? 1 : 0);
 
   return (
     <>
@@ -108,7 +108,16 @@ export default async function SuiviPage() {
             Anomalies
           </h2>
           <div className="stack" style={{ ["--gap" as string]: "var(--s-3)" }}>
-            {d.duplicates.size === 0 && d.externalNc.length === 0 ? <p className="muted small">Aucune anomalie détectée.</p> : null}
+            {anomalies === 0 ? <p className="muted small">Aucune anomalie détectée.</p> : null}
+            {/* Spec 019, FR-1935 */}
+            {season && d.ungrouped > 0 ? (
+              <Alert kind="warn" title={`${d.ungrouped} engagé${d.ungrouped > 1 ? "s" : ""} sans groupe`}>
+                La saison a des groupes : ces joueurs n&apos;apparaissent dans aucun classement de groupe.{" "}
+                <Link className="link" href={`/admin/saisons/${season.slug}/engagements?groupe=sans`}>
+                  Les répartir
+                </Link>
+              </Alert>
+            ) : null}
             {d.pending
               .filter((m) => d.duplicates.has(m.id))
               .map((m) => (

@@ -15,9 +15,11 @@ export async function run(path: string, fn: () => Promise<string | void>): Promi
   redirect(ok ? withParam(path, "ok", ok) : path);
 }
 
+/** Ajoute ?key=value avant l'ancre éventuelle (#…), qui reste en fin d'adresse. */
 function withParam(path: string, key: string, value: string): string {
-  const sep = path.includes("?") ? "&" : "?";
-  return `${path}${sep}${key}=${encodeURIComponent(value)}`;
+  const [base = "", hash] = path.split("#", 2);
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}${key}=${encodeURIComponent(value)}${hash !== undefined ? `#${hash}` : ""}`;
 }
 
 /** Pour les actions à état (useActionState) : renvoie l'erreur au lieu de rediriger. */
