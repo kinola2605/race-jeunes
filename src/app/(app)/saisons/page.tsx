@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GroupPill } from "@/components/group-color";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
@@ -51,7 +52,12 @@ export default async function MesSaisonsPage() {
               </div>
               <p className="small subtle">
                 Classement de départ {e.startingRanking}
-                {me?.groupName ? ` · groupe ${me.groupName}` : ""}
+                {me?.groupName ? (
+                  <>
+                    {" · groupe "}
+                    <GroupPill name={me.groupName} color={me.groupColor} />
+                  </>
+                ) : null}
               </p>
               {me ? (
                 <>
@@ -88,7 +94,7 @@ export default async function MesSaisonsPage() {
                   </p>
                   {team ? (
                     <p className="small mt-2">
-                      {e.season.status === "OPEN" ? "Équipe" : "Classement final de l'équipe"} {team.name} :{" "}
+                      {e.season.status === "OPEN" ? "Équipe" : "Classement final de l'équipe"} <GroupPill name={team.name} color={team.color} /> :{" "}
                       <strong>
                         <Ordinal n={team.rank} /> sur {teamCount}
                       </strong>{" "}

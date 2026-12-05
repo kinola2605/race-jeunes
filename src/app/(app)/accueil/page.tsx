@@ -9,6 +9,7 @@ import { playerGoal } from "@/server/services/goals";
 import { TIER_LABEL, goalMessage, goalTier } from "@/goals/goals";
 import { GoalCourt } from "@/components/goal-court";
 import { Avatar } from "@/components/avatar";
+import { GroupPill } from "@/components/group-color";
 import {
   EmptyState,
   Icon,
@@ -77,7 +78,15 @@ export default async function AccueilPage() {
             <section className="hero o1" aria-label="Ma position">
               <div className="row-between" style={{ alignItems: "flex-end" }}>
                 <div>
-                  <span className="stat-label">{grouped ? `Rang · groupe ${mine!.groupName}` : "Rang"}</span>
+                  <span className="stat-label">
+                    {grouped ? (
+                      <>
+                        Rang · groupe <GroupPill name={mine!.groupName ?? ""} color={mine!.groupColor} />
+                      </>
+                    ) : (
+                      "Rang"
+                    )}
+                  </span>
                   <span className="stat-value stat-big">
                     <Ordinal n={me.rank} />
                     <small style={{ color: "inherit" }}> / {standings.length}</small>
@@ -113,7 +122,7 @@ export default async function AccueilPage() {
                 ) : null}
                 {myTeam ? (
                   <span className="subtle" style={{ display: "block" }}>
-                    Équipe {myTeam.name} : <Ordinal n={myTeam.rank} /> sur {teams.length} ·{" "}
+                    Équipe <GroupPill name={myTeam.name} color={myTeam.color} /> : <Ordinal n={myTeam.rank} /> sur {teams.length} ·{" "}
                     {myTeam.points.toLocaleString("fr-FR")} pts
                   </span>
                 ) : null}

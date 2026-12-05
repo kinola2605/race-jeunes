@@ -17,11 +17,15 @@ export type GroupVisibility = "ALL" | "OWN";
 export interface GroupRef {
   id: string;
   name: string;
+  /** spec 021 : clé de palette, null ou absent = sans couleur */
+  color?: string | null;
 }
 
 export interface GroupTab {
   key: string;
   label: string;
+  /** spec 021 : couleur du groupe (puces de groupe seulement) */
+  color?: string | null;
 }
 
 /** Nom affiché : espaces de début et de fin retirés, espaces multiples réduits. */
@@ -95,14 +99,14 @@ export function tabsFor(opts: {
   const ungrouped: GroupTab = { key: NO_GROUP_TAB, label: "Sans groupe" };
   const general: GroupTab = { key: GENERAL_TAB, label: "Général" };
   const teams: GroupTab = { key: TEAMS_TAB, label: "Équipes" };
-  if (admin) return [...groups.map((g) => ({ key: g.id, label: g.name })), ...((counts.get(null) ?? 0) > 0 ? [ungrouped] : []), general, teams];
+  if (admin) return [...groups.map((g) => ({ key: g.id, label: g.name, color: g.color ?? null })), ...((counts.get(null) ?? 0) > 0 ? [ungrouped] : []), general, teams];
   if (visibility === "OWN") {
     if (ownGroupId === undefined) return [];
     const own = groups.find((g) => g.id === ownGroupId);
-    return [own ? { key: own.id, label: own.name } : ungrouped];
+    return [own ? { key: own.id, label: own.name, color: own.color ?? null } : ungrouped];
   }
   return [
-    ...groups.filter((g) => (counts.get(g.id) ?? 0) > 0 || g.id === ownGroupId).map((g) => ({ key: g.id, label: g.name })),
+    ...groups.filter((g) => (counts.get(g.id) ?? 0) > 0 || g.id === ownGroupId).map((g) => ({ key: g.id, label: g.name, color: g.color ?? null })),
     ...((counts.get(null) ?? 0) > 0 ? [ungrouped] : []),
     general,
     teams,
@@ -133,6 +137,8 @@ export function rankLabel(tab: string, groups: readonly GroupRef[]): string {
 export interface TeamStanding {
   groupId: string;
   name: string;
+  /** spec 021 */
+  color: string | null;
   /** engagés actuellement dans le groupe */
   members: number;
   points: number;
@@ -152,13 +158,13 @@ export function teamStandings(rows: readonly (Standing & { groupId: string | nul
   const teams = groups.map((g, order) => {
     const members = rows.filter((r) => r.groupId === g.id);
     const sum = (f: (r: Standing) => number) => members.reduce((n, r) => n + f(r), 0);
-    return { order, groupId: g.id, name: g.name, members: members.length, points: sum((r) => r.points), matches: sum((r) => r.matches), wins: sum((r) => r.wins), perfs: sum((r) => r.perfs), rank: 0 };
+    return { order, groupId: g.id, name: g.name, color: g.color ?? null, members: members.length, points: sum((r) => r.points), matches: sum((r) => r.matches), wins: sum((r) => r.wins), perfs: sum((r) => r.perfs), rank: 0 };
   });
   teams.sort((a, b) => b.points - a.points || a.order - b.order);
   const ranked: TeamStanding[] = [];
   for (const [i, t] of teams.entries()) {
     const prev = ranked[i - 1];
-    ranked.push({ groupId: t.groupId, name: t.name, members: t.members, points: t.points, matches: t.matches, wins: t.wins, perfs: t.perfs, rank: prev && prev.points === t.points ? prev.rank : i + 1 });
+    ranked.push({ groupId: t.groupId, name: t.name, color: t.color, members: t.members, points: t.points, matches: t.matches, wins: t.wins, perfs: t.perfs, rank: prev && prev.points === t.points ? prev.rank : i + 1 });
   }
   return ranked;
 }

@@ -408,7 +408,7 @@ details.disclose[open] .chev { transform: rotate(90deg); }
   .appnav a { display: flex; justify-items: start; gap: var(--s-3); padding: 0 var(--s-3); min-height: 48px; align-items: center; border-radius: var(--r-button); font-size: var(--fs-sm); color: var(--text-muted); }
   .appnav a[aria-current="page"] { background: var(--surface-raised); }
   .appnav a[aria-current="page"]::before { top: 12px; bottom: 12px; left: 0; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
-  .main { padding: var(--s-8) var(--s-8) var(--s-12); grid-column: 2; }
+  .main { padding: var(--s-8) var(--s-8) var(--s-12); grid-column: 2; min-width: 0; }
   .foot { grid-column: 2; }
 }
 
@@ -727,3 +727,33 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .release code { font-size: .9em; padding: 0 4px; border-radius: 4px; background: var(--surface-sunken); }
 .release-sum { display: flex; flex-direction: column; gap: 2px; }
 details.case.fold > summary { min-height: var(--touch-min); }
+
+/* Spec 021 — couleurs des groupes : pastille (nom sur fond de couleur, encre ≥ 4,5:1) et point décoratif des puces.
+   Le liseré garde la pastille visible sur le fond du thème (blanc sur clair, noir sur sombre). */
+.group-pill { display: inline-flex; align-items: center; max-width: 100%; min-height: 22px; padding: 1px 9px; border: var(--hairline) solid var(--field-border); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; background: transparent; color: var(--text); }
+.group-pill[data-color="aucune"] { font-weight: 500; color: var(--text-muted); }
+.group-dot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; border: var(--hairline) solid var(--field-border); }
+.group-color-select { width: auto; min-width: 9.5rem; }
+.group-pill[data-color="jaune"] { background: var(--group-jaune); color: var(--group-jaune-ink); }
+.group-dot[data-color="jaune"] { background: var(--group-jaune); }
+.group-pill[data-color="orange"] { background: var(--group-orange); color: var(--group-orange-ink); }
+.group-dot[data-color="orange"] { background: var(--group-orange); }
+.group-pill[data-color="rouge"] { background: var(--group-rouge); color: var(--group-rouge-ink); }
+.group-dot[data-color="rouge"] { background: var(--group-rouge); }
+.group-pill[data-color="rose"] { background: var(--group-rose); color: var(--group-rose-ink); }
+.group-dot[data-color="rose"] { background: var(--group-rose); }
+.group-pill[data-color="violet"] { background: var(--group-violet); color: var(--group-violet-ink); }
+.group-dot[data-color="violet"] { background: var(--group-violet); }
+.group-pill[data-color="bleu"] { background: var(--group-bleu); color: var(--group-bleu-ink); }
+.group-dot[data-color="bleu"] { background: var(--group-bleu); }
+.group-pill[data-color="turquoise"] { background: var(--group-turquoise); color: var(--group-turquoise-ink); }
+.group-dot[data-color="turquoise"] { background: var(--group-turquoise); }
+.group-pill[data-color="vert"] { background: var(--group-vert); color: var(--group-vert-ink); }
+.group-dot[data-color="vert"] { background: var(--group-vert); }
+.group-pill[data-color="marron"] { background: var(--group-marron); color: var(--group-marron-ink); }
+.group-dot[data-color="marron"] { background: var(--group-marron); }
+.group-pill[data-color="noir"] { background: var(--group-noir); color: var(--group-noir-ink); }
+.group-dot[data-color="noir"] { background: var(--group-noir); }
+.group-pill[data-color="blanc"] { background: var(--group-blanc); color: var(--group-blanc-ink); }
+.group-dot[data-color="blanc"] { background: var(--group-blanc); }
+.group-pill-lg { min-height: 26px; padding: 2px 12px; font-size: var(--fs-sm); }
