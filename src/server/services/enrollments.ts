@@ -66,7 +66,7 @@ export async function enrollmentBoard(seasonId: string) {
       orderBy: { pseudoKey: "asc" },
       include: { tags: { include: { tag: true } } },
     }),
-    db.enrollment.findMany({ where: { seasonId }, include: { group: { select: { name: true } } } }),
+    db.enrollment.findMany({ where: { seasonId }, include: { group: { select: { name: true, color: true } } } }),
   ]);
   const byUser = new Map(enrollments.map((e) => [e.userId, e]));
   return players.map((p) => ({

@@ -1,4 +1,5 @@
 import type { TeamStanding } from "@/groups/groups";
+import { GroupPill } from "./group-color";
 import { EmptyState } from "./ui";
 
 /** Spec 019, FR-1940 à FR-1942 : classement des équipes (total des points des membres de chaque groupe). */
@@ -29,7 +30,7 @@ export function TeamStandings({
               <span className="rank-pos">{t.rank}</span>
               <div className="item-main">
                 <div className="item-title">
-                  {t.name}
+                  <GroupPill name={t.name} color={t.color} className="group-pill-lg" />
                   {mine ? <span className="badge badge-me">Mon équipe</span> : null}
                 </div>
                 <div className="item-meta">

@@ -5,7 +5,7 @@ import type { GroupVisibility, RankingMode, RankingVisibility } from "@prisma/cl
 import { requireAdmin } from "@/server/auth/session";
 import { createPlayer, importPlayersCsv, resetPassword, setAccountStatus, updatePlayer, type ImportReport } from "@/server/services/accounts";
 import { enrollPlayers, setStartingRanking, unenroll } from "@/server/services/enrollments";
-import { assignGroup, createGroup, deleteGroup, moveGroup, renameGroup, updateGroupVisibility } from "@/server/services/groups";
+import { assignGroup, createGroup, deleteGroup, moveGroup, updateGroup, updateGroupVisibility } from "@/server/services/groups";
 import {
   createSeason,
   discardDraft,
@@ -100,6 +100,8 @@ export type CreateSeasonState =
       /** saisie réaffichée après une erreur (spec 019, critère 11) */
       values: Record<string, string>;
       groups: string[];
+      /** spec 021 : couleur choisie pour chaque ligne de groupe, dans le même ordre */
+      groupColors: string[];
     }
   | undefined;
 
@@ -107,6 +109,7 @@ export type CreateSeasonState =
 export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData): Promise<CreateSeasonState> {
   const admin = await requireAdmin();
   const groups = fd.getAll("group").filter((v): v is string => typeof v === "string");
+  const groupColors = fd.getAll("groupColor").filter((v): v is string => typeof v === "string");
   const r = await attempt(() =>
     createSeason(admin, {
       slug: str(fd, "slug"),
@@ -117,13 +120,14 @@ export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData)
       visibility: (["ALL", "ENROLLED", "SELF"].includes(str(fd, "visibility")) ? str(fd, "visibility") : "ALL") as RankingVisibility,
       copyFromRuleSetId: str(fd, "bareme") === "copy" ? str(fd, "copyFromRuleSetId") || null : null,
       groups,
+      groupColors,
       groupVisibility: (str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL") as GroupVisibility,
       groupsCopiedFrom: str(fd, "groupsCopiedFrom") || null,
     }),
   );
   if (!r.ok) {
     const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupsCopiedFrom"];
-    return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups };
+    return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups, groupColors };
   }
   redirect(`/admin/saisons/${r.data.slug}?ok=${encodeURIComponent("Saison créée en brouillon.")}`);
 }
@@ -260,24 +264,28 @@ function backTo(fd: FormData, slug: string): string {
   return `/admin/saisons/${slug}#groupes`;
 }
 
-/** FR-1901 */
+/** FR-1901 ; spec 021 : couleur choisie, ou automatique. */
 export async function createGroupAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await seasonOf(fd);
   await run(backTo(fd, season.slug), async () => {
-    const name = await createGroup(admin, season.id, str(fd, "name"));
+    const name = await createGroup(admin, season.id, str(fd, "name"), str(fd, "color") || null);
     revalidatePath("/", "layout");
     return `Groupe « ${name} » créé.`;
   });
 }
 
-export async function renameGroupAction(fd: FormData): Promise<void> {
+/** FR-1901 ; spec 021, FR-2101 : nom et couleur d'un groupe, enregistrés ensemble. */
+export async function updateGroupAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await seasonOf(fd);
   await run(backTo(fd, season.slug), async () => {
-    const name = await renameGroup(admin, season.id, str(fd, "groupId"), str(fd, "name"));
+    const { name, renamed, recolored } = await updateGroup(admin, season.id, str(fd, "groupId"), str(fd, "name"), str(fd, "color") || null);
     revalidatePath("/", "layout");
-    return `Groupe renommé en « ${name} ».`;
+    if (renamed && recolored) return `Groupe « ${name} » renommé et recoloré.`;
+    if (renamed) return `Groupe renommé en « ${name} ».`;
+    if (recolored) return `Couleur du groupe « ${name} » modifiée.`;
+    return "Aucun changement.";
   });
 }
 

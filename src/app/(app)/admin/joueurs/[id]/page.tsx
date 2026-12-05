@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GroupPill } from "@/components/group-color";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LADDER } from "@/scoring";
@@ -35,7 +36,7 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
     include: {
       tags: { include: { tag: true } },
       rankingChanges: { orderBy: { effectiveAt: "desc" }, take: 10 },
-      enrollments: { include: { season: { include: { groups: { orderBy: { position: "asc" }, select: { id: true, name: true } } } }, group: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
+      enrollments: { include: { season: { include: { groups: { orderBy: { position: "asc" }, select: { id: true, name: true } } } }, group: { select: { name: true, color: true } } }, orderBy: { createdAt: "desc" } },
     },
   });
   if (!user || user.role !== "PLAYER") notFound();
@@ -171,7 +172,12 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
                           </Link>
                           <div className="item-meta">
                             départ {e.startingRanking}
-                            {e.season.groups.length > 0 ? ` · groupe ${e.group?.name ?? "—"}` : ""}
+                            {e.season.groups.length > 0 ? (
+                              <>
+                                {" · groupe "}
+                                {e.group ? <GroupPill name={e.group.name} color={e.group.color} /> : "—"}
+                              </>
+                            ) : null}
                           </div>
                         </div>
                         <SeasonStatusBadge status={e.season.status} />

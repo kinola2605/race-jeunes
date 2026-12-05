@@ -1,19 +1,22 @@
 import Link from "next/link";
 import type { GroupVisibility } from "@prisma/client";
-import { createGroupAction, deleteGroupAction, groupVisibilityAction, moveGroupAction, renameGroupAction } from "@/app/actions/admin";
+import { createGroupAction, deleteGroupAction, groupVisibilityAction, moveGroupAction, updateGroupAction } from "@/app/actions/admin";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
+import { GroupColorSelect, GroupPill } from "@/components/group-color";
 import { Icon, PiiNotice } from "@/components/ui";
 import { GROUP_NAME_MAX, MAX_GROUPS } from "@/groups/groups";
 
 interface Group {
   id: string;
   name: string;
+  /** spec 021 */
+  color: string | null;
   members: number;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
-/** Spec 019 — FR-1901 à FR-1903, FR-1924 : groupes de la saison. */
+/** Spec 019 — FR-1901 à FR-1903, FR-1924 : groupes de la saison ; spec 021, FR-2101 : leur couleur. */
 export function GroupsCard({
   season,
   groups,
@@ -54,21 +57,25 @@ export function GroupsCard({
               <li key={g.id}>
                 <div className="enr-row">
                   {writable ? (
-                    <form action={renameGroupAction} className="row grow" style={{ gap: 6, flexWrap: "nowrap" }}>
+                    <form action={updateGroupAction} className="row grow" style={{ gap: 6 }}>
                       {hidden}
                       <input type="hidden" name="groupId" value={g.id} />
                       <label className="sr-only" htmlFor={`g-${g.id}`}>
                         Nom du groupe {g.name}
                       </label>
-                      <input className="input grow" id={`g-${g.id}`} name="name" defaultValue={g.name} required minLength={2} maxLength={GROUP_NAME_MAX} aria-describedby="groupes-pii" />
-                      <button className="btn btn-ghost btn-sm" type="submit" aria-label={`Renommer le groupe ${g.name}`}>
+                      <GroupPill name={g.name} color={g.color} />
+                      <input className="input grow" id={`g-${g.id}`} name="name" defaultValue={g.name} required minLength={2} maxLength={GROUP_NAME_MAX} aria-describedby="groupes-pii" style={{ minWidth: "8rem" }} />
+                      <GroupColorSelect id={`gc-${g.id}`} name="color" defaultValue={g.color ?? "aucune"} label={`Couleur du groupe ${g.name}`} />
+                      <button className="btn btn-ghost btn-sm" type="submit" aria-label={`Modifier le groupe ${g.name}`}>
                         <Icon name="edit" />
-                        <span className="hide-mobile">Renommer</span>
+                        <span className="hide-mobile">Modifier</span>
                       </button>
                     </form>
                   ) : (
                     <div className="item-main">
-                      <div className="item-title">{g.name}</div>
+                      <div className="item-title">
+                        <GroupPill name={g.name} color={g.color} />
+                      </div>
                     </div>
                   )}
                   <span className="small subtle">{plural(g.members, "engagé")}</span>
@@ -115,12 +122,18 @@ export function GroupsCard({
         {writable && groups.length < MAX_GROUPS ? (
           <form action={createGroupAction} className="mt-4">
             {hidden}
-            <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
+            <div className="row" style={{ gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
               <div className="field grow" style={{ margin: 0 }}>
                 <label htmlFor="new-group" className="small">
                   Nouveau groupe
                 </label>
                 <input className="input" id="new-group" name="name" required minLength={2} maxLength={GROUP_NAME_MAX} placeholder="Orange" aria-describedby="groupes-pii" />
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <span className="small" aria-hidden="true">
+                  Couleur
+                </span>
+                <GroupColorSelect id="new-group-color" name="color" auto label="Couleur du groupe à ajouter" />
               </div>
               <SubmitButton className="btn btn-secondary" pendingLabel="Ajout…">
                 <Icon name="plus" />

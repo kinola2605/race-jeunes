@@ -1,6 +1,7 @@
 import "server-only";
 import type { GroupVisibility, Prisma, RankingMode, RankingVisibility, Season } from "@prisma/client";
-import { groupNameKey, parseGroupNames } from "@/groups/groups";
+import { groupColorLabel, resolveGroupColors } from "@/groups/colors";
+import { cleanGroupName, groupNameKey, parseGroupNames } from "@/groups/groups";
 import { emptyRuleSet, validateRuleSet, type RuleSet } from "@/scoring";
 import { UserError, assertAdmin, audit, db, type Actor } from "./common";
 import { computeEntries, latestPublished, parseRules } from "./scoring";
@@ -24,6 +25,8 @@ export interface CreateSeasonInput {
   copyFromRuleSetId?: string | null;
   /** spec 019, FR-1904 : noms des groupes dans l'ordre (vide = saison sans groupe) */
   groups?: string[];
+  /** spec 021, FR-2103 : couleur choisie pour chaque nom de `groups`, même ordre (absente = automatique) */
+  groupColors?: string[];
   /** spec 019, FR-1924 */
   groupVisibility?: GroupVisibility;
   /** spec 019, FR-1905 : saison dont la liste a été reprise (trace seulement) */
@@ -40,9 +43,16 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
   const startsOn = input.startsOn ? new Date(input.startsOn) : null;
   const endsOn = input.endsOn ? new Date(input.endsOn) : null;
   if (startsOn && endsOn && endsOn < startsOn) throw new UserError("La date de fin précède la date de début.");
-  const parsedGroups = parseGroupNames(input.groups ?? []);
+  // les lignes vides sont ignorées avec leur couleur, pour garder noms et couleurs alignés
+  const rawGroups = (input.groups ?? []).map((name, i) => ({ name, color: input.groupColors?.[i] })).filter((g) => cleanGroupName(g.name).length > 0);
+  const parsedGroups = parseGroupNames(rawGroups.map((g) => g.name));
   if (!parsedGroups.ok) throw new UserError(parsedGroups.error);
   const groups = parsedGroups.names;
+  const colors = resolveGroupColors(
+    groups,
+    rawGroups.map((g) => g.color),
+  );
+  if (!colors.ok) throw new UserError(colors.error);
 
   return db.$transaction(async (tx) => {
     if (await tx.season.findUnique({ where: { slug } })) throw new UserError("Cet identifiant est déjà utilisé.");
@@ -56,7 +66,7 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
         visibility: input.visibility,
         groupVisibility: input.groupVisibility ?? "ALL",
         // FR-1904 : la saison et ses groupes en une seule opération
-        groups: { create: groups.map((name, position) => ({ name, nameKey: groupNameKey(name), position })) },
+        groups: { create: groups.map((name, position) => ({ name, nameKey: groupNameKey(name), position, color: colors.colors[position] ?? null })) },
       },
     });
     let rules: RuleSet = emptyRuleSet();
@@ -81,7 +91,7 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
     await audit(tx, actor, "Saison", "Saison créée", slug, {
       title,
       copiedFromId,
-      ...(groups.length > 0 ? { groupes: groups, ...(input.groupsCopiedFrom ? { groupesReprisDe: input.groupsCopiedFrom } : {}) } : {}),
+      ...(groups.length > 0 ? { groupes: groups.map((g, i) => `${g} (${groupColorLabel(colors.colors[i] ?? null)})`), ...(input.groupsCopiedFrom ? { groupesReprisDe: input.groupsCopiedFrom } : {}) } : {}),
     });
     return season;
   });

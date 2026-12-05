@@ -212,6 +212,8 @@ model SeasonGroup {
   nameKey   String
   /// ordre d'affichage, de 0 à n-1
   position  Int
+  /// spec 021 : clé de la palette (src/groups/colors.ts), null = sans couleur
+  color     String?
   createdAt DateTime     @default(now())
   season    Season       @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   members   Enrollment[]

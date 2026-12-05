@@ -10,6 +10,7 @@ import { listGroups } from "@/server/services/groups";
 import { NO_GROUP_TAB } from "@/groups/groups";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Flash, Icon, PageHead } from "@/components/ui";
+import { GroupDot, GroupPill } from "@/components/group-color";
 
 export const metadata: Metadata = { title: "Engagements" };
 
@@ -141,6 +142,7 @@ export default async function EngagementsPage({ params, searchParams }: { params
               </Link>
               {groups.map((g) => (
                 <Link key={g.id} className="chip" href={href({ tag: sp.tag, groupe: g.id })} aria-current={groupFilter === g.id ? "true" : undefined}>
+                  <GroupDot color={g.color} />
                   {g.name} · {g.members}
                 </Link>
               ))}
@@ -186,7 +188,13 @@ export default async function EngagementsPage({ params, searchParams }: { params
                   <div className="item-main">
                     <div className="item-title">
                       {b.pseudo}
-                      {groups.length > 0 ? <span className={`badge${b.enrollment!.group ? "" : " badge-off"}`}>{b.enrollment!.group?.name ?? "Sans groupe"}</span> : null}
+                      {groups.length > 0 ? (
+                        b.enrollment!.group ? (
+                          <GroupPill name={b.enrollment!.group.name} color={b.enrollment!.group.color} />
+                        ) : (
+                          <span className="badge badge-off">Sans groupe</span>
+                        )
+                      ) : null}
                     </div>
                     <div className="item-meta">
                       {b.enrollment!.startingRanking === b.ranking ? `départ ${b.ranking}` : `départ ${b.enrollment!.startingRanking} · actuel ${b.ranking}`}

@@ -109,6 +109,13 @@ elles. Le barème reste celui de la saison, et un match entre deux groupes compt
 - **Définir les groupes** : dans « Nouvelle saison » (section *Groupes*, avec « Reprendre les groupes de… »
   pour recopier ceux de l'an dernier), puis à tout moment sur la page de la saison (carte *Groupes* : ajouter,
   renommer, monter, descendre, supprimer). 20 groupes au plus.
+- **Couleur de chaque groupe** : choisie dans une palette de 11 couleurs (Jaune, Orange, Rouge, Rose, Violet,
+  Bleu, Turquoise, Vert, Marron, Noir, Blanc) ou « Sans couleur ». En « Automatique » (par défaut à la création),
+  un groupe dont le nom contient une couleur la prend (« Orange », « les Verts ») ; sinon il prend une couleur
+  encore libre de la saison. La couleur se change sur la carte *Groupes* (bouton « Modifier », avec le nom) ;
+  renommer un groupe ne la change pas, et « Reprendre les groupes de… » reprend aussi les couleurs. Le nom du
+  groupe s'affiche alors sur une pastille de sa couleur : puces du classement, classement des équipes, accueil
+  des joueurs, Engagements, fiche joueur.
 - **Répartir les joueurs** : à l'engagement (choix du groupe à côté de « Engager la sélection »), en lot sur
   l'écran Engagements (cochez, par exemple avec une étiquette, puis « Placer dans le groupe »), ou sur la fiche
   du joueur, onglet Saisons. Un joueur est dans **un seul groupe** par saison.

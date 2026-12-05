@@ -10,6 +10,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { PRESET_2025, PRESET_2026, computeMatchPoints, type Ranking, type RuleSet, rungOf } from "../src/scoring";
 import { groupNameKey } from "../src/groups/groups";
+import { autoGroupColor } from "../src/groups/colors";
 import { hashPassword } from "../src/server/auth/password";
 import { describeDatabase, isLocalHost } from "../src/server/db-url";
 import { createPrismaClient } from "../src/server/prisma-client";
@@ -127,9 +128,13 @@ async function seedSeason(opts: {
     data: { seasonId: season.id, version: 1, status: "PUBLISHED", publishedAt: new Date(start), rules: opts.rules as unknown as Prisma.InputJsonValue },
   });
   const groups = [];
+  const colors: string[] = [];
   for (const [position, g] of (opts.groups ?? []).entries()) {
     const nameKey = groupNameKey(g.name);
-    groups.push({ ...g, row: await db.seasonGroup.create({ data: { seasonId: season.id, name: g.name, nameKey, position } }) });
+    // spec 021 : couleur automatique, comme à la création d'un groupe dans l'admin
+    const color = autoGroupColor(g.name, colors);
+    colors.push(color);
+    groups.push({ ...g, row: await db.seasonGroup.create({ data: { seasonId: season.id, name: g.name, nameKey, position, color } }) });
   }
   for (const p of opts.players) {
     const groupId = groups.find((g) => g.member(p))?.row.id ?? null;

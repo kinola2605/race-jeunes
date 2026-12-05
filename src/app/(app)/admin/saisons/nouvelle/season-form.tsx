@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createSeasonAction } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/forms";
+import { GroupColorSelect, GroupDot } from "@/components/group-color";
 import { Alert, Icon, PiiNotice } from "@/components/ui";
+import { AUTO_COLOR, NO_COLOR, type GroupColor } from "@/groups/colors";
 import { GROUP_NAME_MAX, MAX_GROUPS } from "@/groups/groups";
 
 export interface RuleSetSource {
@@ -15,14 +17,21 @@ export interface RuleSetSource {
 export interface GroupsSource {
   slug: string;
   title: string;
-  groups: string[];
+  /** spec 021, FR-2103 : noms et couleurs, dans l'ordre */
+  groups: { name: string; color: GroupColor | null }[];
+}
+
+/** Ligne de l'éditeur : nom saisi et choix de couleur (« auto », clé de palette ou « aucune »). */
+interface GroupRow {
+  name: string;
+  color: string;
 }
 
 /** E09b — FR-040 ; spec 019, FR-1904 et FR-1905 : groupes saisis dès la création de la saison. */
 export function SeasonForm({ sources, groupSources }: { sources: RuleSetSource[]; groupSources: GroupsSource[] }) {
   const [state, action] = useActionState(createSeasonAction, undefined);
   // Après une erreur, la saisie est réaffichée : la clé force la reprise des valeurs par défaut.
-  const key = state ? `${state.error}|${JSON.stringify(state.values)}|${state.groups.join("\u0001")}` : "init";
+  const key = state ? `${state.error}|${JSON.stringify(state.values)}|${state.groups.join("\u0001")}|${state.groupColors.join(",")}` : "init";
   return <SeasonFormBody key={key} action={action} state={state} sources={sources} groupSources={groupSources} />;
 }
 
@@ -139,7 +148,7 @@ function SeasonFormBody({
             <input type="radio" name="bareme" value="empty" defaultChecked={bareme === "empty"} /> Partir d&apos;un barème vide (brouillon à compléter)
           </label>
         </fieldset>
-        <GroupsEditor initial={state?.groups ?? []} initialCopiedFrom={v.groupsCopiedFrom ?? ""} initialVisibility={v.groupVisibility === "OWN" ? "OWN" : "ALL"} sources={groupSources} />
+        <GroupsEditor initial={(state?.groups ?? []).map((name, i) => ({ name, color: state?.groupColors[i] ?? AUTO_COLOR }))} initialCopiedFrom={v.groupsCopiedFrom ?? ""} initialVisibility={v.groupVisibility === "OWN" ? "OWN" : "ALL"} sources={groupSources} />
         <div className="actions">
           <SubmitButton>Créer en brouillon</SubmitButton>
           <Link className="btn btn-ghost" href="/admin/saisons">
@@ -159,25 +168,26 @@ function GroupsEditor({
   initialVisibility,
   sources,
 }: {
-  initial: string[];
+  initial: GroupRow[];
   initialCopiedFrom: string;
   initialVisibility: "ALL" | "OWN";
   sources: GroupsSource[];
 }) {
-  const [names, setNames] = useState<string[]>(initial);
+  const [rows, setRows] = useState<GroupRow[]>(initial);
+  const names = rows.map((r) => r.name);
   const [copiedFrom, setCopiedFrom] = useState(initialCopiedFrom);
   const [source, setSource] = useState(sources[0]?.slug ?? "");
   const [announce, setAnnounce] = useState("");
   // La trace « reprise de » n'est envoyée que si la liste reprise n'a pas été modifiée.
   const copied = sources.find((s) => s.slug === copiedFrom);
-  const unchanged = copied !== undefined && copied.groups.length === names.length && copied.groups.every((g, i) => g === names[i]);
+  const unchanged = copied !== undefined && copied.groups.length === names.length && copied.groups.every((g, i) => g.name === names[i]);
 
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= names.length) return;
-    const next = [...names];
+    const next = [...rows];
     [next[i], next[j]] = [next[j]!, next[i]!];
-    setNames(next);
+    setRows(next);
     setAnnounce(`« ${names[i] || "Groupe sans nom"} » en position ${j + 1}.`);
   };
 
@@ -187,7 +197,7 @@ function GroupsEditor({
         Groupes <span className="subtle small">(facultatif)</span>
       </legend>
       <p className="hint" id="groups-h">
-        Chaque groupe a son propre classement dans la saison (ex. « Orange », « Vert », « Compétition »). Sans groupe, un seul classement. Vous pourrez les modifier ensuite. {MAX_GROUPS} groupes au plus.
+        Chaque groupe a son propre classement dans la saison (ex. « Orange », « Vert », « Compétition »). Sans groupe, un seul classement. Vous pourrez les modifier ensuite. {MAX_GROUPS} groupes au plus. Couleur « Automatique » : celle du nom s&apos;il en contient une (« Orange »), sinon une couleur encore libre.
       </p>
       {sources.length > 0 ? (
         <div className="row mb-4" style={{ gap: 8, alignItems: "flex-end" }}>
@@ -210,7 +220,7 @@ function GroupsEditor({
             onClick={() => {
               const s = sources.find((x) => x.slug === source);
               if (!s) return;
-              setNames([...s.groups]);
+              setRows(s.groups.map((g) => ({ name: g.name, color: g.color ?? NO_COLOR })));
               setCopiedFrom(s.slug);
               setAnnounce(`${s.groups.length} groupes repris de ${s.slug}.`);
             }}
@@ -221,8 +231,9 @@ function GroupsEditor({
       ) : null}
       {names.length > 0 ? (
         <ol className="list mb-4" aria-label="Groupes de la saison">
-          {names.map((name, i) => (
-            <li key={i} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
+          {rows.map(({ name, color }, i) => (
+            <li key={i} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <GroupDot color={color} />
               <label className="sr-only" htmlFor={`group-${i}`}>
                 Nom du groupe {i + 1}
               </label>
@@ -233,7 +244,15 @@ function GroupsEditor({
                 value={name}
                 maxLength={GROUP_NAME_MAX}
                 aria-describedby="groups-pii"
-                onChange={(e) => setNames(names.map((n, k) => (k === i ? e.target.value : n)))}
+                onChange={(e) => setRows(rows.map((r, k) => (k === i ? { ...r, name: e.target.value } : r)))}
+              />
+              <GroupColorSelect
+                id={`group-color-${i}`}
+                name="groupColor"
+                auto
+                value={color}
+                label={`Couleur du groupe ${name || i + 1}`}
+                onChange={(v) => setRows(rows.map((r, k) => (k === i ? { ...r, color: v } : r)))}
               />
               <button className="icon-btn" type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Monter le groupe ${name || i + 1}`}>
                 <Icon name="up" />
@@ -245,7 +264,7 @@ function GroupsEditor({
                 className="icon-btn"
                 type="button"
                 onClick={() => {
-                  setNames(names.filter((_, k) => k !== i));
+                  setRows(rows.filter((_, k) => k !== i));
                   setAnnounce(`Groupe « ${name || i + 1} » retiré.`);
                 }}
                 aria-label={`Retirer le groupe ${name || i + 1}`}
@@ -262,7 +281,7 @@ function GroupsEditor({
         type="button"
         disabled={names.length >= MAX_GROUPS}
         onClick={() => {
-          setNames([...names, ""]);
+          setRows([...rows, { name: "", color: AUTO_COLOR }]);
           // focus sur le nouveau champ au prochain rendu
           setTimeout(() => document.getElementById(`group-${names.length}`)?.focus(), 0);
         }}
