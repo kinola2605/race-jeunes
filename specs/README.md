@@ -32,10 +32,10 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [018-securite-dependances](livrees/018-securite-dependances/spec.md) | 1.15.0 | Vulnérabilités corrigées, dépendances à jour et veille, page « Nouveautés » |
 | [019-groupes-saison](livrees/019-groupes-saison/spec.md) | 1.16.0 | Groupes de joueurs dans une saison, classement par groupe et classement des équipes |
 | [021-couleurs-groupes](livrees/021-couleurs-groupes/spec.md) | 1.17.0 | Couleurs des groupes : palette, couleur automatique, pastilles colorées |
+| [020-tableaux-filtres-tris-pagination](livrees/020-tableaux-filtres-tris-pagination/spec.md) | 1.18.0 | Filtres par colonne, tris et pagination sur toutes les listes |
 
 ## En cours
 
 | Spec | Statut |
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
-| [020-tableaux-filtres-tris-pagination](020-tableaux-filtres-tris-pagination/spec.md) | Spécifiée, plan prêt — filtres par colonne, tris et pagination sur toutes les listes |
