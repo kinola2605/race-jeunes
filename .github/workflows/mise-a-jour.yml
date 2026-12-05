@@ -27,7 +27,7 @@ jobs:
     if: github.repository != 'kinola2605/race-jeunes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Trouver la dernière version publiée
         id: version
