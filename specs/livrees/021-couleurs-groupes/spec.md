@@ -1,11 +1,11 @@
 # Spécification — Couleurs des groupes
 
-**Branche** `feat/021-couleurs-groupes` · **Créée** 2026-12-05 · **Statut** En développement — décisions C-01 à C-06
-prises par défaut (préférence d'autonomie du mainteneur), à valider · **Plan** [plan.md](plan.md) · **Origine**
+**Branche** `feat/021-couleurs-groupes` · **Créée** 2026-12-05 · **Statut** Déployée (v1.17.0, 2026-12-05) — décisions
+C-01 à C-06 prises par défaut (préférence d'autonomie du mainteneur), à valider · **Plan** [plan.md](plan.md) · **Origine**
 demande du mainteneur : « pouvoir mettre des couleurs sur les noms des groupes »
 
 > Ce document décrit le **quoi** et le **pourquoi**. Il complète la spec des groupes
-> ([019-groupes-saison](../livrees/019-groupes-saison/spec.md), exigences `FR-19xx`). La constitution reste la règle
+> ([019-groupes-saison](../019-groupes-saison/spec.md), exigences `FR-19xx`). La constitution reste la règle
 > (`.specify/memory/constitution.md`). Les décisions sont listées en § 8.
 
 ## 1. Besoin
