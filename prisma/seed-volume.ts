@@ -14,11 +14,12 @@
  * - Un compte admin doit exister (npm run bootstrap-admin ou npm run db:seed).
  */
 import { randomBytes, randomUUID } from "node:crypto";
-import { PrismaClient, type Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { LADDER, PRESET_2025, PRESET_2026, computeMatchPoints, parseScore, rungOf, type Ranking, type RuleSet } from "../src/scoring";
 import { AVATAR_COLORS, AVATAR_ICONS } from "../src/avatar/avatar";
 import { hashPassword } from "../src/server/auth/password";
-import { describeDatabase, isLocalHost, runtimeDatabaseUrl } from "../src/server/db-url";
+import { describeDatabase, isLocalHost } from "../src/server/db-url";
+import { createPrismaClient } from "../src/server/prisma-client";
 import { loadEnvFileOverride } from "../scripts/env-file";
 
 const argv = process.argv.slice(2);
@@ -42,7 +43,8 @@ function refusal(): string | null {
   return null;
 }
 
-const db = new PrismaClient(rawUrl ? { datasourceUrl: runtimeDatabaseUrl(rawUrl) } : undefined);
+// Sans URL, le contrôle de la cible (plus haut) arrête le script avant toute requête.
+const db = rawUrl ? createPrismaClient(rawUrl) : (null as unknown as PrismaClient);
 
 // Générateur déterministe (mulberry32) : le jeu est identique d'une base à l'autre.
 function rng(seed: number) {
@@ -367,4 +369,4 @@ main()
     console.error(e);
     process.exit(1);
   })
-  .finally(() => db.$disconnect());
+  .finally(() => db?.$disconnect());

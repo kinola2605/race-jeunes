@@ -1,16 +1,15 @@
 // Modèle de données — Race jeunes. Aucun champ de donnée personnelle (constitution III).
 
+// Prisma 7 : plus de moteur binaire, le client passe par l'adaptateur PostgreSQL (src/server/prisma-client.ts).
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "rhel-openssl-3.0.x"]
+  provider = "prisma-client-js"
 }
 
-// DATABASE_URL : URL poolée (Neon « -pooler »), rôle applicatif sans DDL — utilisée par l'application.
-// DATABASE_URL_UNPOOLED : URL directe, rôle propriétaire — utilisée uniquement par les migrations.
+// Les URL de connexion ne sont plus dans le schéma (Prisma 7) :
+// - migrations (CLI) : prisma.config.ts — DATABASE_URL_UNPOOLED (URL directe, rôle propriétaire), sinon DATABASE_URL ;
+// - application : src/server/prisma-client.ts — DATABASE_URL (URL poolée, rôle applicatif sans DDL).
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  provider = "postgresql"
 }
 
 enum Role {

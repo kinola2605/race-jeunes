@@ -1,14 +1,13 @@
 import "server-only";
-import { Prisma, PrismaClient } from "@prisma/client";
-import { runtimeDatabaseUrl } from "@/server/db-url";
+import type { PrismaClient } from "@prisma/client";
+import { createPrismaClient, isConnectionError } from "@/server/prisma-client";
 
 /**
  * Client Prisma unique par instance (une fonction Vercel réutilise son instance entre requêtes).
- * L'URL est l'URL poolée de Neon (DATABASE_URL), normalisée : SSL obligatoire, pgbouncer, délai de connexion.
+ * L'URL est l'URL poolée de Neon (DATABASE_URL), normalisée : SSL obligatoire, délai de connexion.
  */
 function createClient() {
-  const raw = process.env.DATABASE_URL;
-  const base = new PrismaClient(raw ? { datasourceUrl: runtimeDatabaseUrl(raw) } : undefined);
+  const base = createPrismaClient();
   return base.$extends({
     query: {
       async $allOperations({ args, query }) {
@@ -23,13 +22,7 @@ function createClient() {
  * On ne relance que les erreurs où aucune requête n'a pu s'exécuter (connexion impossible),
  * jamais une erreur survenue après envoi d'une écriture.
  */
-const RETRYABLE_CODES = new Set(["P1001", "P1002"]);
 const DELAYS_MS = [300, 1000, 2500];
-
-export function isConnectionError(e: unknown): boolean {
-  if (e instanceof Prisma.PrismaClientInitializationError) return true;
-  return e instanceof Prisma.PrismaClientKnownRequestError && RETRYABLE_CODES.has(e.code);
-}
 
 async function withColdStartRetry<T>(fn: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {

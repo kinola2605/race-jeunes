@@ -126,7 +126,7 @@ Votre projet Vercel est déjà relié au dépôt GitHub.
 
 | Variable | Production | Preview | Rôle |
 |---|---|---|---|
-| `DATABASE_URL` | URL poolée **main**, rôle `race_app` | URL poolée **preview**, rôle `race_app` | Connexion de l'application (SSL et pgbouncer imposés par le code) |
+| `DATABASE_URL` | URL poolée **main**, rôle `race_app` | URL poolée **preview**, rôle `race_app` | Connexion de l'application (SSL imposé par le code) |
 | `SESSION_SECRET` | valeur A | valeur B (différente) | Clé HMAC des sessions et de l'anti-abus, 32 caractères min. La changer déconnecte tout le monde |
 | `APP_NAME` | ex. `Race jeunes` | idem | Nom affiché (facultatif) |
 | `CLUB_NAME` | ex. `Tennis Club …` | idem | Nom du club (facultatif) |

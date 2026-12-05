@@ -1,6 +1,6 @@
 # Architecture
 
-Une application **Next.js 16** (App Router, React 19) adossée à **PostgreSQL** via **Prisma 6**. Un seul
+Une application **Next.js 16** (App Router, React 19) adossée à **PostgreSQL** via **Prisma 7** (adaptateur `pg`). Un seul
 processus, une seule base : pas de micro-service, pas de file de messages, pas de cache distribué
 (constitution, principe IX).
 
@@ -25,11 +25,13 @@ src/appearance/     logo et couleurs du club, contrôle de contraste WCAG
 src/privacy/        export des données d'un compte (RGPD)
 src/handover/       message de remise du mot de passe (lien mailto)
 src/server/auth/    mots de passe (argon2id), sessions, anti-abus
+src/server/prisma-client.ts client Prisma (adaptateur `pg`), partagé par l'application et les scripts
 src/server/services/ services métier : comptes, saisons, barèmes, matchs, classement, audit
 src/app/            pages Next.js et server actions ; /connexion est la seule page publique
 src/components/     composants d'interface
 src/styles/         tokens générés + styles de la direction « Court »
 prisma/             schéma, migrations, données de démonstration
+prisma.config.ts    configuration de la CLI Prisma 7 : URL des migrations (directe si fournie), seed
 design/             charte, tokens, maquettes validées, revues UX
 specs/, .specify/   spécifications et constitution
 tests/e2e/          parcours Playwright

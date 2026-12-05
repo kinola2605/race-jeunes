@@ -22,22 +22,20 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:remote": "node scripts/migrate.mjs",
     "db:migrate:status": "prisma migrate status",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:seed:volume": "tsx prisma/seed-volume.ts",
-    "bootstrap-admin": "tsx scripts/bootstrap-admin.ts",
+    "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
+    "db:seed:volume": "tsx --env-file-if-exists=.env prisma/seed-volume.ts",
+    "bootstrap-admin": "tsx --env-file-if-exists=.env scripts/bootstrap-admin.ts",
     "local-db": "node scripts/local-db.mjs"
   },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  },
   "engines": {
-    "node": ">=20.18"
+    "node": ">=20.19"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
-    "@prisma/client": "^6.19.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "next": "^16.5.0",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
@@ -57,5 +55,8 @@
     "prettier": "^3.9.10",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }

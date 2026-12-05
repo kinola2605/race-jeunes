@@ -21,8 +21,10 @@ COPY --from=build --chown=race:race /app/scripts ./scripts
 COPY --from=build --chown=race:race /app/src/scoring ./src/scoring
 COPY --from=build --chown=race:race /app/src/server/auth/password.ts ./src/server/auth/password.ts
 COPY --from=build --chown=race:race /app/src/server/db-url.ts ./src/server/db-url.ts
+COPY --from=build --chown=race:race /app/src/server/prisma-client.ts ./src/server/prisma-client.ts
+COPY --from=build --chown=race:race /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=race:race /app/tsconfig.json ./tsconfig.json
-RUN npx prisma generate && chown -R race:race node_modules/.prisma node_modules/@prisma
+RUN npx prisma generate && chown -R race:race node_modules/@prisma
 USER race
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
