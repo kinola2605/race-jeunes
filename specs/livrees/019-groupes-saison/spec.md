@@ -1,6 +1,6 @@
 # Spécification — Groupes de joueurs dans une saison
 
-**Branche** `feat/019-groupes-saison` · **Créée** 2026-12-05 · **Statut** Livrée (v1.16.0) — décisions G-01 à G-07
+**Branche** `feat/019-groupes-saison` · **Créée** 2026-12-05 · **Statut** Déployée (v1.16.0, 2026-12-05) — décisions G-01 à G-07
 validées le 2026-12-05 · **Plan** [plan.md](plan.md) · **Origine** demande du mainteneur : « pouvoir créer des groupes de joueurs dans une saison »
 
 > Ce document décrit le **quoi** et le **pourquoi**. La constitution reste la règle
