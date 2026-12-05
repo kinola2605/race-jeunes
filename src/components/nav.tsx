@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Icon } from "./ui";
 import { BrandMark } from "./brand";
 import type { IconName } from "./icons";
+import { NewsDot } from "./news";
 
 const NAV: Record<"PLAYER" | "ADMIN", { href: string; icon: IconName; label: string; exact?: boolean; cta?: boolean }[]> = {
   // Spec 010, FR-1000 : « Saisir », action principale du joueur, est au centre de la barre.
@@ -24,7 +25,7 @@ const NAV: Record<"PLAYER" | "ADMIN", { href: string; icon: IconName; label: str
   ],
 };
 
-export function AppNav({ role, account }: { role: "PLAYER" | "ADMIN"; account?: ReactNode }) {
+export function AppNav({ role, account, version }: { role: "PLAYER" | "ADMIN"; account?: ReactNode; version: string }) {
   const path = usePathname();
   const items = NAV[role];
   const home = items[0]!.href;
@@ -52,7 +53,16 @@ export function AppNav({ role, account }: { role: "PLAYER" | "ADMIN"; account?: 
           );
         })}
       </ul>
-      {account ? <div className="nav-account">{account}</div> : null}
+      <div className="nav-account">
+        {/* Spec 018 : version installée, lien vers la page « Nouveautés » (grand écran). */}
+        <Link className="nav-version" href="/nouveautes" aria-current={path === "/nouveautes" ? "page" : undefined}>
+          <Icon name="spark" />
+          <span>Nouveautés</span>
+          <span className="nav-version-num">v{version}</span>
+          <NewsDot version={version} />
+        </Link>
+        {account}
+      </div>
     </nav>
   );
 }

@@ -8,8 +8,8 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/scoring/**/*.ts"],
-      exclude: ["src/scoring/**/*.test.ts"],
+      include: ["src/scoring/**/*.ts", "src/releases/**/*.ts"],
+      exclude: ["src/**/*.test.ts"],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
     },
   },

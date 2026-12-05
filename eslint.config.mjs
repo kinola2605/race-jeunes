@@ -8,7 +8,7 @@ const config = [
   // Logos SVG locaux : next/image n'apporte rien ici.
   { rules: { "@next/next/no-img-element": "off" } },
   {
-    files: ["src/scoring/**/*.ts"],
+    files: ["src/scoring/**/*.ts", "src/releases/**/*.ts"],
     rules: {
       "no-restricted-imports": ["error", { patterns: ["@/*", "../*", "next/*", "@prisma/*", "react"] }],
     },

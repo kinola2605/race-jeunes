@@ -1,6 +1,6 @@
 # Spécification — Vulnérabilités (CVE), mise à jour des dépendances et page « Nouveautés »
 
-**Branche** `chore/018-securite-dependances` · **Créée** 2026-12-05 · **Statut** Brouillon · **Origine** demande du
+**Branche** `chore/018-securite-dependances` · **Créée** 2026-12-05 · **Statut** Déployée (v1.15.0, 2026-12-05) · **Origine** demande du
 mainteneur : « vérifier les CVE et mettre à jour les librairies et frameworks si nécessaire », complétée par
 « rajouter une page dédiée aux changements / corrections : ça permet de savoir ce que contient la dernière release »
 
@@ -94,7 +94,7 @@ installé n'est affiché nulle part dans l'application.
 | FR-1801 | **Lot A — sans version majeure** : mises à jour dans les plages du `package.json` (`npm update`) et `npm audit fix` **sans** `--force` (corrige `cross-spawn` et `@typescript-eslint/*`). |
 | FR-1802 | **Lot B — Zod 4** : `zod` passe en 4.x. `src/scoring/rules.ts` est adapté (messages d'erreur personnalisés, lecture des erreurs). Les messages d'erreur affichés à l'admin sur l'écran Barème sont **identiques** à ceux de la v1.14.1. Les clés de surcharge (`overrides.win`, `overrides.loss`) sont **bornées** (nombre maximal d'entrées : nombre de couples de classements possibles) pour fermer l'avis même en cas de régression. |
 | FR-1803 | **Lot C — Next.js 16** : `next` et `eslint-config-next` passent en 16.x. Les changements incompatibles sont traités (renommage de `src/middleware.ts` en `proxy` si la version l'exige, options de configuration retirées, build Turbopack). Les en-têtes de sécurité (CSP, etc.), le service worker de la PWA et `scripts/vercel-build.mjs` fonctionnent à l'identique. |
-| FR-1804 | **Lot D — Vitest 5** : `vitest` et `@vitest/coverage-v8` passent en 5.x. `vitest.config.ts` est adapté ; les seuils de couverture actuels sont conservés. |
+| FR-1804 | **Lot D — Vitest 5** : `vitest` et `@vitest/coverage-v8` passent en 5.x. `vitest.config.ts` devient `vitest.config.mts` (module ES) ; les seuils de couverture actuels sont conservés. |
 | FR-1805 | **Lot E — Prisma 7** : `prisma` et `@prisma/client` passent en 7.x (dernière stable). Les changements incompatibles sont traités : fichier `prisma.config.ts`, adaptateur PostgreSQL, générateur et chemin de sortie du client, chargement explicite des variables d'environnement. Les scripts `db:*`, `scripts/migrate.mjs`, `scripts/vercel-build.mjs`, `local-db`, les seeds et `bootstrap-admin` fonctionnent à l'identique. Le schéma de base **ne change pas** : aucune migration. |
 | FR-1806 | Le champ `engines.node` du `package.json` est relevé au minimum exigé par les nouvelles versions (au moins 20.19) ; la documentation d'installation (`docs/`, README) est alignée. |
 | FR-1807 | Chaque lot est un commit distinct, vert en CI (lint, typecheck, tests, couverture, build, E2E), pour pouvoir en annuler un seul. Ordre : A, B, D, C, E (du moins risqué au plus risqué). |
@@ -115,13 +115,13 @@ installé n'est affiché nulle part dans l'application.
 | ID | Exigence |
 |---|---|
 | FR-1820 | Une page **« Nouveautés »** à l'adresse `/nouveautes`, accessible à **tout utilisateur connecté** (joueur, parent, enseignant, admin), dans la navigation de l'application (barre latérale sur PC, page Compte sur téléphone). |
-| FR-1821 | **Source unique : `CHANGELOG.md`**, lu au moment du build (aucune requête à GitHub, aucun appel réseau à l'exécution, fonctionne hors connexion via la PWA). La section `[Non publié]` n'est jamais affichée. |
+| FR-1821 | **Source unique : `CHANGELOG.md`**, embarqué avec l'application (aucune requête à GitHub, aucun appel réseau vers un tiers). La section `[Non publié]` n'est jamais affichée. Comme toute page authentifiée, elle n'est pas mise en cache par le service worker (FR-160) : hors connexion, la page « hors ligne » habituelle s'affiche. |
 | FR-1822 | En tête de page : la **version installée** (celle du `package.json`) et sa date, puis le contenu de cette version **déplié**. Chaque entrée est classée sous un intitulé : **Nouveautés**, **Améliorations**, **Corrections**, **Sécurité**. |
 | FR-1823 | Les versions précédentes suivent, de la plus récente à la plus ancienne, **repliées** (titre « Version X.Y.Z — date »). |
-| FR-1824 | Les mentions destinées aux développeurs ne sont pas affichées : références de spec (« spec 017 »), lignes « Aucune migration » / « Migration … », noms de variables d'environnement, chemins de fichiers et blocs explicitement marqués techniques (convention décrite dans `CONTRIBUTING.md`). Le texte gras reste en gras ; les liens externes sont retirés. |
-| FR-1825 | Le **numéro de version** est affiché en pied de la barre latérale (PC) et de la page Compte ; il mène à `/nouveautes`. |
-| FR-1826 | Après une mise à jour, un **point** signale « Nouveautés » dans la navigation tant que l'utilisateur n'a pas ouvert la page. Le repère est mémorisé **sur l'appareil** (stockage local du navigateur, dernière version vue) : rien en base, pas de cookie, rien d'envoyé au serveur. Un nouvel appareil ne montre pas le point pour les versions déjà publiées avant sa première connexion. |
-| FR-1827 | Le format du `CHANGELOG.md` est fixé dans `CONTRIBUTING.md` : intitulés de section ci-dessus, une puce par changement, phrase compréhensible par un parent. `npm run docs:check` (CI) échoue si une version publiée n'a aucune entrée affichable ou utilise un intitulé inconnu. Les versions 1.0.0 à 1.14.1 sont reprises au nouveau format dans la même PR. |
+| FR-1824 | Les mentions destinées aux développeurs ne sont pas affichées : sections de catégorie **Technique**, références « (spec NNN) » et « (FR-…) », phrases « Aucune migration. », puces commençant par « **Migration** » (convention décrite dans `CONTRIBUTING.md`). Le gras et le code restent mis en forme ; des liens, seul le texte reste. |
+| FR-1825 | Le **numéro de version** est affiché en pied de la barre latérale (PC, lien « Nouveautés · vX.Y.Z ») et dans les réglages de la page Compte ; les deux mènent à `/nouveautes`. |
+| FR-1826 | Après une mise à jour, un **point** signale « Nouveautés » (sur l'avatar du compte, sur le lien de la barre latérale et dans la page Compte) tant que l'utilisateur n'a pas ouvert la page. Le repère est mémorisé **sur l'appareil** (stockage local du navigateur, dernière version vue) : rien en base, pas de cookie, rien d'envoyé au serveur. Un nouvel appareil ne montre pas le point pour les versions déjà publiées avant sa première connexion. |
+| FR-1827 | Le format du `CHANGELOG.md` est fixé dans `CONTRIBUTING.md` : intitulés de section ci-dessus, une puce par changement, phrase compréhensible par un parent. `npm run docs:check` (CI) échoue si une version publiée n'a aucune entrée affichable ou utilise un intitulé inconnu. Les intitulés des versions 1.0.0 à 1.14.1 sont reclassés dans ces catégories (« Catégorie — titre ») dans la même PR ; à partir de la 1.15.0, une version doit avoir au moins une entrée visible. |
 | FR-1828 | Mise en page conforme au design « Court » (cartes, thèmes clair et sombre, contrastes AA, cibles tactiles ≥ 44 px), lisible au lecteur d'écran (titres hiérarchisés, rubriques repliables accessibles au clavier). |
 
 ## 5. Critères d'acceptation (Given / When / Then)
@@ -148,8 +148,8 @@ installé n'est affiché nulle part dans l'application.
     bouton « Terminer ».
 11. **Given** un utilisateur qui a vu la 1.15.0, **when** la 1.15.1 est publiée, **then** un point apparaît sur
     « Nouveautés » ; il disparaît dès qu'il a ouvert la page.
-12. **Given** le téléphone hors connexion, **when** j'ouvre « Nouveautés » déjà visitée, **then** la page
-    s'affiche.
+12. **Given** le téléphone hors connexion, **when** j'ouvre « Nouveautés », **then** la page « hors ligne »
+    habituelle s'affiche (pages authentifiées jamais mises en cache, FR-160).
 13. **Given** une entrée de CHANGELOG sous un intitulé inconnu, **when** la CI tourne, **then**
     `docs:check` échoue.
 
@@ -193,7 +193,11 @@ installé n'est affiché nulle part dans l'application.
 
 ## 9. Vulnérabilités restantes acceptées
 
-À compléter à la livraison (attendu : aucune élevée ni critique, aucune en production).
+Aucune. À la livraison (2026-12-05), `npm audit` et `npm audit --omit=dev` affichent « found 0
+vulnerabilities ».
+
+`effect` (GHSA-7589-6fvf-x4pw) restait figé en 3.20.0 par `@prisma/config` 7.10.1 : il est forcé en 3.22.6
+par `overrides` dans `package.json`, suite complète verte. À retirer quand Prisma embarquera la correction.
 
 ## 10. Livraison
 
@@ -203,3 +207,21 @@ installé n'est affiché nulle part dans l'application.
 - Vérification sur le déploiement preview (base Neon `preview`) avant fusion ; pas de migration à appliquer en
   production.
 - Release GitHub `v1.15.0`, spec déplacée dans `specs/livrees/`, branche supprimée (CONTRIBUTING.md § Release).
+
+## 11. Notes de réalisation
+
+- **Lot A** : `npm update` et `npm audit fix` (`cross-spawn` 7.1.2, `@typescript-eslint/*`), Playwright 1.65.2.
+- **Lot B** : Zod 4 sans changement de message ; la taille des surcharges est contrôlée **avant** la
+  validation des entrées (`z.record(...).refine(...).pipe(...)`), au plus 24 × 24 couples.
+- **Lot D** : Vitest 5 ; sa couverture v8, plus précise, a révélé une branche non testée (tri des tournois à
+  bonus différents) : test ajouté, 100 % maintenu.
+- **Lot C** : Next.js 16 ; `src/middleware.ts` → `src/proxy.ts` (fonction `proxy`) ; `eslint-config-next` 16
+  en configuration plate native. Ses nouvelles règles React ont imposé : calcul des jours écoulés hors du
+  rendu (`src/server/days.ts`), origine de l'application via `useSyncExternalStore`, `useMemo` retiré.
+- **Lot E** : Prisma 7.10.1 ; URL des migrations dans `prisma.config.ts` (directe si fournie) ; client créé par
+  `src/server/prisma-client.ts` avec `@prisma/adapter-pg` ; `pgbouncer=true` retiré (sans effet avec `pg`),
+  délai de connexion passé au pool ; relance au réveil de Neon étendue aux codes du pilote (`ECONNREFUSED`,
+  `ETIMEDOUT`) ; `.env` chargé explicitement par les scripts (`tsx --env-file-if-exists=.env`).
+- Vérifié en local : lint, typage, 147 tests unitaires (couverture 100 % sur `src/scoring` et
+  `src/releases`), `docs:check`, build, 45 tests E2E. L'image Docker n'a pas pu être construite localement
+  (pas de Docker sur le poste) : le job CI « docker compose up » la vérifie.

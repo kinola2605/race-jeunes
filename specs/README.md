@@ -29,11 +29,11 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [015-video-presentation](livrees/015-video-presentation/spec.md) | 1.12.1 | Vidéo de présentation en tête du README |
 | [016-installation-un-clic](livrees/016-installation-un-clic/spec.md) | 1.13.0 | Installation en un clic par chaque club, mises à jour depuis GitHub |
 | [017-page-connexion](livrees/017-page-connexion/spec.md) | 1.14.0 | Page de connexion revue, pages sans navigation centrées sur PC |
+| [018-securite-dependances](livrees/018-securite-dependances/spec.md) | 1.15.0 | Vulnérabilités corrigées, dépendances à jour et veille, page « Nouveautés » |
 
 ## En cours
 
 | Spec | Statut |
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
-| [018-securite-dependances](018-securite-dependances/spec.md) | Brouillon — vulnérabilités (CVE), mise à jour des dépendances, page « Nouveautés » |
 | [019-groupes-saison](019-groupes-saison/spec.md) | Spécifiée, plan prêt — groupes de joueurs dans une saison, classement par groupe |

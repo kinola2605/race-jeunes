@@ -102,6 +102,9 @@ Touche ton pseudo, en haut de l'écran.
   c'est l'initiale de ton pseudo.
 - **Thème** : sombre ou clair. Le clair se lit mieux en plein soleil.
 - **Mot de passe** : tu peux le changer quand tu veux.
+- **Nouveautés** : ce que contient la version de l'application que tu utilises (nouveautés, corrections), et
+  l'historique des versions. Après une mise à jour, un **point** sur ton avatar te le signale, jusqu'à ce que
+  tu aies ouvert la page.
 - **Mes données** : la liste de ce que l'application enregistre sur toi, et un bouton **« Télécharger mes
   données »** pour tout récupérer dans un fichier.
 - **Se déconnecter**, en bas de la page.

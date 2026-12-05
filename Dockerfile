@@ -12,7 +12,7 @@ FROM node:22-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN apk add --no-cache openssl wget && addgroup -S race && adduser -S race -G race
-COPY --from=build --chown=race:race /app/package.json /app/next.config.mjs ./
+COPY --from=build --chown=race:race /app/package.json /app/next.config.mjs /app/CHANGELOG.md ./
 COPY --from=build --chown=race:race /app/node_modules ./node_modules
 COPY --from=build --chown=race:race /app/.next ./.next
 COPY --from=build --chown=race:race /app/public ./public

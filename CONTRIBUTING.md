@@ -34,6 +34,32 @@ pourquoi ; la documentation dit comment s'en servir.
   `npm run docs:video` si l'écran figure dans la vidéo de présentation.
 - `npm run docs:check` vérifie les liens et la version du README ; la CI le lance.
 
+## Journal des versions (CHANGELOG)
+
+Le [CHANGELOG](CHANGELOG.md) alimente la page **« Nouveautés »** de l'application (spec 018) : il s'adresse
+d'abord aux joueurs, parents et admins.
+
+```markdown
+## [X.Y.Z] — AAAA-MM-JJ
+
+### Nouveautés — Titre court (spec NNN)
+- Une puce par changement, en phrase simple ; **gras** pour l'essentiel.
+
+### Corrections
+- …
+
+### Technique
+- Dépendances, CI, scripts, migrations : jamais affiché dans l'application.
+```
+
+- Catégories, dans l'ordre d'affichage : **Nouveautés**, **Améliorations**, **Corrections**, **Sécurité** ;
+  **Technique** n'est pas affichée. Le titre après « — » est facultatif.
+- Ne sont pas affichés : les références « (spec NNN) » et « (FR-…) », les phrases « Aucune migration. », les
+  puces commençant par « **Migration** », les liens (seul leur texte reste).
+- `npm run docs:check` refuse une catégorie inconnue, une version de `package.json` absente du CHANGELOG et,
+  à partir de la 1.15.0, une version sans aucune entrée visible (au besoin : « Améliorations — Mises à jour
+  techniques et de sécurité »).
+
 ## Dépendances et vulnérabilités
 
 Veille mise en place par la spec 018 :

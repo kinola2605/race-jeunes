@@ -694,3 +694,35 @@ body { padding-top: env(safe-area-inset-top, 0px); }
   .auth-help details:last-child { border-bottom: 0; }
   .auth-help details:last-child:not([open]) summary { margin-bottom: calc(-1 * var(--s-3)); }
 }
+
+/* =====================================================================
+   Spec 018 — page « Nouveautés » et repère de nouvelle version
+   ===================================================================== */
+.chip-avatar { position: relative; display: inline-flex; }
+.news-dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent-2); box-shadow: 0 0 0 2px var(--bg); vertical-align: middle;
+}
+.chip-avatar .news-dot { position: absolute; top: -1px; right: -1px; }
+.appnav .nav-version { display: none; }
+@media (min-width: 1024px) {
+  .appnav .nav-account { flex-direction: column; gap: var(--s-2); }
+  .appnav .nav-version {
+    display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); padding: 0 var(--s-3);
+    border-radius: var(--r-pill); color: var(--text-muted); font-size: var(--fs-sm);
+  }
+  .appnav .nav-version:hover, .appnav .nav-version[aria-current="page"] { color: var(--text); background: var(--surface-sunken); }
+  .appnav .nav-version .ic { width: 18px; height: 18px; }
+  .appnav .nav-version .nav-version-num { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-subtle); }
+}
+.release { display: grid; gap: var(--s-5); }
+.release-cat { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-lg); font-weight: 600; margin: 0 0 var(--s-2); }
+.release-cat .ic { color: var(--accent-2); }
+.release-part + .release-part { margin-top: var(--s-4); }
+.release-title { font-size: var(--fs-base); font-weight: 600; margin: 0 0 var(--s-2); }
+.release p { margin: 0 0 var(--s-2); color: var(--text-muted); }
+.release ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-2); }
+.release li { line-height: 1.5; }
+.release code { font-size: .9em; padding: 0 4px; border-radius: 4px; background: var(--surface-sunken); }
+.release-sum { display: flex; flex-direction: column; gap: 2px; }
+details.case.fold > summary { min-height: var(--touch-min); }

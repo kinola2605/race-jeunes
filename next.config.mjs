@@ -23,6 +23,8 @@ const config = {
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ["@node-rs/argon2"],
+  // Page « Nouveautés » (spec 018) : le CHANGELOG est lu à l'exécution, il doit accompagner la fonction.
+  outputFileTracingIncludes: { "/nouveautes": ["./CHANGELOG.md"] },
   async headers() {
     return [
       {

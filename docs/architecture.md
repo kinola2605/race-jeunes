@@ -24,6 +24,7 @@ src/avatar/         avatars (pictogrammes, couleurs), sans fichier
 src/appearance/     logo et couleurs du club, contrôle de contraste WCAG
 src/privacy/        export des données d'un compte (RGPD)
 src/handover/       message de remise du mot de passe (lien mailto)
+src/releases/       lecture du CHANGELOG pour la page « Nouveautés » (spec 018)
 src/server/auth/    mots de passe (argon2id), sessions, anti-abus
 src/server/prisma-client.ts client Prisma (adaptateur `pg`), partagé par l'application et les scripts
 src/server/services/ services métier : comptes, saisons, barèmes, matchs, classement, audit
@@ -48,7 +49,7 @@ se testent sans rien démarrer. Les services lisent la base, appellent ces fonct
 | Publique | `/connexion`, `/hors-ligne`, manifeste, service worker, `/club-logo`, `/api/health` | tous |
 | Installation | `/installation` (spec 016) : premier admin et nom du club, protégé par `INSTALL_CODE` | tous, **tant qu'aucun admin n'existe** (404 ensuite) |
 | Mot de passe | `/mot-de-passe` | session ; seule page accessible avec un mot de passe temporaire |
-| Joueur | `/accueil`, `/classement`, `/matchs`, `/matchs/nouveau`, `/saisons`, `/compte` | session |
+| Joueur | `/accueil`, `/classement`, `/matchs`, `/matchs/nouveau`, `/saisons`, `/compte`, `/nouveautes` (spec 018) | session |
 | Admin | `/admin` (suivi), `/admin/matchs`, `/admin/joueurs`, `/admin/saisons/…`, `/admin/journal`, `/admin/apparence` | rôle Admin |
 | Fichiers | `/api/export/{classement,matchs,journal}` (CSV, admin), `/api/mes-donnees` (JSON, soi-même ou admin) | session |
 
