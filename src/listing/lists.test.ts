@@ -182,6 +182,12 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
     });
   });
 
+  it("matchs validés : filtre « Validé automatiquement » (spec 024, FR-2404)", () => {
+    expect(parseListState(closedMatchesList, { "f.validation": ["auto", "autre"] }).filters).toEqual({
+      validation: { kind: "choice", values: ["auto"] },
+    });
+  });
+
   const mine = (
     id: string,
     status: string,

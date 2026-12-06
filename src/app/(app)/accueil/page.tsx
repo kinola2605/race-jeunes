@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
 import { defaultSeasonFor } from "@/server/services/player";
 import { groupStandings } from "@/server/services/standings";
-import { matchesOfPlayer, viewOf } from "@/server/services/matches";
+import { matchesOfPlayer, matchesToConfirm, viewOf } from "@/server/services/matches";
+import { confirmMatchAction, disputeMatchAction } from "@/app/actions/matches";
 import { playerGoal } from "@/server/services/goals";
 import { TIER_LABEL, goalMessage, goalTier } from "@/goals/goals";
 import { GoalCourt } from "@/components/goal-court";
@@ -12,6 +13,7 @@ import { Avatar } from "@/components/avatar";
 import { GroupPill } from "@/components/group-color";
 import {
   EmptyState,
+  Flash,
   Icon,
   Ordinal,
   PageHead,
@@ -24,7 +26,8 @@ import {
 export const metadata: Metadata = { title: "Accueil" };
 
 /** E03 — FR-124 ; mise en page : spec 010 (FR-1001 à FR-1004) ; groupes : spec 019 (FR-1930) */
-export default async function AccueilPage() {
+export default async function AccueilPage({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string }> }) {
+  const sp = await searchParams;
   const user = await requireUser();
   if (user.role === "ADMIN") redirect("/admin");
   const season = await defaultSeasonFor(user);
@@ -44,10 +47,12 @@ export default async function AccueilPage() {
       </>
     );
   }
-  const [{ rows: all, teams }, matches, goal] = await Promise.all([
+  const [{ rows: all, teams }, matches, goal, toConfirm] = await Promise.all([
     groupStandings(season.id),
     matchesOfPlayer(season.id, user.id),
     playerGoal(season.id, user.id),
+    // spec 024, FR-2405 : matchs déclarés contre moi, à confirmer
+    matchesToConfirm(user.id),
   ]);
   const mine = all.find((s) => s.playerId === user.id);
   // Spec 019 : avec un groupe, le rang, l'effectif et l'écart à combler sont ceux du groupe.
@@ -61,7 +66,10 @@ export default async function AccueilPage() {
     grouped && season.groupVisibility === "ALL" ? teams.find((t) => t.groupId === mine!.groupId) : undefined;
   const above = me ? standings.filter((s) => s.rank < me.rank).at(-1) : undefined;
   const gap = me && above ? above.points - me.points : 0;
-  const pending = matches.filter((m) => m.status === "PENDING");
+  // les matchs que je dois confirmer sont listés à part (ce sont ceux de mon adversaire)
+  const toConfirmIds = new Set(toConfirm.map((m) => m.id));
+  const pending = matches.filter((m) => m.status === "PENDING" && !toConfirmIds.has(m.id));
+  const awaitingOpponent = pending.some((m) => m.pendingReason === "AWAITING_OPPONENT");
   const last = matches.find((m) => m.status === "VALIDATED");
   const lastView = last ? viewOf(last, user.id) : null;
   const lastPoints = lastView?.entry?.points ?? 0;
@@ -71,6 +79,56 @@ export default async function AccueilPage() {
   return (
     <>
       <PageHead eyebrow={`${season.title} · ${statusLabel}`} title={hello} />
+      <Flash ok={sp.ok} error={sp.erreur} />
+      {toConfirm.length > 0 ? (
+        <section className="section" aria-labelledby="t-confirmer">
+          <h2 className="section-title" id="t-confirmer">
+            À confirmer
+          </h2>
+          <p className="small muted">Un joueur a déclaré un match contre vous : il comptera dès que vous l&apos;aurez confirmé.</p>
+          <ul className="mcards mcards-2">
+            {toConfirm.map((m) => {
+              const v = viewOf(m, user.id);
+              return (
+                <li key={m.id} className="mcard">
+                  <div className="mcard-head">
+                    <span className="item-meta grow">
+                      {formatDate(m.playedOn)} · {m.season.title}
+                      {m.tournament ? ` · tournoi ${m.tournament}` : ""}
+                    </span>
+                  </div>
+                  <div className="item" style={{ padding: 0 }}>
+                    <ResultBox won={v.won} walkover={m.kind === "WALKOVER"} />
+                    <div className="item-main">
+                      <div className="item-title">
+                        {v.won ? "Victoire" : "Défaite"} contre {v.opponent}
+                      </div>
+                      <div className="item-meta">
+                        {v.score ? <SetBoxes score={v.score} /> : m.kind === "WALKOVER" ? "Forfait" : null}
+                        {m.kind === "RETIREMENT" ? " · abandon" : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mcard-actions">
+                    <form action={confirmMatchAction.bind(null, m.id)} className="grow">
+                      <button className="btn btn-ok" type="submit" style={{ width: "100%" }} aria-label={`Confirmer le match contre ${v.opponent}`}>
+                        <Icon name="check" />
+                        Confirmer
+                      </button>
+                    </form>
+                    <form action={disputeMatchAction.bind(null, m.id)}>
+                      <button className="btn btn-ghost" type="submit" aria-label={`Ce n'est pas le bon score : match contre ${v.opponent}`}>
+                        <Icon name="x" />
+                        Ce n&apos;est pas le bon score
+                      </button>
+                    </form>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       {/* Une colonne sur mobile (ordre o1 à o4), deux colonnes sur grand écran. */}
       <div className={pending.length > 0 || goal ? "home" : undefined}>
         <div className="home-main">
@@ -207,7 +265,11 @@ export default async function AccueilPage() {
                 <span className="alert-title">
                   {pending.length} match{pending.length > 1 ? "s" : ""} en attente de validation
                 </span>
-                <div className="small">Les points seront ajoutés après validation par le club.</div>
+                <div className="small">
+                  {awaitingOpponent
+                    ? "Les points seront ajoutés après confirmation de votre adversaire ou validation par le club."
+                    : "Les points seront ajoutés après validation par le club."}
+                </div>
               </div>
               <Icon name="chev-r" />
             </Link>

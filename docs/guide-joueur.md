@@ -44,6 +44,9 @@ L'accueil te montre :
 - **Ma position** : ton rang, tes points, tes victoires, tes défaites, tes perfs, et combien de points il te
   manque pour rejoindre le joueur juste devant toi ;
 - tes matchs **en attente** de validation par le club ;
+- les matchs **à confirmer** : si le club l'a choisi, un match déclaré contre toi par un autre joueur attend
+  que tu le confirmes. Appuie sur **Confirmer** si le résultat et le score sont justes, sinon sur **Ce n'est
+  pas le bon score** : le club vérifiera ;
 - ton **dernier match** validé ;
 - si le club t'a fixé un **objectif de matchs** : « L'échange », un petit court où la balle avance à chaque
   match joué. L'objectif ne donne pas de points : il t'encourage à jouer.
@@ -67,6 +70,10 @@ Appuie sur **Saisir**, au centre de la barre. Trois étapes :
 
 En bas, l'application affiche les **points estimés**. Envoie : ton match est **en attente**. Il comptera quand
 le club l'aura validé.
+
+Certaines saisons sont en **validation automatique** : ton match compte **dès que tu l'envoies**, et
+l'application te le dit (« il compte déjà au classement »). Si le club a demandé la confirmation par
+l'adversaire, un match contre un joueur de la Race attend que ton adversaire le confirme depuis son accueil.
 
 Si ton adversaire est aussi dans la Race, un seul de vous deux déclare le match : il comptera pour les deux.
 
@@ -102,7 +109,7 @@ points :
 
 | Statut | Ce que ça veut dire |
 |---|---|
-| En attente | Le club ne l'a pas encore validé |
+| En attente | Le club ne l'a pas encore validé (ou ton adversaire ne l'a pas encore confirmé) |
 | Validé | Il compte ; les points sont affichés |
 | Refusé | Le club l'a refusé, avec une explication. Corrige et déclare-le à nouveau si besoin |
 | Annulé | Il ne compte pas |

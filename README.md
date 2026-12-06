@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/kinola2605/race-jeunes/actions/workflows/ci.yml"><img src="https://github.com/kinola2605/race-jeunes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.18.2-E28C57" alt="Version 1.18.2"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.19.0-E28C57" alt="Version 1.19.0"></a>
   <img src="https://img.shields.io/badge/couverture_moteur-100%25-6FDC9C" alt="Couverture du moteur de points : 100 %">
   <img src="https://img.shields.io/badge/donn%C3%A9es_personnelles-aucune-6FDC9C" alt="Aucune donnée personnelle">
   <img src="https://img.shields.io/badge/marque-blanche-EBB08C" alt="Marque blanche">
@@ -55,7 +55,7 @@ saison**, que le club règle lui-même sans toucher au code.
 | Déclaration d'un match en trois étapes, points estimés en direct | Saisons : brouillon, ouverte, clôturée, archivée ; plusieurs saisons ouvertes possibles |
 | Classement filtrable, « Ma position » toujours visible | Éditeur de barème : table par écart, cas particuliers, simulateur, impact, recalcul |
 | Détail du calcul de chaque match | Bonus d'assiduité et bonus tournoi |
-| Objectif de matchs : « L'échange », un court où la balle avance | File de validation : valider, refuser avec motif, annuler ; doublons signalés |
+| Objectif de matchs : « L'échange », un court où la balle avance | File de validation : valider, refuser avec motif, annuler ; doublons signalés ; validation automatique par saison |
 | Saisons passées | Suivi : matchs à valider, anomalies, mots de passe jamais changés, engagés sans match |
 | Groupes : classement de son groupe et classement des équipes | Groupes d'une saison (équipes) : création avec la saison, répartition, classement des équipes |
 | Avatar composé d'un pictogramme et d'une couleur | Profil mental calculé à partir des scores (tie-breaks, sets décisifs, retours, perfs) |

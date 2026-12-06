@@ -2,7 +2,18 @@
 import { revalidatePath } from "next/cache";
 import type { MatchKind } from "@prisma/client";
 import { requireAdmin, requireUser } from "@/server/auth/session";
-import { cancelMatch, declareMatch, refuseMatch, validateMatches } from "@/server/services/matches";
+import {
+  cancelMatch,
+  confirmMatch,
+  declareMatch,
+  disputeMatch,
+  refuseMatch,
+  validateMatches,
+  validateSeasonQueue,
+} from "@/server/services/matches";
+import { markAutoValidatedSeen } from "@/server/services/dashboard";
+import { declaredMessage } from "@/matches/validation";
+import { db } from "@/server/db";
 import { safeReturnQuery } from "@/listing";
 import { run, str } from "./util";
 
@@ -21,7 +32,7 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
       idx === 2 && idx === arr.length - 1 && Math.max(Number(a), Number(b)) >= 10 ? `${a}-${b}` : `${a}/${b}`,
     );
   await run(back, async () => {
-    await declareMatch(user, {
+    const outcome = await declareMatch(user, {
       seasonId: str(fd, "seasonId"),
       playerAId: str(fd, "playerAId") || undefined,
       playedOn: str(fd, "playedOn"),
@@ -38,7 +49,8 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
       validateNow: isAdmin && str(fd, "validateNow") === "on",
     });
     revalidatePath("/", "layout");
-    return isAdmin ? "Match enregistré." : "Match envoyé : il comptera après validation par le club.";
+    // spec 024, FR-2403 : le joueur sait si son match compte déjà
+    return isAdmin ? "Match enregistré." : declaredMessage(outcome);
   });
 }
 
@@ -78,5 +90,45 @@ export async function cancelMatchAction(fd: FormData): Promise<void> {
     await cancelMatch(admin, str(fd, "matchId"));
     revalidatePath("/", "layout");
     return "Match annulé.";
+  });
+}
+
+/** Spec 024, FR-2405 : l'adversaire confirme le match depuis son accueil. */
+export async function confirmMatchAction(matchId: string): Promise<void> {
+  const user = await requireUser();
+  await run("/accueil", async () => {
+    await confirmMatch(user, matchId);
+    revalidatePath("/", "layout");
+    return "Match confirmé : il compte au classement.";
+  });
+}
+
+/** Spec 024, FR-2405 : « Ce n'est pas le bon score » : le match revient au club. */
+export async function disputeMatchAction(matchId: string): Promise<void> {
+  const user = await requireUser();
+  await run("/accueil", async () => {
+    await disputeMatch(user, matchId);
+    revalidatePath("/", "layout");
+    return "Désaccord transmis au club : il vérifiera le match.";
+  });
+}
+
+/** Spec 024, FR-2406 : « Valider les N matchs en attente » depuis la page de la saison. */
+export async function validateSeasonQueueAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
+  await run(`/admin/saisons/${season.slug}`, async () => {
+    const n = await validateSeasonQueue(admin, season.id);
+    revalidatePath("/", "layout");
+    return n > 1 ? `${n} matchs validés.` : "Match validé.";
+  });
+}
+
+/** Spec 024, FR-2408 : remet à zéro le compteur des matchs validés automatiquement. */
+export async function markAutoValidatedSeenAction(): Promise<void> {
+  const admin = await requireAdmin();
+  await run("/admin", async () => {
+    await markAutoValidatedSeen(admin);
+    return "Matchs validés automatiquement marqués comme vus.";
   });
 }

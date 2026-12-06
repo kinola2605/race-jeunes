@@ -2,18 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/server/auth/session";
 import { defaultSeasonFor } from "@/server/services/player";
-import { adminDashboard } from "@/server/services/dashboard";
-import { validateMatchesAction } from "@/app/actions/matches";
-import { Alert, EmptyState, Icon, PageHead, ScoreBoard, formatDate } from "@/components/ui";
+import { adminDashboard, autoValidatedSince } from "@/server/services/dashboard";
+import { markAutoValidatedSeenAction, validateMatchesAction } from "@/app/actions/matches";
+import { Alert, EmptyState, Flash, Icon, PageHead, ScoreBoard, formatDate } from "@/components/ui";
+import { SubmitButton } from "@/components/forms";
 import { daysSince } from "@/server/days";
 
 export const metadata: Metadata = { title: "Suivi" };
 
 /** E07 — FR-140, FR-141 */
-export default async function SuiviPage() {
+export default async function SuiviPage({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string }> }) {
+  const sp = await searchParams;
   const admin = await requireAdmin();
   const season = await defaultSeasonFor(admin);
-  const d = await adminDashboard(season?.id ?? null);
+  const [d, autoCount] = await Promise.all([
+    adminDashboard(season?.id ?? null),
+    autoValidatedSince(admin.id, season?.id ?? null),
+  ]);
   const oldest = d.pending[0];
   const ageDays = oldest ? daysSince(oldest.createdAt) : 0;
   const anomalies = d.duplicates.size + d.externalNc.length + (d.ungrouped > 0 ? 1 : 0);
@@ -21,6 +26,7 @@ export default async function SuiviPage() {
   return (
     <>
       <PageHead eyebrow={`Tableau de bord${season ? ` · ${season.title}` : ""}`} title="Suivi" />
+      <Flash ok={sp.ok} error={sp.erreur} />
       {/* Spec 010 : un indicateur principal (celui qui appelle une action), trois secondaires. */}
       <div className={`kpi-main${d.pending.length > 0 ? " is-hot" : ""}`}>
         <div>
@@ -53,6 +59,26 @@ export default async function SuiviPage() {
           <span className="small subtle">sur {d.enrolledCount}</span>
         </a>
       </div>
+
+      {/* Spec 024, FR-2408 : contrôle après coup des matchs validés automatiquement */}
+      {season && autoCount !== null ? (
+        <section className="mb-6" aria-label="Matchs validés automatiquement">
+          <Alert kind="info" title={`${autoCount} match${autoCount > 1 ? "s" : ""} validé${autoCount > 1 ? "s" : ""} automatiquement depuis votre dernier contrôle`}>
+            {autoCount > 0 ? (
+              <div className="row" style={{ marginTop: "var(--s-2)" }}>
+                <Link className="link" href={`/admin/matchs?vue=valides&f.validation=auto&f.saison=${season.slug}`}>
+                  Les contrôler
+                </Link>
+                <form action={markAutoValidatedSeenAction}>
+                  <SubmitButton className="btn btn-ghost btn-sm">Marquer comme vus</SubmitButton>
+                </form>
+              </div>
+            ) : (
+              "Rien de nouveau à contrôler."
+            )}
+          </Alert>
+        </section>
+      ) : null}
 
       <div className="layout-2">
         <section className="section" aria-labelledby="t-valider">

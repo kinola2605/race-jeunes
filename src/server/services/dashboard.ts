@@ -2,8 +2,31 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { choiceFilter, dateFilter, paginate, textFilter, type ListState } from "@/listing";
 import { parisDayRange } from "@/listing/dates";
-import { db } from "./common";
+import { assertAdmin, db, type Actor } from "./common";
 import { findDuplicates, matchesOfSeason, pendingMatches } from "./matches";
+
+/**
+ * Spec 024, FR-2408 : matchs de la saison validés automatiquement depuis le dernier contrôle de cet admin
+ * (null quand la saison n'est pas en validation automatique et n'a rien à contrôler).
+ */
+export async function autoValidatedSince(adminId: string, seasonId: string | null): Promise<number | null> {
+  if (!seasonId) return null;
+  const [season, admin] = await Promise.all([
+    db.season.findUnique({ where: { id: seasonId }, select: { validationMode: true } }),
+    db.user.findUnique({ where: { id: adminId }, select: { autoValidatedSeenAt: true } }),
+  ]);
+  const since = admin?.autoValidatedSeenAt;
+  const count = await db.match.count({
+    where: { seasonId, status: "VALIDATED", autoValidated: true, ...(since ? { validatedAt: { gt: since } } : {}) },
+  });
+  return season?.validationMode === "AUTOMATIC" || count > 0 ? count : null;
+}
+
+/** Spec 024, FR-2408 : « Marquer comme vus » remet le compteur de cet admin à zéro. */
+export async function markAutoValidatedSeen(actor: Actor): Promise<void> {
+  assertAdmin(actor);
+  await db.user.update({ where: { id: actor.id }, data: { autoValidatedSeenAt: new Date() } });
+}
 
 /** FR-140 */
 export async function adminDashboard(seasonId: string | null) {

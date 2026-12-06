@@ -16,6 +16,7 @@ import {
   saveDraft,
   transitionSeason,
   updateSeasonTitle,
+  updateValidationSettings,
   type Impact,
 } from "@/server/services/seasons";
 import { validateRuleSet } from "@/scoring";
@@ -124,10 +125,12 @@ export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData)
       groupColors,
       groupVisibility: (str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL") as GroupVisibility,
       groupsCopiedFrom: str(fd, "groupsCopiedFrom") || null,
+      validationMode: str(fd, "validationMode") === "AUTOMATIC" ? "AUTOMATIC" : "MANUAL",
+      opponentConfirmation: str(fd, "opponentConfirmation") === "on",
     }),
   );
   if (!r.ok) {
-    const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupsCopiedFrom"];
+    const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupsCopiedFrom", "validationMode", "opponentConfirmation"];
     return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups, groupColors };
   }
   redirect(`/admin/saisons/${r.data.slug}?ok=${encodeURIComponent("Saison créée en brouillon.")}`);
@@ -143,6 +146,22 @@ export async function seasonTransitionAction(fd: FormData): Promise<void> {
     await transitionSeason(admin, id, to, str(fd, "confirmSlug"));
     revalidatePath("/", "layout");
     return labels[to];
+  });
+}
+
+/** Spec 024, FR-2400 : réglage « Validation des matchs déclarés » de la page de la saison. */
+export async function validationSettingsAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await db.season.findUniqueOrThrow({ where: { id: str(fd, "seasonId") } });
+  await run(`/admin/saisons/${season.slug}#validation`, async () => {
+    const automatic = str(fd, "validationMode") === "AUTOMATIC";
+    const changes = await updateValidationSettings(admin, season.id, {
+      mode: automatic ? "AUTOMATIC" : "MANUAL",
+      // option conservée même en manuel : elle reprend effet si la saison repasse en automatique
+      opponentConfirmation: str(fd, "opponentConfirmation") === "on",
+    });
+    revalidatePath("/", "layout");
+    return changes.length > 0 ? changes.join(" · ") + "." : "Réglage inchangé.";
   });
 }
 
