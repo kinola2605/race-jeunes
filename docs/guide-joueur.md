@@ -18,7 +18,8 @@ club qui crée les comptes.
 3. L'application te demande aussitôt de **choisir ton propre mot de passe** : au moins 10 caractères, et il ne
    doit pas contenir ton pseudo. Une petite phrase facile à retenir fait très bien l'affaire.
 
-Tu as oublié ton mot de passe ? Demande au club : il t'en remet un nouveau.
+Tu as oublié ton mot de passe, même le temporaire ? Demande au club : il t'en remet un nouveau. Sur l'écran
+« Choisissez votre mot de passe », le bouton **« Revenir à la connexion »** te ramène à la page de connexion.
 
 > Ton pseudo est ton seul nom dans l'application. Elle ne connaît ni ton vrai nom, ni ton âge, ni ton adresse
 > e-mail, et n'utilise aucune photo.
@@ -59,7 +60,10 @@ Appuie sur **Saisir**, au centre de la barre. Trois étapes :
 2. **Le match.** La date, si tu as gagné ou perdu, et le type : normal, **forfait** (le match n'a pas été
    joué) ou **abandon** (le match s'est arrêté avant la fin). Si c'était en tournoi, coche **« Match joué en
    tournoi »** et écris le nom du tournoi.
-3. **Le score**, set par set (par exemple 6/4 6/3). Pas de score pour un forfait.
+3. **Le score**, set par set (par exemple 6/4 6/3, 7/6 7/5, ou 6/4 3/6 10-8 avec un super tie-break). Il faut
+   deux sets gagnants, et le 3e set ne se joue qu'à un set partout. Le score doit être d'accord avec « gagné »
+   ou « perdu ». Pour un abandon, saisis le score au moment de l'arrêt (par exemple 6/4 3/2). Pas de score pour
+   un forfait.
 
 En bas, l'application affiche les **points estimés**. Envoie : ton match est **en attente**. Il comptera quand
 le club l'aura validé.

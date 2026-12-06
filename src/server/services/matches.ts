@@ -1,6 +1,6 @@
 import "server-only";
 import type { MatchKind, Prisma } from "@prisma/client";
-import { isRanking, parseScore, tournamentKey } from "@/scoring";
+import { checkMatchScore, isRanking, parseScore, tournamentKey } from "@/scoring";
 import { choiceFilter, dateFilter, paginate, textFilter, type ListState } from "@/listing";
 import { UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
 import { computeEntries, latestPublished, referenceRanking } from "./scoring";
@@ -35,8 +35,10 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
 
   let score: string | null = null;
   if (input.kind !== "WALKOVER") {
-    const parsed = parseScore(input.score ?? "");
+    const parsed = parseScore(input.score ?? "", { lastSetInProgress: input.kind === "RETIREMENT" });
     if (!parsed.ok) throw new UserError(parsed.error);
+    const coherent = checkMatchScore(parsed.sets, input.kind === "RETIREMENT" ? "RETIREMENT" : "NORMAL", input.result);
+    if (!coherent.ok) throw new UserError(coherent.error);
     score = parsed.normalized;
   }
 
@@ -84,7 +86,8 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
       include: { playerA: true, playerB: true },
     });
     const label = `${match.playerA.pseudo} vs ${match.playerB?.pseudo ?? "Ext. " + externalLabel}`;
-    if (isAdmin) await audit(tx, actor, "Match", "Match saisi", label, { season: season.slug, score, tournament });
+    // Saisie de l'admin ou déclaration d'un joueur : les deux figurent au journal.
+    await audit(tx, actor, "Match", isAdmin ? "Match saisi" : "Match déclaré", label, { season: season.slug, score, tournament });
     if (isAdmin && input.validateNow) await validateInTx(tx, actor, match.id);
     return match.id;
   });

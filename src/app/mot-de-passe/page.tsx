@@ -27,11 +27,17 @@ export default async function MotDePassePage() {
         <ChangePasswordForm pseudo={user.pseudo} forced={forced} />
         <div className="actions-stack">
           {forced ? (
-            <form action={logoutAction}>
-              <button className="btn btn-ghost btn-block" type="submit">
-                Se déconnecter
-              </button>
-            </form>
+            <>
+              <p className="subtle small">
+                Mot de passe temporaire oublié ? Demandez-en un nouveau à l&apos;administrateur du club, puis revenez à
+                la connexion.
+              </p>
+              <form action={logoutAction}>
+                <button className="btn btn-ghost btn-block" type="submit">
+                  Revenir à la connexion
+                </button>
+              </form>
+            </>
           ) : (
             <Link className="btn btn-ghost btn-block" href="/compte">
               Retour

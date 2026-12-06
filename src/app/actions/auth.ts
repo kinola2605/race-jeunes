@@ -16,6 +16,7 @@ export async function loginAction(_prev: LoginState, fd: FormData): Promise<Logi
   const password = str(fd, "password").slice(0, 200);
   const result = await authenticate(pseudo, password, await clientIp());
   if (!result.ok) return { error: result.error, pseudo };
+  await destroyCurrentSession(); // remplace une éventuelle session en cours (mot de passe temporaire, autre compte)
   await createSession(result.userId);
   const user = await db.user.findUniqueOrThrow({ where: { id: result.userId } });
   redirect(user.mustChangePassword ? "/mot-de-passe" : user.role === "ADMIN" ? "/admin" : "/accueil");

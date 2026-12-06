@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PRESET_2026,
+  checkMatchScore,
   emptyRuleSet,
   formatGap,
   invertScore,
@@ -142,6 +143,59 @@ describe("parseScore (FR-108)", () => {
 
   it("inverse un score", () => {
     expect(invertScore("6/4 3/6 10-8")).toBe("4/6 6/3 8-10");
+  });
+});
+
+describe("checkMatchScore : cohérence du match entier (FR-108)", () => {
+  const check = (raw: string, kind: "NORMAL" | "RETIREMENT", result: "WIN" | "LOSS") => {
+    const r = parseScore(raw, { lastSetInProgress: kind === "RETIREMENT" });
+    if (!r.ok) return r;
+    return checkMatchScore(r.sets, kind, result);
+  };
+
+  it.each([
+    ["6/4 6/3", "WIN"],
+    ["7/6 7/5", "WIN"],
+    ["6/4 3/6 10-8", "WIN"],
+    ["4/6 6/3 8-10", "LOSS"],
+    ["6/4 3/6 7/5", "WIN"],
+    ["2/6 6/7", "LOSS"],
+  ] as const)("match joué « %s » (%s) accepté", (raw, result) => {
+    expect(check(raw, "NORMAL", result)).toEqual({ ok: true });
+  });
+
+  it.each([
+    ["6/4", "WIN", "Score incomplet : il faut deux sets gagnants."],
+    ["6/4 3/6", "WIN", "Un set partout : ajoutez le 3e set ou le super tie-break."],
+    ["6/4 6/3 6/2", "WIN", "Set 3 en trop : le match était déjà gagné en 2 sets."],
+    ["2/6 3/6", "WIN", "Le score indique une défaite, mais le résultat choisi est une victoire."],
+    ["6/2 6/3", "LOSS", "Le score indique une victoire, mais le résultat choisi est une défaite."],
+  ] as const)("match joué « %s » (%s) refusé", (raw, result, error) => {
+    expect(check(raw, "NORMAL", result)).toEqual({ ok: false, error });
+  });
+
+  it("refuse un set interrompu quand le match est allé à son terme", () => {
+    expect(check("6/4 3/2", "NORMAL", "WIN")).toEqual({ ok: false, error: "Set 2 invalide : « 3/2 »." });
+  });
+
+  it.each([
+    ["3/2", "WIN"],
+    ["6/4 3/2", "WIN"],
+    ["6/4 6/6", "LOSS"],
+    ["6/4 3/6 1/0", "WIN"],
+  ] as const)("abandon « %s » accepté (set interrompu)", (raw, result) => {
+    expect(check(raw, "RETIREMENT", result)).toEqual({ ok: true });
+  });
+
+  it("refuse un abandon dont le score montre un match terminé", () => {
+    expect(check("6/4 6/3", "RETIREMENT", "WIN")).toEqual({
+      ok: false,
+      error: "Abandon : le score indique un match terminé. Choisissez « Match joué ».",
+    });
+  });
+
+  it("refuse un set interrompu au-delà de 6 jeux", () => {
+    expect(check("8/3", "RETIREMENT", "WIN")).toEqual({ ok: false, error: "Set 1 invalide : « 8/3 »." });
   });
 });
 

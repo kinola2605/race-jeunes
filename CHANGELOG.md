@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.18.2] — 2026-12-06
+
+### Corrections — Connexion, scores et journal
+- Un nouveau joueur qui a **oublié son mot de passe temporaire** n'était plus bloqué sur l'écran « Choisissez
+  votre mot de passe » : la page de connexion reste accessible, et l'écran propose « Revenir à la connexion ».
+- Le **score d'un match** suit maintenant les règles du tennis pour le match entier : deux sets gagnants, un
+  3e set ou un super tie-break seulement à un set partout, et un score d'accord avec « gagné » ou « perdu ».
+- En cas d'**abandon**, le set interrompu (par exemple 3/2) peut être saisi tel quel.
+- Les **matchs déclarés par les joueurs** apparaissent dans le journal, sous « Match déclaré ».
+
 ## [1.18.1] — 2026-12-06
 
 ### Corrections — Couleurs des groupes (spec 021)

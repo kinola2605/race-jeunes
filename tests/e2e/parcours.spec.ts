@@ -46,6 +46,12 @@ test("parcours complet : création de compte, mot de passe forcé, déclaration 
   await expect(page).toHaveURL(/\/mot-de-passe$/);
   await page.goto("/classement");
   await expect(page).toHaveURL(/\/mot-de-passe$/);
+  // mot de passe temporaire oublié : la mire de connexion reste accessible
+  await expect(page.getByRole("button", { name: "Revenir à la connexion" })).toBeVisible();
+  await page.goto("/connexion");
+  await expect(page).toHaveURL(/\/connexion$/);
+  await expect(page.getByLabel("Pseudo")).toBeVisible();
+  await page.goto("/mot-de-passe");
   await page.getByLabel("Mot de passe temporaire").fill(temp);
   await page.getByLabel("Nouveau mot de passe", { exact: true }).fill(`${pseudo}-secret`);
   await page.getByLabel("Confirmer le nouveau mot de passe").fill(`${pseudo}-secret`);
