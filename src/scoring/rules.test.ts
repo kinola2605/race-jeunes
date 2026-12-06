@@ -213,3 +213,26 @@ describe("bonus tournoi dans le barème (spec 006)", () => {
     expect(validateRuleSet({ ...emptyRuleSet(), tournament: { fromWins: 21, points: 10 } }).ok).toBe(false);
   });
 });
+
+describe("bonus titre dans le barème (spec 022)", () => {
+  it("FR-2201 : désactivé par défaut ; un barème antérieur sans la règle est lu comme désactivé", () => {
+    expect(emptyRuleSet().title).toBeNull();
+    const legacy: Partial<RuleSet> = emptyRuleSet();
+    delete legacy.title;
+    const r = validateRuleSet(legacy);
+    expect(r.ok && r.rules.title).toBeNull();
+  });
+
+  it("FR-2201 : T et F entre 0 et 1000, entiers", () => {
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 50, finalistPoints: 20 } }).ok).toBe(true);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 0, finalistPoints: 0 } }).ok).toBe(true);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 1001, finalistPoints: 0 } }).ok).toBe(false);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 50, finalistPoints: -1 } }).ok).toBe(false);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 2.5, finalistPoints: 0 } }).ok).toBe(false);
+  });
+
+  it("F vaut 0 s'il est omis", () => {
+    const r = validateRuleSet({ ...emptyRuleSet(), title: { points: 50 } });
+    expect(r.ok && r.rules.title).toEqual({ points: 50, finalistPoints: 0 });
+  });
+});

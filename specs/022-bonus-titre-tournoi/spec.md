@@ -1,6 +1,7 @@
 # Spécification fonctionnelle — Bonus titre de tournoi
 
-**Branche** `022-bonus-titre-tournoi` (à créer) · **Créée** 2026-12-06 · **Statut** Brouillon · **Origine** EV-13
+**Branche** `claude/022-bonus-titre-tournoi-ee29cc` · **Créée** 2026-12-06 · **Statut** Développée (v1.19.0, PR
+en relecture, non déployée) · **Origine** EV-13
 (`specs/002-evolutions-club/spec.md`)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle

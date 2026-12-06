@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/server/auth/session";
 import { defaultSeasonFor } from "@/server/services/player";
 import { adminDashboard } from "@/server/services/dashboard";
+import { finalAnomalies } from "@/server/services/finals";
 import { validateMatchesAction } from "@/app/actions/matches";
 import { Alert, EmptyState, Icon, PageHead, ScoreBoard, formatDate } from "@/components/ui";
 import { daysSince } from "@/server/days";
@@ -13,10 +14,10 @@ export const metadata: Metadata = { title: "Suivi" };
 export default async function SuiviPage() {
   const admin = await requireAdmin();
   const season = await defaultSeasonFor(admin);
-  const d = await adminDashboard(season?.id ?? null);
+  const [d, doubleFinals] = await Promise.all([adminDashboard(season?.id ?? null), finalAnomalies(season?.id)]);
   const oldest = d.pending[0];
   const ageDays = oldest ? daysSince(oldest.createdAt) : 0;
-  const anomalies = d.duplicates.size + d.externalNc.length + (d.ungrouped > 0 ? 1 : 0);
+  const anomalies = d.duplicates.size + d.externalNc.length + (d.ungrouped > 0 ? 1 : 0) + doubleFinals.length;
 
   return (
     <>
@@ -128,6 +129,16 @@ export default async function SuiviPage() {
                   </Link>
                 </Alert>
               ))}
+            {/* Spec 022, FR-2203 : une seule finale par tournoi compte pour un joueur */}
+            {doubleFinals.map((a) => (
+              <Alert key={`${a.playerId}-${a.tournament}`} kind="ko" title="Finale en double">
+                {a.pseudo} a {a.matchIds.length} matchs « Finale » au tournoi « {a.tournament} »
+                {a.validated > 1 ? " : seule la première validée compte" : ""}.{" "}
+                <Link className="link" href="/admin/matchs">
+                  Traiter
+                </Link>
+              </Alert>
+            ))}
             {d.externalNc.map((m) => (
               <Alert key={m.id} kind="warn" title="Adversaire extérieur non classé">
                 « {m.externalLabel} » (saisi par {m.playerA.pseudo}) : classement NC, à vérifier.

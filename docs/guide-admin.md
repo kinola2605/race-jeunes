@@ -176,7 +176,7 @@ Une fois la saison ouverte, son identifiant ne change plus ; le titre reste modi
 | Onglet | Ce qu'on y fait |
 |---|---|
 | **Table** | Points de victoire et de défaite selon l'écart de classement ; cas particuliers par couple de classements |
-| **Paramètres** | Non-classés, victoire par forfait, plafond par match, bonus d'assiduité, bonus tournoi |
+| **Paramètres** | Non-classés, victoire par forfait, plafond par match, bonus d'assiduité, bonus tournoi, bonus titre |
 | **Simulateur** | Tester un match fictif et voir les points, avec la version publiée et avec le brouillon |
 | **Impact et publication** | Voir ce que le brouillon changerait, publier, lancer un recalcul |
 
@@ -213,16 +213,18 @@ validé.
 ### File de validation
 
 **Matchs** affiche les matchs en attente sous forme de cartes « tableau de score » : les deux joueurs, le
-vainqueur coché, le score, le tournoi éventuel. Pour chacun :
+vainqueur coché, le score, le tournoi éventuel et la mention **« Finale »**. Pour chacun :
 
 | Action | Effet |
 |---|---|
 | **Valider** | Les points sont calculés avec la version publiée du barème et le classement est mis à jour. Si l'adversaire est aussi un engagé, il reçoit ses points de son côté |
 | **Refuser** | Avec un motif, que le joueur verra. Aucun point |
 | **Annuler** | Pour un match déjà validé d'une saison ouverte : ses points sont retirés |
+| **Marquer finale** / **Retirer finale** | Pour un match de tournoi en attente : corrige la case « Finale » avant de valider (enregistré au journal, « Finale corrigée »). Pour un match déjà validé, annulez-le et ressaisissez-le |
 
 Cochez plusieurs matchs pour les valider d'un coup. Un **doublon probable** (même paire de joueurs, même date)
-est signalé : vérifiez avant de valider. Trois onglets en haut de l'écran : **En attente**, **Validés**,
+est signalé : vérifiez avant de valider. Une **finale en double** (deux matchs « Finale » d'un même joueur dans
+un même tournoi) l'est aussi : un seul titre compte, celui de la première finale validée. Trois onglets en haut de l'écran : **En attente**, **Validés**,
 **Refusés / annulés**.
 
 <p align="center"><img src="assets/captures/admin-matchs.png" alt="File de validation" width="300"></p>
@@ -234,7 +236,9 @@ Pratique en bord de court ou après un tournoi.
 
 Le formulaire est le même que celui du joueur : adversaire **du club** (un autre engagé) ou **extérieur**
 (un libellé neutre comme « Adversaire TC Voisin » et son classement, jamais de nom), date, résultat, type
-(normal, forfait, abandon), score, et la case **« Match joué en tournoi »** avec le nom du tournoi.
+(normal, forfait, abandon), score, et la case **« Match joué en tournoi »** avec le nom du tournoi. Pour un
+match de tournoi, la case **« C'était la finale »** déclenche le bonus titre si le barème l'active : une finale
+sans nom de tournoi est refusée.
 
 ## 7. Suivi
 
@@ -243,14 +247,14 @@ Le formulaire est le même que celui du joueur : adversaire **du club** (un autr
 | Indicateur | Que faire |
 |---|---|
 | **Matchs à valider** | Ouvrir la file de validation |
-| **Anomalies** : doublons probables, adversaires extérieurs non classés | Vérifier, corriger ou refuser |
+| **Anomalies** : doublons probables, adversaires extérieurs non classés, finales en double | Vérifier, corriger ou refuser |
 | **Mots de passe temporaires jamais changés** | Le joueur ne s'est pas encore connecté : le relancer, ou réinitialiser s'il a perdu sa fiche |
 | **Engagés sans match validé** | Les encourager à jouer |
 
 ## 8. Exports et journal
 
 Depuis le détail d'une saison, deux **exports CSV** : le **classement** (rang, pseudo, classement de départ,
-étiquettes, matchs, victoires, défaites, perfs, bonus d'assiduité, bonus tournoi, points) et les **matchs**
+étiquettes, matchs, victoires, défaites, perfs, bonus d'assiduité, bonus tournoi, bonus titre, points) et les **matchs**
 (date, joueurs, classements, vainqueur, score, type, statut, points de chacun). Ils s'ouvrent dans un tableur.
 
 **Journal** enregistre toutes les actions d'administration : comptes, saisons, barèmes, engagements, matchs,

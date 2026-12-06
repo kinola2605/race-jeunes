@@ -59,7 +59,8 @@ Appuie sur **Saisir**, au centre de la barre. Trois étapes :
    classement.
 2. **Le match.** La date, si tu as gagné ou perdu, et le type : normal, **forfait** (le match n'a pas été
    joué) ou **abandon** (le match s'est arrêté avant la fin). Si c'était en tournoi, coche **« Match joué en
-   tournoi »** et écris le nom du tournoi.
+   tournoi »** et écris le nom du tournoi. Si c'était **la finale**, coche aussi **« C'était la finale »** :
+   un titre (et, selon le club, une finale perdue) peut rapporter un bonus.
 3. **Le score**, set par set (par exemple 6/4 6/3, 7/6 7/5, ou 6/4 3/6 10-8 avec un super tie-break). Il faut
    deux sets gagnants, et le 3e set ne se joue qu'à un set partout. Le score doit être d'accord avec « gagné »
    ou « perdu ». Pour un abandon, saisis le score au moment de l'arrêt (par exemple 6/4 3/2). Pas de score pour
