@@ -40,6 +40,6 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
 | [022-bonus-titre-tournoi](022-bonus-titre-tournoi/spec.md) | Brouillon — bonus pour un titre (et une finale) de tournoi (EV-13) |
-| [023-matchs-libres-categories](023-matchs-libres-categories/spec.md) | Brouillon, interprétation à confirmer — cadre des matchs et classement par catégorie (EV-14) |
+| [023-matchs-libres-categories](023-matchs-libres-categories/spec.md) | Brouillon — classement par catégorie ; matchs libres mis de côté (EV-14) |
 | [024-validation-automatique](024-validation-automatique/spec.md) | Brouillon — validation automatique des matchs, réglable par saison (EV-15) |
 | [025-reglement](025-reglement/spec.md) | Brouillon — règlement du club rédigé par l'admin, onglet « Règlement » (EV-16) |

@@ -149,6 +149,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 ### EV-14 · Matchs libres et classements individuels par catégorie
 
 - **Spec** : `specs/023-matchs-libres-categories/spec.md` (brouillon)
+- **Décision (2026-12-06)** : matchs libres **mis de côté** ; seul le classement par catégorie est retenu.
 - **Besoin** : idée notée le 2026-12-06, formulée ainsi : « matchs libres / classements individuels catégorie ».
   À préciser avec le responsable.
 - **Qui** : joueur, admin.
@@ -239,7 +240,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 | EV-11 | Espace RGPD par joueur | | | | |
 | EV-12 | Envoi du mot de passe par e-mail | | | | |
 | EV-13 | Bonus victoire finale d'un tournoi | | | | |
-| EV-14 | Matchs libres et classements individuels par catégorie | | | | |
+| EV-14 | Classements individuels par catégorie (matchs libres mis de côté) | | | | |
 | EV-15 | Validation automatique des matchs, réglable par saison | | | | |
 | EV-16 | Règlement rédigé par l'admin (compétition, utilisation, RGPD) | | | | |
 | | | | | | |
