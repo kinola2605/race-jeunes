@@ -60,6 +60,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
           "perfs",
           "bonus_assiduite",
           "bonus_tournoi",
+          "bonus_titre",
           "bonus",
           "points",
         ],
@@ -83,6 +84,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
           r.perfs,
           r.assiduityBonus,
           r.tournamentBonus,
+          r.titleBonus,
           r.bonus,
           r.points,
         ]);

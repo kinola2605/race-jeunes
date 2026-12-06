@@ -46,6 +46,14 @@ export const ruleSetSchema = z.object({
     })
     .nullable()
     .default(null),
+  /** Bonus titre (spec 022) : T points pour une finale gagnée, F pour une finale perdue. */
+  title: z
+    .object({
+      points,
+      finalistPoints: points.default(0),
+    })
+    .nullable()
+    .default(null),
 });
 
 export type RuleSet = z.infer<typeof ruleSetSchema>;
@@ -66,6 +74,7 @@ export function emptyRuleSet(): RuleSet {
     capPerMatch: null,
     assiduity: null,
     tournament: null,
+    title: null,
   };
 }
 

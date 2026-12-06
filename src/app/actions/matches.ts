@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import type { MatchKind } from "@prisma/client";
 import { requireAdmin, requireUser } from "@/server/auth/session";
 import { cancelMatch, declareMatch, refuseMatch, validateMatches } from "@/server/services/matches";
+import { setMatchFinal } from "@/server/services/finals";
 import { safeReturnQuery } from "@/listing";
 import { run, str } from "./util";
 
@@ -35,6 +36,8 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
         : "NORMAL") as MatchKind,
       score: sets.join(" "),
       tournament: str(fd, "inTournament") === "on" ? str(fd, "tournament") : "",
+      // spec 022 : la case « Finale » n'a de sens que pour un match de tournoi
+      final: str(fd, "inTournament") === "on" && str(fd, "final") === "on",
       validateNow: isAdmin && str(fd, "validateNow") === "on",
     });
     revalidatePath("/", "layout");
@@ -78,5 +81,14 @@ export async function cancelMatchAction(fd: FormData): Promise<void> {
     await cancelMatch(admin, str(fd, "matchId"));
     revalidatePath("/", "layout");
     return "Match annulé.";
+  });
+}
+
+/** Spec 022, FR-2209 : corrige la case « Finale » d'un match en attente (bouton de ligne de la file). */
+export async function setMatchFinalAction(matchId: string, final: boolean, fd?: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  await run(queue(fd), async () => {
+    await setMatchFinal(admin, matchId, final === true);
+    return final ? "Match marqué comme finale." : "Mention « Finale » retirée.";
   });
 }

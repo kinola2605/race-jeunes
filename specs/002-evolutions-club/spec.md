@@ -124,20 +124,107 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 - **Spec** : `specs/livrees/009-envoi-mot-de-passe-email/spec.md` — livrée en v1.8.0 (lien `mailto:`, aucune adresse dans l'app)
 - **Besoin** : pouvoir envoyer le mot de passe par e-mail à la création du joueur.
 
-### EV-13 · _à compléter_
+### EV-13 · Bonus victoire finale d'un tournoi
 
-- **Besoin** :
-- **Qui** :
-- **Support** :
-- **Fréquence** :
-- **Aujourd'hui** :
-- **Exemple** :
-- **Critère de réussite** :
-- **Échéance** :
-- **Priorité** :
-- **Effet sur la saison en cours** :
-- **Conflit §7** :
+- **Spec** : `specs/022-bonus-titre-tournoi/spec.md` (brouillon)
+- **Besoin** : idée notée le 2026-12-06. Récompenser le joueur qui **remporte un tournoi** (victoire en finale), en plus des
+  points de chaque match et du bonus tournoi EV-09 (qui compte les victoires, pas le titre).
+- **Qui** : admin (règle le bonus dans le barème) ; joueur (voit son bonus).
+- **Support** : les deux.
+- **Fréquence** : ponctuelle, à chaque tournoi gagné.
+- **Aujourd'hui** : aucun moyen de savoir qui a gagné un tournoi ; seul le nombre de victoires (EV-09) est récompensé.
+- **Exemple** : AceDuMatin gagne la finale du « TMC Pâques » → bonus titre en plus de ses points de match et de son bonus tournoi.
+- **Critère de réussite** : _à définir_.
+- **Échéance** : _à définir_.
+- **Priorité** : _à définir_.
+- **Effet sur la saison en cours** : touche le barème (nouvelle règle, recalcul à la publication).
+- **Conflit §7** : non a priori.
 - **Questions ouvertes** :
+  - Comment marquer la victoire finale : case « finale » sur le match, ou « tour » (1/8, 1/4, 1/2, finale) ?
+  - Bonus aussi pour le finaliste, voire pour la demi-finale ?
+  - Montant fixe, ou fonction de la catégorie ou de la taille du tournoi ?
+  - Cumul avec le bonus tournoi EV-09 : oui ou non ?
+  - Qui atteste le titre : le joueur qui déclare, validé par l'admin comme un match ?
+
+### EV-14 · Matchs libres et classements individuels par catégorie
+
+- **Spec** : `specs/023-matchs-libres-categories/spec.md` (brouillon)
+- **Décision (2026-12-06)** : matchs libres **mis de côté** ; seul le classement par catégorie est retenu.
+- **Besoin** : idée notée le 2026-12-06, formulée ainsi : « matchs libres / classements individuels catégorie ».
+  À préciser avec le responsable.
+- **Qui** : joueur, admin.
+- **Support** : _à définir_.
+- **Fréquence** : _à définir_.
+- **Aujourd'hui** : un match n'a pas de type, seulement un nom de tournoi facultatif (EV-09). Les groupes de saison
+  (spec 019, v1.17) donnent déjà un classement par groupe, et un groupe peut servir de catégorie (« U12 »).
+- **Exemple** : _à définir_.
+- **Critère de réussite** : _à définir_.
+- **Échéance** : _à définir_.
+- **Priorité** : _à définir_.
+- **Effet sur la saison en cours** : touche peut-être le barème (si les matchs libres comptent autrement).
+- **Conflit §7** : à vérifier. Une catégorie calculée à partir de l'âge ou de la date de naissance heurterait le
+  principe III (zéro donnée personnelle). Une catégorie saisie comme libellé, à la manière des groupes, reste compatible.
+- **Questions ouvertes** :
+  - « Match libre » = match hors tournoi (entraînement, match amical) ? Doit-il rapporter des points, moins de points,
+    ou figurer dans un classement à part ?
+  - Les classements par catégorie sont-ils déjà couverts par les groupes (spec 019) ou faut-il autre chose
+    (catégorie fixe par joueur, classement séparé matchs libres / tournois) ?
+
+### EV-15 · Validation automatique des matchs, réglable par saison
+
+- **Spec** : `specs/024-validation-automatique/spec.md` (brouillon)
+- **Besoin** : idée notée le 2026-12-06. Un réglage de la saison permet de valider automatiquement les matchs
+  déclarés par les joueurs, pour éviter les validations manuelles quand le club le souhaite.
+- **Qui** : admin (active le réglage) ; joueur (son match compte tout de suite).
+- **Support** : les deux.
+- **Fréquence** : réglage ponctuel (début de saison), effet à chaque match.
+- **Aujourd'hui** : tout match déclaré par un joueur attend la validation de l'admin (file de validation).
+- **Exemple** : saison « Été 2027 » réglée en validation automatique → AceDuMatin déclare une victoire, ses points
+  sont comptés aussitôt.
+- **Critère de réussite** : _à définir_.
+- **Échéance** : _à définir_.
+- **Priorité** : _à définir_.
+- **Effet sur la saison en cours** : touche les matchs (statut à la déclaration) ; aucun effet sur les matchs déjà validés.
+- **Conflit §7** : à vérifier : la validation par le club est un garde-fou contre les fausses déclarations.
+- **Questions ouvertes** :
+  - Validation automatique de tous les matchs, ou seulement contre un adversaire extérieur, ou seulement en tournoi ?
+  - Quand l'adversaire est du club, doit-il confirmer le match à la place de l'admin ?
+  - L'admin garde-t-il la possibilité d'annuler un match validé automatiquement (comme aujourd'hui, FR-107) ?
+  - Que deviennent les matchs en attente quand on active le réglage en cours de saison ?
+
+### EV-16 · Règlement rédigé par l'admin (compétition, utilisation de l'outil, RGPD)
+
+- **Spec** : `specs/025-reglement/spec.md` (brouillon)
+- **Besoin** : idée notée le 2026-12-06, en deux messages : « il manque le règlement RGPD » puis « l'administrateur doit
+  pouvoir rédiger un règlement général sur la compétition et l'utilisation de l'outil ». L'admin rédige depuis
+  l'application un règlement que tous les joueurs peuvent lire.
+- **Contenu attendu** :
+  - règles de la compétition (Race, saisons, barème, bonus, validation des matchs) ;
+  - règles d'utilisation de l'outil (déclarer honnêtement, pseudo, comportement) ;
+  - partie RGPD : qui traite les données (le club), lesquelles, pourquoi, combien de temps, comment exercer ses droits
+    (l'espace « Mes données », EV-11, en est le moyen).
+- **Qui** : admin (rédige, modifie) ; joueurs et parents (lisent).
+- **Support** : rédaction sur ordinateur ; lecture sur les deux.
+- **Fréquence** : rédaction ponctuelle (début de saison) ; consultation à tout moment.
+- **Aujourd'hui** : aucun règlement dans l'application. `docs/donnees-et-securite.md` décrit les données pour les
+  administrateurs seulement.
+- **Accès joueur** : un **onglet « Règlement »** dans le portail joueur (navigation principale), pour le consulter à
+  tout moment.
+- **Exemple** : l'admin rédige le règlement 2027 ; AceDuMatin l'ouvre depuis l'onglet « Règlement » du portail
+  joueur, un parent depuis la page de connexion.
+- **Critère de réussite** : _à définir_.
+- **Échéance** : _à définir_.
+- **Priorité** : _à définir_.
+- **Effet sur la saison en cours** : aucun.
+- **Conflit §7** : non, tant que le texte ne contient aucune donnée personnelle (rappel affiché à la rédaction,
+  comme pour les noms de groupe).
+- **Questions ouvertes** :
+  - Un seul règlement pour le club, ou un par saison (le barème change d'une saison à l'autre) ?
+  - Mise en forme : texte simple avec titres et listes (Markdown), sans image ?
+  - Faut-il une acceptation par le joueur (à la première connexion, ou à chaque nouvelle version), avec la date
+    d'acceptation conservée ?
+  - Fournir un modèle prérempli (partie RGPD notamment) que l'admin adapte à son club ?
+  - Lisible sans être connecté (page publique liée depuis la connexion) ?
 
 ## 6. Priorisation
 
@@ -152,6 +239,10 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 | EV-10 | Photos de profil | | | | |
 | EV-11 | Espace RGPD par joueur | | | | |
 | EV-12 | Envoi du mot de passe par e-mail | | | | |
+| EV-13 | Bonus victoire finale d'un tournoi | | | | |
+| EV-14 | Classements individuels par catégorie (matchs libres mis de côté) | | | | |
+| EV-15 | Validation automatique des matchs, réglable par saison | | | | |
+| EV-16 | Règlement rédigé par l'admin (compétition, utilisation, RGPD) | | | | |
 | | | | | | |
 
 L'effort est estimé **après** le rendez-vous ; ne pas s'engager sur un délai en séance.

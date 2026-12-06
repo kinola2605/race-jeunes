@@ -91,6 +91,10 @@ export interface ScoredEntry {
   walkover?: boolean;
   /** nom du tournoi tel que saisi, null hors tournoi (FR-600) */
   tournament?: string | null;
+  /** match marqué « Finale » (spec 022, FR-2200) */
+  final?: boolean;
+  /** instant de validation (ms) : départage les finales en double, la première validée compte (FR-2203) */
+  validatedAt?: number;
 }
 
 export interface TournamentBonus {
@@ -100,14 +104,34 @@ export interface TournamentBonus {
   points: number;
 }
 
+/** Finale retenue pour un joueur dans un tournoi (spec 022). */
+export interface RetainedFinal {
+  /** nom affiché (graphie du match retenu) */
+  name: string;
+  won: boolean;
+  walkover: boolean;
+}
+
+export interface TitleBonus {
+  name: string;
+  /** true : titre ; false : finale perdue */
+  won: boolean;
+  points: number;
+}
+
 export interface Standing {
   playerId: string;
   matchPoints: number;
-  /** assiduité + tournois */
+  /** assiduité + tournois + titres */
   bonus: number;
   assiduityBonus: number;
   tournamentBonus: number;
   tournaments: TournamentBonus[];
+  /** spec 022 : bonus titre et finales qui l'ont rapporté */
+  titleBonus: number;
+  titles: TitleBonus[];
+  /** titres de la saison (finales gagnées retenues), que la règle soit active ou non (FR-2207) */
+  titleCount: number;
   points: number;
   matches: number;
   wins: number;
@@ -133,6 +157,64 @@ export function tournamentBonusFor(rules: RuleSet, wins: number): number {
   return (wins - t.fromWins + 1) * t.points;
 }
 
+/** Bonus d'une finale retenue (FR-2202, C-2205) : le titre compte même par forfait, pas la finale perdue par forfait. */
+export function titleBonusFor(rules: RuleSet, final: { won: boolean; walkover: boolean }): number {
+  const t = rules.title;
+  if (!t) return 0;
+  if (final.won) return t.points;
+  return final.walkover ? 0 : t.finalistPoints;
+}
+
+const displayName = (name: string) => name.trim().replace(/\s+/g, " ");
+
+/**
+ * Finales retenues par joueur puis par tournoi (FR-2203) : une seule par tournoi, la première validée
+ * (à défaut d'instant de validation, la première reçue).
+ */
+export function retainedFinals(entries: readonly ScoredEntry[]): Map<string, Map<string, RetainedFinal>> {
+  const finals = entries
+    .map((entry, index) => ({ entry, index, key: entry.final ? tournamentKey(entry.tournament) : null }))
+    .filter((f) => f.key !== null)
+    .sort((x, y) => (x.entry.validatedAt ?? 0) - (y.entry.validatedAt ?? 0) || x.index - y.index);
+  const byPlayer = new Map<string, Map<string, RetainedFinal>>();
+  for (const { entry, key } of finals) {
+    const mine = byPlayer.get(entry.playerId) ?? new Map<string, RetainedFinal>();
+    byPlayer.set(entry.playerId, mine);
+    if (mine.has(key!)) continue;
+    mine.set(key!, { name: displayName(entry.tournament!), won: entry.result === "WIN", walkover: entry.walkover === true });
+  }
+  return byPlayer;
+}
+
+export interface FinalMatch {
+  matchId: string;
+  /** joueurs du club concernés par le match */
+  playerIds: readonly string[];
+  tournament: string | null;
+}
+
+export interface FinalConflict {
+  playerId: string;
+  tournament: string;
+  matchIds: string[];
+}
+
+/** Joueurs ayant plusieurs matchs « Finale » dans un même tournoi (FR-2203), dans l'ordre reçu. */
+export function finalConflicts(finals: readonly FinalMatch[]): FinalConflict[] {
+  const groups = new Map<string, FinalConflict>();
+  for (const f of finals) {
+    const key = tournamentKey(f.tournament);
+    if (!key) continue;
+    for (const playerId of f.playerIds) {
+      const id = `${playerId}|${key}`;
+      const g = groups.get(id) ?? { playerId, tournament: displayName(f.tournament!), matchIds: [] };
+      g.matchIds.push(f.matchId);
+      groups.set(id, g);
+    }
+  }
+  return [...groups.values()].filter((g) => g.matchIds.length > 1);
+}
+
 /** Agrège les points des matchs validés par joueur et ajoute les bonus d'assiduité et de tournoi. */
 export function aggregate(rules: RuleSet, playerIds: readonly string[], entries: readonly ScoredEntry[]): Standing[] {
   const byPlayer = new Map<string, Standing>();
@@ -145,6 +227,9 @@ export function aggregate(rules: RuleSet, playerIds: readonly string[], entries:
       assiduityBonus: 0,
       tournamentBonus: 0,
       tournaments: [],
+      titleBonus: 0,
+      titles: [],
+      titleCount: 0,
       points: 0,
       matches: 0,
       wins: 0,
@@ -164,19 +249,27 @@ export function aggregate(rules: RuleSet, playerIds: readonly string[], entries:
     const key = tournamentKey(entry.tournament);
     if (key && entry.result === "WIN" && !entry.walkover) {
       const byKey = tournamentWins.get(entry.playerId)!;
-      const t = byKey.get(key) ?? { name: entry.tournament!.trim().replace(/\s+/g, " "), wins: 0 };
+      const t = byKey.get(key) ?? { name: displayName(entry.tournament!), wins: 0 };
       t.wins += 1;
       byKey.set(key, t);
     }
   }
+  const finals = retainedFinals(entries);
   for (const row of byPlayer.values()) {
+    const mine = [...(finals.get(row.playerId)?.values() ?? [])];
+    row.titleCount = mine.filter((f) => f.won).length;
+    row.titles = mine
+      .map((f) => ({ name: f.name, won: f.won, points: titleBonusFor(rules, f) }))
+      .filter((t) => t.points > 0)
+      .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, "fr"));
+    row.titleBonus = row.titles.reduce((sum, t) => sum + t.points, 0);
     row.assiduityBonus = rules.assiduity ? Math.floor(row.matches / rules.assiduity.every) * rules.assiduity.points : 0;
     row.tournaments = [...tournamentWins.get(row.playerId)!.values()]
       .map((t) => ({ ...t, points: tournamentBonusFor(rules, t.wins) }))
       .filter((t) => t.points > 0)
       .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, "fr"));
     row.tournamentBonus = row.tournaments.reduce((sum, t) => sum + t.points, 0);
-    row.bonus = row.assiduityBonus + row.tournamentBonus;
+    row.bonus = row.assiduityBonus + row.tournamentBonus + row.titleBonus;
     row.points = row.matchPoints + row.bonus;
   }
   return [...byPlayer.values()];

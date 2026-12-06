@@ -458,6 +458,15 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
                     <span className="num">{t.points}</span>
                   </div>
                 ))}
+                {/* spec 022, FR-2206 */}
+                {detailRow.titles.map((t) => (
+                  <div className="calc-row" key={`titre-${t.name}`}>
+                    <span>
+                      {t.won ? "Titre" : "Finale"} — {t.name}
+                    </span>
+                    <span className="num">{t.points}</span>
+                  </div>
+                ))}
                 <div className="calc-row calc-total">
                   <span>Total</span>
                   <span className="num">{detailRow.points} pts</span>

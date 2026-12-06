@@ -1,10 +1,13 @@
 import "server-only";
 import type { MatchKind, Prisma } from "@prisma/client";
-import { isRanking, parseScore, tournamentKey } from "@/scoring";
+import { checkMatchScore, isRanking, parseScore, tournamentKey } from "@/scoring";
 import { choiceFilter, dateFilter, paginate, textFilter, type ListState } from "@/listing";
 import { UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
 import { computeEntries, latestPublished, referenceRanking } from "./scoring";
 import { assertWritable } from "./seasons";
+
+/** Spec 022, cas limite « Finale déclarée sans nom de tournoi ». */
+export const FINAL_WITHOUT_TOURNAMENT = "Une finale appartient à un tournoi : indiquez son nom.";
 
 export interface DeclareMatchInput {
   seasonId: string;
@@ -20,6 +23,8 @@ export interface DeclareMatchInput {
   score?: string;
   /** nom du tournoi, vide = hors tournoi (spec 006) */
   tournament?: string;
+  /** match marqué « Finale » (spec 022) : seulement pour un match de tournoi */
+  final?: boolean;
   validateNow?: boolean;
 }
 
@@ -35,13 +40,17 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
 
   let score: string | null = null;
   if (input.kind !== "WALKOVER") {
-    const parsed = parseScore(input.score ?? "");
+    const parsed = parseScore(input.score ?? "", { lastSetInProgress: input.kind === "RETIREMENT" });
     if (!parsed.ok) throw new UserError(parsed.error);
+    const coherent = checkMatchScore(parsed.sets, input.kind === "RETIREMENT" ? "RETIREMENT" : "NORMAL", input.result);
+    if (!coherent.ok) throw new UserError(coherent.error);
     score = parsed.normalized;
   }
 
   const tournament = (input.tournament ?? "").trim().replace(/\s+/g, " ") || null;
   if (tournament !== null && (tournament.length < 2 || tournament.length > 80)) throw new UserError("Nom du tournoi : 2 à 80 caractères.");
+  const isFinal = input.final === true;
+  if (isFinal && tournament === null) throw new UserError(FINAL_WITHOUT_TOURNAMENT);
 
   let playerBId: string | null = null;
   let externalLabel: string | null = null;
@@ -79,12 +88,19 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
         score,
         kind: input.kind,
         tournament,
+        isFinal,
         createdById: actor.id,
       },
       include: { playerA: true, playerB: true },
     });
     const label = `${match.playerA.pseudo} vs ${match.playerB?.pseudo ?? "Ext. " + externalLabel}`;
-    if (isAdmin) await audit(tx, actor, "Match", "Match saisi", label, { season: season.slug, score, tournament });
+    // Saisie de l'admin ou déclaration d'un joueur : les deux figurent au journal.
+    await audit(tx, actor, "Match", isAdmin ? "Match saisi" : "Match déclaré", label, {
+      season: season.slug,
+      score,
+      tournament,
+      ...(isFinal ? { final: "oui" } : {}),
+    });
     if (isAdmin && input.validateNow) await validateInTx(tx, actor, match.id);
     return match.id;
   });

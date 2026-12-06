@@ -274,6 +274,15 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
                   : "Reprenez le nom déjà utilisé par les autres joueurs du tournoi."}
               </p>
               <PiiNotice id="tournament-pii" />
+              {/* spec 022, FR-2200 : visible seulement pour un match de tournoi */}
+              <label className="check mt-2">
+                <input type="checkbox" name="final" aria-describedby="final-hint" /> C&apos;était la finale
+              </label>
+              <p className="hint" id="final-hint">
+                {season.rules?.title
+                  ? `Bonus titre : +${season.rules.title.points} pts pour le vainqueur${season.rules.title.finalistPoints > 0 ? `, +${season.rules.title.finalistPoints} pts pour le finaliste` : ""}.`
+                  : "Une seule finale par tournoi."}
+              </p>
             </>
           ) : null}
         </div>

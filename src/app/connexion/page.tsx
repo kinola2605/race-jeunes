@@ -11,11 +11,12 @@ export const dynamic = "force-dynamic";
 
 /**
  * E01 — page publique, centrée dans la fenêtre (spec 017). Aucun lien d'inscription (FR-002).
- * Sans admin, renvoi vers l'installation (spec 016).
+ * Sans admin, renvoi vers l'installation (spec 016). Une session au mot de passe temporaire n'y renvoie pas.
  */
 export default async function ConnexionPage() {
   const user = await getSessionUser();
-  if (user) redirect(user.mustChangePassword ? "/mot-de-passe" : user.role === "ADMIN" ? "/admin" : "/accueil");
+  // Session au mot de passe temporaire : la mire reste accessible (mot de passe temporaire oublié, autre compte).
+  if (user && !user.mustChangePassword) redirect(user.role === "ADMIN" ? "/admin" : "/accueil");
   if (await needsInstallation()) redirect("/installation");
   const brand = await getBrand();
   return (

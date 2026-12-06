@@ -8,6 +8,7 @@ import { listTags } from "@/server/services/accounts";
 import { assignGroupAction, setStatusAction, updatePlayerAction } from "@/app/actions/admin";
 import { setMatchGoalAction } from "@/app/actions/goals";
 import { goalsOfPlayer } from "@/server/services/goals";
+import { titlesOfPlayer } from "@/server/services/finals";
 import { mentalOfPlayer } from "@/server/services/mental";
 import { MentalProfileCard, type MentalSeason } from "@/components/mental-profile";
 import { GOAL_MAX } from "@/goals/goals";
@@ -28,6 +29,9 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 
 /** E08a (détail) — FR-023 à FR-025, FR-1400 à FR-1406 */
+/** Spec 022, FR-2207 : « · 2 titres » */
+const titleLabel = (n: number) => ` · ${n} titre${n > 1 ? "s" : ""}`;
+
 export default async function JoueurPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erreur?: string; saison?: string; onglet?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -45,9 +49,10 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
   const tab: TabKey = TABS.find((t) => t.key === sp.onglet)?.key ?? "profil";
   const base = `/admin/joueurs/${user.id}`;
   // FR-1405 : chaque onglet ne charge que ses données
-  const [tags, goals, mental] = await Promise.all([
+  const [tags, goals, titles, mental] = await Promise.all([
     tab === "profil" ? listTags() : [],
     tab === "saisons" ? goalsOfPlayer(user.id, user.enrollments) : null,
+    tab === "saisons" ? titlesOfPlayer(user.id, user.enrollments.map((e) => e.seasonId)) : null,
     tab === "mental" ? mentalOfPlayer(user.id, played.map((e) => e.seasonId)) : null,
   ]);
   const mentalSeasons: MentalSeason[] = mental ? played.map((e) => ({ slug: e.season.slug, title: e.season.title, ...mental.get(e.seasonId)! })) : [];
@@ -172,6 +177,8 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
                           </Link>
                           <div className="item-meta">
                             départ {e.startingRanking}
+                            {/* spec 022, FR-2207 */}
+                            {e.season.status !== "DRAFT" ? titleLabel(titles?.get(e.seasonId) ?? 0) : null}
                             {e.season.groups.length > 0 ? (
                               <>
                                 {" · groupe "}

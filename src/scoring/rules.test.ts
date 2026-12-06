@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PRESET_2026,
+  checkMatchScore,
   emptyRuleSet,
   formatGap,
   invertScore,
@@ -145,6 +146,59 @@ describe("parseScore (FR-108)", () => {
   });
 });
 
+describe("checkMatchScore : cohérence du match entier (FR-108)", () => {
+  const check = (raw: string, kind: "NORMAL" | "RETIREMENT", result: "WIN" | "LOSS") => {
+    const r = parseScore(raw, { lastSetInProgress: kind === "RETIREMENT" });
+    if (!r.ok) return r;
+    return checkMatchScore(r.sets, kind, result);
+  };
+
+  it.each([
+    ["6/4 6/3", "WIN"],
+    ["7/6 7/5", "WIN"],
+    ["6/4 3/6 10-8", "WIN"],
+    ["4/6 6/3 8-10", "LOSS"],
+    ["6/4 3/6 7/5", "WIN"],
+    ["2/6 6/7", "LOSS"],
+  ] as const)("match joué « %s » (%s) accepté", (raw, result) => {
+    expect(check(raw, "NORMAL", result)).toEqual({ ok: true });
+  });
+
+  it.each([
+    ["6/4", "WIN", "Score incomplet : il faut deux sets gagnants."],
+    ["6/4 3/6", "WIN", "Un set partout : ajoutez le 3e set ou le super tie-break."],
+    ["6/4 6/3 6/2", "WIN", "Set 3 en trop : le match était déjà gagné en 2 sets."],
+    ["2/6 3/6", "WIN", "Le score indique une défaite, mais le résultat choisi est une victoire."],
+    ["6/2 6/3", "LOSS", "Le score indique une victoire, mais le résultat choisi est une défaite."],
+  ] as const)("match joué « %s » (%s) refusé", (raw, result, error) => {
+    expect(check(raw, "NORMAL", result)).toEqual({ ok: false, error });
+  });
+
+  it("refuse un set interrompu quand le match est allé à son terme", () => {
+    expect(check("6/4 3/2", "NORMAL", "WIN")).toEqual({ ok: false, error: "Set 2 invalide : « 3/2 »." });
+  });
+
+  it.each([
+    ["3/2", "WIN"],
+    ["6/4 3/2", "WIN"],
+    ["6/4 6/6", "LOSS"],
+    ["6/4 3/6 1/0", "WIN"],
+  ] as const)("abandon « %s » accepté (set interrompu)", (raw, result) => {
+    expect(check(raw, "RETIREMENT", result)).toEqual({ ok: true });
+  });
+
+  it("refuse un abandon dont le score montre un match terminé", () => {
+    expect(check("6/4 6/3", "RETIREMENT", "WIN")).toEqual({
+      ok: false,
+      error: "Abandon : le score indique un match terminé. Choisissez « Match joué ».",
+    });
+  });
+
+  it("refuse un set interrompu au-delà de 6 jeux", () => {
+    expect(check("8/3", "RETIREMENT", "WIN")).toEqual({ ok: false, error: "Set 1 invalide : « 8/3 »." });
+  });
+});
+
 describe("bonus tournoi dans le barème (spec 006)", () => {
   it("un barème antérieur sans la règle est lu comme désactivé", () => {
     const legacy: Partial<RuleSet> = emptyRuleSet();
@@ -157,5 +211,28 @@ describe("bonus tournoi dans le barème (spec 006)", () => {
     expect(validateRuleSet({ ...emptyRuleSet(), tournament: { fromWins: 2, points: 10 } }).ok).toBe(true);
     expect(validateRuleSet({ ...emptyRuleSet(), tournament: { fromWins: 1, points: 10 } }).ok).toBe(false);
     expect(validateRuleSet({ ...emptyRuleSet(), tournament: { fromWins: 21, points: 10 } }).ok).toBe(false);
+  });
+});
+
+describe("bonus titre dans le barème (spec 022)", () => {
+  it("FR-2201 : désactivé par défaut ; un barème antérieur sans la règle est lu comme désactivé", () => {
+    expect(emptyRuleSet().title).toBeNull();
+    const legacy: Partial<RuleSet> = emptyRuleSet();
+    delete legacy.title;
+    const r = validateRuleSet(legacy);
+    expect(r.ok && r.rules.title).toBeNull();
+  });
+
+  it("FR-2201 : T et F entre 0 et 1000, entiers", () => {
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 50, finalistPoints: 20 } }).ok).toBe(true);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 0, finalistPoints: 0 } }).ok).toBe(true);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 1001, finalistPoints: 0 } }).ok).toBe(false);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 50, finalistPoints: -1 } }).ok).toBe(false);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { points: 2.5, finalistPoints: 0 } }).ok).toBe(false);
+  });
+
+  it("F vaut 0 s'il est omis", () => {
+    const r = validateRuleSet({ ...emptyRuleSet(), title: { points: 50 } });
+    expect(r.ok && r.rules.title).toEqual({ points: 50, finalistPoints: 0 });
   });
 });
