@@ -4,6 +4,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.18.1] — 2026-12-06
+
+### Corrections — Couleurs des groupes (spec 021)
+- La couleur d'un groupe se choisit maintenant **en cliquant sur une pastille de couleur**, et non plus dans une
+  liste de noms ; sur la page de la saison, le choix est enregistré dès le clic.
+- Les groupes créés avant la v1.17.0 restaient sans couleur : ils prennent désormais la couleur de leur nom
+  (« Jaune », « Bleu »…), ou une couleur de la palette.
+- Le **classement** (par groupe, général et des équipes) est maintenant dans le **menu de l'admin**. Sur la page
+  d'une saison, chaque groupe mène à son classement, et un lien « Voir le classement par groupe » y conduit.
+
+### Technique — Couleurs des groupes (spec 021)
+- **Migration** `20261205230000_group_color_backfill` : couleur automatique des groupes sans couleur.
+
 ## [1.18.0] — 2026-12-05
 
 ### Nouveautés — Filtrer, trier et paginer toutes les listes (spec 020)

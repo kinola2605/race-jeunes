@@ -814,7 +814,25 @@ form[data-js] .list-submit { display: none; }
 .group-pill { display: inline-flex; align-items: center; max-width: 100%; min-height: 22px; padding: 1px 9px; border: var(--hairline) solid var(--field-border); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; background: transparent; color: var(--text); }
 .group-pill[data-color="aucune"] { font-weight: 500; color: var(--text-muted); }
 .group-dot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; border: var(--hairline) solid var(--field-border); }
-.group-color-select { width: auto; min-width: 9.5rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); cursor: pointer; }
+.swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.swatch-dot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: var(--hairline) solid var(--field-border); font-size: var(--fs-xs); font-weight: 700; color: var(--text); transition: transform var(--dur-fast); }
+.swatch-dot[data-color="auto"] { border-style: dashed; }
+.swatch-dot[data-color="aucune"] { background: linear-gradient(135deg, transparent 46%, var(--text-subtle) 46%, var(--text-subtle) 54%, transparent 54%); }
+.swatch input:checked + .swatch-dot { outline: var(--thick) solid var(--text); outline-offset: 3px; transform: scale(1.08); }
+.swatch input:focus-visible + .swatch-dot { outline: var(--thick) solid var(--focus); outline-offset: 3px; }
+.swatch-dot[data-color="jaune"] { background: var(--group-jaune); }
+.swatch-dot[data-color="orange"] { background: var(--group-orange); }
+.swatch-dot[data-color="rouge"] { background: var(--group-rouge); }
+.swatch-dot[data-color="rose"] { background: var(--group-rose); }
+.swatch-dot[data-color="violet"] { background: var(--group-violet); }
+.swatch-dot[data-color="bleu"] { background: var(--group-bleu); }
+.swatch-dot[data-color="turquoise"] { background: var(--group-turquoise); }
+.swatch-dot[data-color="vert"] { background: var(--group-vert); }
+.swatch-dot[data-color="marron"] { background: var(--group-marron); }
+.swatch-dot[data-color="noir"] { background: var(--group-noir); }
+.swatch-dot[data-color="blanc"] { background: var(--group-blanc); }
 .group-pill[data-color="jaune"] { background: var(--group-jaune); color: var(--group-jaune-ink); }
 .group-dot[data-color="jaune"] { background: var(--group-jaune); }
 .group-pill[data-color="orange"] { background: var(--group-orange); color: var(--group-orange-ink); }
@@ -838,3 +856,5 @@ form[data-js] .list-submit { display: none; }
 .group-pill[data-color="blanc"] { background: var(--group-blanc); color: var(--group-blanc-ink); }
 .group-dot[data-color="blanc"] { background: var(--group-blanc); }
 .group-pill-lg { min-height: 26px; padding: 2px 12px; font-size: var(--fs-sm); }
+/* spec 021 : ligne d'un groupe (nom + pastilles) pleine largeur sur mobile, les commandes passent dessous */
+.group-edit { flex: 1 1 22rem; min-width: min(100%, 22rem); }

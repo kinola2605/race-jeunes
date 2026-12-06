@@ -1,6 +1,6 @@
 # Spécification — Couleurs des groupes
 
-**Branche** `feat/021-couleurs-groupes` · **Créée** 2026-12-05 · **Statut** Déployée (v1.17.0, 2026-12-05) — décisions
+**Branche** `feat/021-couleurs-groupes` · **Créée** 2026-12-05 · **Statut** Déployée (v1.17.0, corrigée en v1.18.1, 2026-12-06) — décisions
 C-01 à C-06 prises par défaut (préférence d'autonomie du mainteneur), à valider · **Plan** [plan.md](plan.md) · **Origine**
 demande du mainteneur : « pouvoir mettre des couleurs sur les noms des groupes »
 
@@ -42,7 +42,7 @@ d'un coup d'œil, l'affichage du podium à la remise des prix gagne en lisibilit
 | ID | Exigence | Écran |
 |---|---|---|
 | FR-2100 | La couleur d'un groupe se choisit dans une **palette fermée de 11 couleurs**, dans cet ordre : Jaune, Orange, Rouge, Rose, Violet, Bleu, Turquoise, Vert, Marron, Noir, Blanc (voir C-01 ; le blanc vient en dernier car il ressemble à « sans couleur »). Chaque couleur a un fond et une encre de texte qui garantissent un contraste **≥ 4,5:1** et un fond visible dans les **deux thèmes** (clair et sombre). Un groupe peut aussi être **« Sans couleur »** : il s'affiche alors comme en v1.16. Deux groupes d'une saison **peuvent** avoir la même couleur (C-04). | — |
-| FR-2101 | Sur la page d'une saison, la carte **« Groupes »** montre chaque groupe sur sa pastille de couleur et permet, sur la même ligne que le renommage, de **choisir sa couleur** dans la palette ou « Sans couleur » (bouton « Modifier » : nom et couleur enregistrés ensemble). Le formulaire « Nouveau groupe » comporte le même choix, avec une option **« Automatique »** sélectionnée par défaut. | Saison (admin) |
+| FR-2101 | Sur la page d'une saison, la carte **« Groupes »** montre chaque groupe sur sa pastille de couleur et permet de **choisir sa couleur en cliquant sur une pastille de couleur** (une pastille par couleur de la palette, plus « Sans couleur ») : le choix est enregistré dès le clic (v1.18.1, retour du mainteneur : « je vois des noms, alors que j'avais demandé de choisir des couleurs »). Le formulaire « Nouveau groupe » comporte les mêmes pastilles, avec **« Automatique »** (pastille « A ») sélectionnée par défaut. | Saison (admin) |
 | FR-2102 | **Couleur automatique** (C-02) : un nouveau groupe dont le nom contient un nom de couleur de la palette (« Orange », « les Verts », « Groupe bleu », casse et accents ignorés, y compris au pluriel et au féminin) prend cette couleur ; sinon, il prend la **première couleur de la palette encore inutilisée** dans la saison ; si toutes sont prises, la première de la palette. Le choix explicite de l'admin l'emporte toujours. | Saison (admin), Nouvelle saison |
 | FR-2103 | Dans le formulaire **« Nouvelle saison »**, chaque ligne de la section « Groupes » (FR-1904) a son choix de couleur (« Automatique » par défaut, appliqué ligne après ligne selon FR-2102). Le pré-remplissage depuis une saison existante (FR-1905) **reprend les couleurs** de ses groupes. | Nouvelle saison |
 | FR-2104 | Les couleurs se modifient tant que la saison est **en brouillon ou ouverte** (règle FR-1903, vérifiée côté serveur) ; en saison clôturée ou archivée, elles s'affichent en lecture seule. Le serveur **refuse toute valeur hors palette**. | — |
@@ -54,9 +54,10 @@ d'un coup d'œil, l'affichage du podium à la remise des prix gagne en lisibilit
 |---|---|---|
 | FR-2110 | Partout où le nom d'un groupe s'affiche à l'écran, il apparaît sur une **pastille** de la couleur du groupe (fond de la couleur, texte en encre contrastée, liseré pour rester visible sur un fond de même teinte). Les puces de sélection du classement (FR-1920) affichent une **pastille ronde** de la couleur devant le nom, la puce sélectionnée gardant son style actuel. | Tous |
 | FR-2111 | Écrans concernés : puces « Groupe » du classement, pastille du groupe de chaque joueur au classement **« Général »**, et détail du calcul ; **classement des équipes** (FR-1941, nom de chaque équipe) ; accueil du joueur (groupe et équipe) ; « Mes saisons » ; Engagements (colonne groupe et filtres) ; fiche joueur, onglet Saisons ; carte Groupes de la saison. Les listes déroulantes natives (choix d'un groupe dans un formulaire) restent en texte. | Tous |
-| FR-2112 | **Accessibilité** : la couleur n'est jamais le seul porteur d'information — le **nom du groupe est toujours écrit** sur la pastille ; la pastille ronde des puces est décorative (masquée aux lecteurs d'écran). Le choix de couleur est un champ étiqueté, utilisable au clavier, qui nomme chaque couleur en toutes lettres. | Tous |
+| FR-2112 | **Accessibilité** : la couleur n'est jamais le seul porteur d'information — le **nom du groupe est toujours écrit** sur la pastille ; la pastille ronde des puces est décorative (masquée aux lecteurs d'écran). Le choix de couleur est un groupe de boutons radio étiqueté, utilisable au clavier (flèches), chaque pastille portant le nom de sa couleur pour les lecteurs d'écran et au survol. | Tous |
 | FR-2113 | Les couleurs des groupes sont **indépendantes des couleurs du site** (spec 004) : changer la charte du club ne change pas les couleurs des groupes. | — |
 | FR-2114 | L'**export CSV** (FR-1932, FR-1943) et l'**espace RGPD** (FR-1934) sont inchangés : la couleur n'est ni une donnée personnelle ni utile dans un tableur (C-05). | — |
+| FR-2115 | **Accès au classement par groupe** (v1.18.1, retour du mainteneur : « je ne trouve pas l'endroit pour consulter le classement par groupe ») : le menu de l'admin comporte **« Classement »** ; sur la carte Groupes, chaque pastille de groupe mène au classement de ce groupe, et un lien « Voir le classement par groupe » ouvre le classement de la saison. | Menu, Saison (admin) |
 
 ## 5. Critères d'acceptation (Given / When / Then)
 
@@ -73,8 +74,8 @@ d'un coup d'œil, l'affichage du podium à la remise des prix gagne en lisibilit
    de changement de couleur est refusée par le serveur.
 6. **Given** une requête qui envoie la couleur « #ff0000 » ou « fuchsia », **then** elle est refusée et rien n'est
    modifié.
-7. **Given** une saison créée avant cette version, **then** ses groupes sont « Sans couleur » et s'affichent
-   comme avant, jusqu'à ce que l'admin leur choisisse une couleur.
+7. **Given** une saison créée avant cette version avec les groupes « Jaune », « Bleu » et « Compétition », **then**
+   après la mise à jour Jaune est jaune, Bleu est bleu, et Compétition reçoit une couleur de la palette.
 
 ## 6. Cas limites
 
@@ -106,7 +107,7 @@ Prises par défaut le 2026-12-05 (préférence du mainteneur : avancer sans ques
 | C-03 | Renommer un groupe change-t-il sa couleur ? | **Non** : la couleur est un choix de l'admin, l'automatique ne joue qu'à la création. | Recalculer à chaque renommage : écraserait un choix explicite. |
 | C-04 | Deux groupes peuvent-ils avoir la même couleur ? | **Oui** : l'automatique évite les doublons tant que la palette le permet, mais un club peut vouloir deux groupes verts (« Vert 1 », « Vert 2 »). | Couleur unique par saison : bloquant au-delà de 11 groupes (20 permis). |
 | C-05 | Couleur dans l'export et l'espace RGPD ? | **Non** : sans intérêt dans un tableur, et ce n'est pas une donnée personnelle. | Colonne « Couleur » dans le CSV. |
-| C-06 | Groupes existants (saisons créées en v1.16) ? | **« Sans couleur »** après la mise à jour, aucune reprise automatique : la migration reste additive et l'admin choisit. | Colorer automatiquement d'après le nom : modifierait des saisons en cours sans action de l'admin. |
+| C-06 | Groupes existants (saisons créées en v1.16) ? | **Révisée en v1.18.1** : ils reçoivent leur couleur automatique (celle du nom, sinon une couleur selon leur position), par la migration `20261205230000_group_color_backfill`. La v1.17.0 les laissait « Sans couleur » : le mainteneur n'a vu aucune couleur sur ses groupes « Jaune », « Bleu », « Rouge ». | Laisser « Sans couleur » (choix initial, écarté à l'usage). |
 
 ## 9. Impacts (pour le plan)
 
