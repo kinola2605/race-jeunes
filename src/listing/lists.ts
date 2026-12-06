@@ -140,6 +140,7 @@ export const AUDIT_TYPES = [
   "Sécurité",
   "Export",
   "Apparence",
+  "Règlement",
 ] as const;
 
 export const auditList: ListDef<unknown> = {

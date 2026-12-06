@@ -6,7 +6,7 @@ des matchs, tu gagnes des points, tu montes au classement.
 **Sommaire** : [Se connecter](#1-se-connecter) · [Installer l'appli](#2-installer-lappli-sur-le-téléphone) ·
 [Accueil](#3-laccueil) · [Déclarer un match](#4-déclarer-un-match) · [Classement](#5-le-classement) ·
 [Mes matchs et mes points](#6-mes-matchs-et-mes-points) · [Mon compte](#7-mon-compte) ·
-[Questions](#8-questions-fréquentes)
+[Règlement](#8-le-règlement-du-club) · [Questions](#9-questions-fréquentes)
 
 ## 1. Se connecter
 
@@ -132,12 +132,24 @@ Touche ton pseudo, en haut de l'écran.
   l'historique des versions. Après une mise à jour, un **point** sur ton avatar te le signale, jusqu'à ce que
   tu aies ouvert la page.
 - **Mes données** : la liste de ce que l'application enregistre sur toi, et un bouton **« Télécharger mes
-  données »** pour tout récupérer dans un fichier.
+  données »** pour tout récupérer dans un fichier, et un lien vers la partie du règlement qui explique comment
+  le club traite tes données.
 - **Se déconnecter**, en bas de la page.
 
 Ton pseudo et ton classement sont gérés par le club : demande-lui s'il y a une erreur.
 
-## 8. Questions fréquentes
+## 8. Le règlement du club
+
+L'onglet **Règlement** (« Règles » sur le téléphone) affiche le règlement de la Race écrit par le club : les
+règles de la compétition, comment utiliser l'application, et ce que le club fait de tes données. La version et
+sa date sont indiquées en haut, et le bouton **Imprimer** en donne une version papier.
+
+Quand le club change le règlement, un bandeau **« Le règlement du club a été mis à jour »** s'affiche sur ton
+accueil ; il disparaît dès que tu as ouvert l'onglet.
+
+Tes parents peuvent le lire **sans compte** : lien **« Lire le règlement du club »** sur la page de connexion.
+
+## 9. Questions fréquentes
 
 **Mon match n'apparaît pas dans mes points.** Il est sûrement encore « en attente ». Seuls les matchs validés
 comptent.

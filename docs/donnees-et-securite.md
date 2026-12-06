@@ -16,6 +16,7 @@ pas de date de naissance, pas de photo. C'est le principe III de la
 | Points | Par match, avec le détail du calcul |
 | Journal d'audit | Actions d'administration et actions sur le compte |
 | Sessions | Date de création et d'expiration ; le jeton n'est conservé que sous forme d'empreinte |
+| Règlement | Dernière version du règlement du club lue par le joueur (un numéro), pour le bandeau de mise à jour |
 
 ## 2. Ce qui n'est jamais enregistré
 
@@ -62,6 +63,13 @@ outille donc les droits ([spec 008](../specs/livrees/008-espace-rgpd/spec.md)) :
 | **Portabilité** | « Télécharger mes données » : un fichier JSON avec le compte, les saisons, les matchs vus par le joueur, ses points et leur détail, son journal, ses sessions. Jamais de mot de passe, de jeton, ni de donnée d'un autre joueur |
 | **Par l'admin** | Fiche joueur → onglet Compte → « Télécharger ses données (RGPD) », y compris pour un compte désactivé |
 | **Rectification, effacement** | Sur demande au club, qui corrige ou désactive le compte |
+
+Le **règlement du club** ([spec 025](../specs/025-reglement/spec.md)) comporte une partie « Vos données
+personnelles » que l'admin rédige à partir d'un modèle fidèle au présent document ; « Mes données » y renvoie.
+Le règlement est la seule page lisible sans connexion en plus de la connexion elle-même
+(`/reglement-du-club`) : elle ne montre que le texte publié. Ce texte est mis en forme sans HTML (sous-ensemble
+de Markdown rendu par des éléments React) : aucun script, aucune image, aucun lien autre que `https://` ou
+interne.
 
 Chacun ne télécharge que ses propres données (contrôle côté serveur) et chaque téléchargement est tracé au
 journal. Le club reste le responsable du traitement : c'est à lui d'informer les familles.

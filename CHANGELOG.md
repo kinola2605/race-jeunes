@@ -4,6 +4,30 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.21.0] — 2026-12-06
+
+### Nouveautés — Règlement du club (spec 025)
+- Un onglet **« Règlement »** dans le portail des joueurs : la version en vigueur, avec son numéro et sa date,
+  imprimable pour un affichage au club.
+- Le règlement se lit aussi **sans être connecté** : lien **« Lire le règlement du club »** sur la page de
+  connexion et sur l'écran du premier mot de passe, pour les parents et les nouveaux joueurs.
+- Quand le club publie une nouvelle version, le joueur voit sur son accueil le bandeau **« Le règlement du club a
+  été mis à jour »**, jusqu'à ce qu'il l'ouvre.
+- « Mes données » renvoie vers la partie **« Vos données personnelles »** du règlement.
+- L'admin rédige le règlement dans **Règlement** (menu de l'administration, ou « Mon compte » sur téléphone) :
+  mise en forme simple (titres, listes, gras, italique, liens), **aperçu**, brouillon, publication en
+  **versions numérotées** et historique consultable.
+- Un **modèle** en trois parties (la compétition, utiliser l'application, vos données personnelles) sert de
+  point de départ ; la publication est refusée tant qu'il reste des repères à remplacer (`[Nom du club]`…).
+
+### Technique — Règlement du club (spec 025)
+- **Migration** additive `20261206170000_club_rules` : tables `RulesVersion` et `RulesDraft`,
+  `User.rulesSeenVersion`.
+- Mise en forme par un sous-ensemble fermé de Markdown interprété dans `src/rules/markdown.ts` (module pur,
+  couvert à 100 %), rendu par des éléments React : aucun HTML, aucune image, liens `https://` ou internes
+  seulement. Aucune nouvelle dépendance.
+- Nouveau type de journal « Règlement » ; nouvelle page publique `/reglement-du-club` (liste du proxy).
+
 ## [1.20.0] — 2026-12-06
 
 ### Nouveautés — Validation automatique des matchs (spec 024)

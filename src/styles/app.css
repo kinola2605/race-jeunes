@@ -858,3 +858,36 @@ form[data-js] .list-submit { display: none; }
 .group-pill-lg { min-height: 26px; padding: 2px 12px; font-size: var(--fs-sm); }
 /* spec 021 : ligne d'un groupe (nom + pastilles) pleine largeur sur mobile, les commandes passent dessous */
 .group-edit { flex: 1 1 22rem; min-width: min(100%, 22rem); }
+
+/* ---------- spec 025 : règlement du club ---------- */
+.rules-text { max-width: 72ch; line-height: 1.6; overflow-wrap: anywhere; }
+.rules-text h2 { font-size: var(--fs-xl); font-weight: 700; margin: var(--s-8) 0 var(--s-3); scroll-margin-top: var(--s-8); }
+.rules-text h2:first-child { margin-top: 0; }
+.rules-text h3 { font-size: var(--fs-lg); font-weight: 600; margin: var(--s-6) 0 var(--s-2); scroll-margin-top: var(--s-8); }
+.rules-text p, .rules-text ul, .rules-text ol { margin: 0 0 var(--s-3); }
+.rules-text ul, .rules-text ol { padding-left: 1.5em; }
+.rules-text li + li { margin-top: var(--s-1, 4px); }
+.rules-text a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.rules-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-6); }
+.rules-panes { display: grid; gap: var(--s-4); }
+@media (min-width: 1024px) { .rules-panes { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.rules-toolbar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: var(--s-2); }
+.rules-toolbar .btn { min-width: 44px; min-height: 44px; }
+.rules-toolbar .strong { font-weight: 800; }
+.rules-toolbar .em { font-style: italic; font-family: serif; }
+.rules-input { min-height: 24rem; font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.5; }
+.rules-over { color: var(--error); font-weight: 600; }
+.rules-preview { max-height: 70vh; overflow: auto; }
+.rules-banner { margin-bottom: var(--s-4); }
+.rules-banner a { color: inherit; font-weight: 600; }
+/* libellé court de la barre du bas (C-2504) : le libellé complet reste sur grand écran */
+.nav-short { display: none; }
+@media (max-width: 1023px) { .appnav .nav-long.has-short { display: none; } .appnav .nav-short { display: inline; } .appnav li.nav-wide { display: none; } }
+@media print {
+  .rules-text { max-width: none; color: #000; }
+  .rules-text a { color: #000; }
+  .app-public .auth-note, .rules-actions { display: none !important; }
+}
+.auth-rules { margin: var(--s-4) 0 0; }
+.auth-rules a { display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); font-size: var(--fs-sm); font-weight: 500; color: var(--text); }
+.auth-rules .ic { width: 18px; height: 18px; color: var(--text-subtle); }

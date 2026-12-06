@@ -7,7 +7,7 @@ compte **Admin**.
 [Barème](#4-barème) · [Engagements](#5-engagements) · [Matchs](#6-matchs) · [Suivi](#7-suivi) ·
 [Exports et journal](#8-exports-et-journal) · [Apparence](#9-apparence-du-club) ·
 [Profil mental](#10-profil-mental) · [Données personnelles](#11-données-personnelles) ·
-[Questions fréquentes](#12-questions-fréquentes)
+[Règlement du club](#12-règlement-du-club) · [Questions fréquentes](#13-questions-fréquentes)
 
 <p align="center"><img src="assets/captures/admin-suivi.png" alt="Écran Suivi de l'admin" width="300"></p>
 
@@ -345,7 +345,34 @@ L'application enregistre un pseudo, un classement, des étiquettes, des matchs e
 
 Détail : [Données personnelles et sécurité](donnees-et-securite.md).
 
-## 12. Questions fréquentes
+## 12. Règlement du club
+
+**Règlement**, dans le menu de l'administration (sur téléphone : **Mon compte → Règlement du club**). Le club a
+un seul règlement, valable pour toutes les saisons ; les joueurs le lisent dans leur onglet **Règlement**, et
+les parents depuis la page de connexion, sans compte.
+
+- **Partir du modèle** (à la première rédaction) : trois parties prêtes à adapter, « La compétition »,
+  « Utiliser l'application » et « Vos données personnelles ». Remplacez chaque repère entre crochets
+  (`[Nom du club]`, `[adresse e-mail de contact du club]`, `[durée de conservation]`…) : la publication est
+  refusée tant qu'il en reste, avec leur liste.
+- **La partie données personnelles est une base** : elle décrit ce que l'application enregistre réellement,
+  mais c'est au club, responsable du traitement, de la relire (et de la faire relire s'il le souhaite) avant
+  de publier.
+- **Mise en forme** : les boutons de la barre d'outils écrivent la syntaxe pour vous — `# Titre`,
+  `## Sous-titre`, `- puce`, `1. élément`, `**gras**`, `*italique*`, `[texte](https://…)`, ou un lien
+  vers une page de l'application (adresse commençant par `/`). Pas d'image, pas de code HTML, pas de lien `http://`. L'**aperçu** montre le rendu
+  exact ; 30 000 caractères au plus.
+- **Aucune donnée personnelle** dans le règlement : ni nom, ni téléphone, ni adresse e-mail d'une personne ;
+  indiquez les coordonnées du club.
+- **Enregistrer le brouillon** garde le texte sans le montrer aux joueurs ; **Publier** crée une nouvelle
+  version numérotée et datée ; **Abandonner le brouillon** revient à la version en vigueur.
+- **Versions publiées** : chaque version reste consultable en lecture seule, et peut servir de point de départ
+  (« Repartir de cette version »).
+
+À chaque publication, les joueurs voient sur leur accueil « Le règlement du club a été mis à jour », jusqu'à ce
+qu'ils l'ouvrent. Le journal trace les brouillons, les publications et les abandons (type **Règlement**).
+
+## 13. Questions fréquentes
 
 **Un joueur a oublié son mot de passe.** Fiche du joueur → onglet Compte → réinitialiser. Il n'existe pas de « mot de passe
 oublié » automatique, puisque l'application ne connaît aucune adresse e-mail.

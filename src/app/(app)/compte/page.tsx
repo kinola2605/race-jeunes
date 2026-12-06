@@ -1,3 +1,4 @@
+import { PRIVACY_ANCHOR } from "@/rules/template";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -91,6 +92,23 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
                 </Link>
               </li>
             ) : null}
+            {user.role === "ADMIN" ? (
+              // spec 025 : sur téléphone, la barre de l'admin garde ses six entrées ; le règlement s'ouvre d'ici
+              <li>
+                <Link className="setting-link" href="/admin/reglement">
+                  <Icon name="book" />
+                  <span>
+                    Règlement du club
+                    <span className="small subtle" style={{ display: "block", fontWeight: 400 }}>
+                      Rédiger et publier le règlement lu par les joueurs
+                    </span>
+                  </span>
+                  <span className="chev">
+                    <Icon name="chev-r" />
+                  </span>
+                </Link>
+              </li>
+            ) : null}
           </ul>
           <p className="small muted mb-0 mt-4">Votre pseudo et votre classement sont gérés par le club.</p>
         </section>
@@ -131,6 +149,10 @@ export default async function ComptePage({ searchParams }: { searchParams: Promi
           <p className="small muted mt-4 mb-0">
             Le fichier ne contient ni mot de passe, ni donnée d&apos;un autre joueur. Pour faire corriger ou effacer vos données (pseudo, classement,
             compte), adressez-vous au responsable de la Race du club.
+          </p>
+          {/* Spec 025 (FR-2514) : comment le club traite les données, dans le règlement. */}
+          <p className="small mt-4 mb-0">
+            <Link href={`/reglement#${PRIVACY_ANCHOR}`}>Comment le club traite vos données (règlement)</Link>
           </p>
         </section>
 

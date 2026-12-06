@@ -81,10 +81,16 @@ describe("buildPersonalData (FR-802, FR-803)", () => {
       cree_le: "2026-09-01T10:00:00.000Z",
       mot_de_passe_change_le: null,
       mot_de_passe_temporaire: false,
+      reglement_version_lue: null,
     });
     const text = JSON.stringify(out);
     for (const secret of ["passwordHash", "hash", "token", "jeton_", "\"id\""]) expect(text).not.toContain(secret);
     expect(out.genere_le).toBe("2026-11-13T12:00:00.000Z");
+  });
+
+  it("indique la dernière version du règlement lue (spec 025)", () => {
+    const out = buildPersonalData({ ...raw, account: { ...raw.account, rulesSeenVersion: 3 } }, d("2026-11-13T12:00:00Z"));
+    expect(out.compte.reglement_version_lue).toBe(3);
   });
 
   it("indique le groupe de chaque saison (spec 019, FR-1934)", () => {

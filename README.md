@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/kinola2605/race-jeunes/actions/workflows/ci.yml"><img src="https://github.com/kinola2605/race-jeunes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.20.0-E28C57" alt="Version 1.20.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.21.0-E28C57" alt="Version 1.21.0"></a>
   <img src="https://img.shields.io/badge/couverture_moteur-100%25-6FDC9C" alt="Couverture du moteur de points : 100 %">
   <img src="https://img.shields.io/badge/donn%C3%A9es_personnelles-aucune-6FDC9C" alt="Aucune donnée personnelle">
   <img src="https://img.shields.io/badge/marque-blanche-EBB08C" alt="Marque blanche">
@@ -61,6 +61,7 @@ saison**, que le club règle lui-même sans toucher au code.
 | Avatar composé d'un pictogramme et d'une couleur | Profil mental calculé à partir des scores (tie-breaks, sets décisifs, retours, perfs) |
 | « Mes données » : consulter et télécharger (RGPD) | Exports CSV, journal d'audit |
 | Thèmes sombre et clair, installable sur le téléphone | Apparence : nom, logo et couleurs du club, contraste vérifié |
+| Règlement du club, lisible aussi sans compte ; bandeau à chaque mise à jour | Règlement : rédaction avec aperçu, modèle en trois parties, versions publiées |
 
 ## Installer pour votre club
 
