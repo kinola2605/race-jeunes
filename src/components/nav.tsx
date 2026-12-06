@@ -20,6 +20,8 @@ const NAV: Record<"PLAYER" | "ADMIN", { href: string; icon: IconName; label: str
     { href: "/admin", icon: "activity", label: "Suivi", exact: true },
     { href: "/admin/matchs", icon: "ball", label: "Matchs" },
     { href: "/admin/joueurs", icon: "users", label: "Joueurs" },
+    // Le classement en cours (tous groupes, détail de chaque joueur) n'était joignable que depuis la fiche saison.
+    { href: "/classement", icon: "trophy", label: "Classement" },
     { href: "/admin/saisons", icon: "calendar", label: "Saisons" },
     { href: "/admin/journal", icon: "journal", label: "Journal" },
   ],

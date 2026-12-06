@@ -13,7 +13,9 @@ compte **Admin**.
 
 ## 1. Premiers pas
 
-La navigation de l'admin compte cinq entrées : **Suivi**, **Matchs**, **Joueurs**, **Saisons**, **Journal**.
+La navigation de l'admin compte six entrées : **Suivi**, **Matchs**, **Joueurs**, **Classement**, **Saisons**,
+**Journal**. **Classement** montre le classement en cours de la saison choisie : général, par groupe et par
+équipe, avec le détail des points de chaque joueur d'un clic sur sa ligne.
 « Mon compte » (votre pseudo, en haut de l'écran ou en bas de la barre latérale) donne accès au mot de passe,
 au thème, à l'avatar et à la page **Apparence**.
 

@@ -4,6 +4,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.18.1] — 2026-12-06
+
+### Améliorations — Menu de l'admin
+- Le menu de l'admin a une entrée **Classement** : le classement en cours de chaque saison (général, par groupe,
+  équipes, détail des points d'un joueur) n'est plus caché dans la fiche saison.
+
 ## [1.18.0] — 2026-12-05
 
 ### Nouveautés — Filtrer, trier et paginer toutes les listes (spec 020)
