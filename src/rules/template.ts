@@ -19,7 +19,7 @@ Chaque saison a ses dates, son barème et son mode de validation des matchs. Ils
 ## Les points
 
 - Chaque victoire rapporte des points selon l'écart de classement avec l'adversaire.
-- Des **bonus** peuvent s'ajouter (performance, tournoi, titre), selon le barème de la saison en cours.
+- Des **bonus** peuvent s'ajouter (performance, tournoi), selon le barème de la saison en cours.
 - Seuls les matchs **validés** comptent au classement.
 
 ## La validation des matchs

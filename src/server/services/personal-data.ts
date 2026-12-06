@@ -50,7 +50,6 @@ export async function loadPersonalData(userId: string): Promise<RawPersonalData 
         score: true,
         kind: true,
         tournament: true,
-        isFinal: true,
         status: true,
         refusalReason: true,
         rankingA: true,

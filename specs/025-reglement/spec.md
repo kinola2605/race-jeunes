@@ -1,6 +1,6 @@
 # Spécification fonctionnelle — Règlement du club (compétition, utilisation de l'outil, données personnelles)
 
-**Branche** `025-reglement` (à créer) · **Créée** 2026-12-06 · **Statut** Développée (v1.21.0, PR en relecture) · **Origine** EV-16
+**Branche** `025-reglement` (à créer) · **Créée** 2026-12-06 · **Statut** Développée (v1.20.0, PR en relecture) · **Origine** EV-16
 (`specs/002-evolutions-club/spec.md`)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle

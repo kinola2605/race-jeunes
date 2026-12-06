@@ -15,7 +15,6 @@ const DETAIL_LABELS: Record<string, string> = {
   ruleSetVersion: "barème v",
   score: "score",
   tournament: "tournoi",
-  final: "finale",
   created: "créés",
   updated: "mis à jour",
   skipped: "ignorés",

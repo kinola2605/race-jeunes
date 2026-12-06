@@ -1,7 +1,7 @@
 # Plan — Règlement du club
 
-**Spec** [spec.md](spec.md) · **Branche** `claude/025-reglement-2afba2` · **Version visée** 1.21.0 · **Part de** la
-spec 024 (PR #16, v1.20.0), elle-même partie de la 022 (PR #15) et de la #14.
+**Spec** [spec.md](spec.md) · **Branche** `claude/025-reglement-2afba2` · **Version visée** 1.20.0 · **Part de** la
+spec 024 (PR #16, v1.19.0), elle-même partie de `main` (v1.18.2).
 
 ## 1. Données
 

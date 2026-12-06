@@ -1,7 +1,7 @@
 # Plan technique — Validation automatique des matchs, réglable par saison
 
 **Spec** [spec.md](spec.md) · **Constitution** [constitution.md](../../.specify/memory/constitution.md) · **Date** 2026-12-06
-· **Version visée** 1.20.0 (après la 1.19.0 de la spec 022)
+· **Version visée** 1.19.0 (directement après la 1.18.2)
 
 ## 1. Résumé
 
@@ -19,7 +19,7 @@ classements figés (FR-106), mêmes `PointsEntry`. Le moteur de points (`src/sco
 ```prisma
 /// spec 024 : validation des matchs déclarés par les joueurs
 enum MatchValidationMode {
-  MANUAL     // l'admin valide chaque match (défaut, comportement d'avant la 1.20)
+  MANUAL     // l'admin valide chaque match (défaut, comportement d'avant la 1.19)
   AUTOMATIC  // le match compte dès sa déclaration, sauf motif d'attente
 }
 
@@ -50,7 +50,7 @@ model User {
 
 `prisma/migrations/20261206150000_auto_validation/migration.sql` : deux types, cinq colonnes avec valeur par
 défaut ou facultatives. **Additive**, sans reprise de données : toutes les saisons existantes restent en
-validation manuelle (critère 6). Horodatage postérieur à la migration `match_final` de la spec 022.
+validation manuelle (critère 6).
 
 ## 3. Logique pure — `src/matches/validation.ts`
 

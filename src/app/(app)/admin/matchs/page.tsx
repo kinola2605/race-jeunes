@@ -7,11 +7,9 @@ import {
   matchesOfSeason,
   pendingMatches,
 } from "@/server/services/matches";
-import { finalAnomalies } from "@/server/services/finals";
 import {
   cancelMatchAction,
   refuseMatchAction,
-  setMatchFinalAction,
   validateMatchesAction,
   validateOneAction,
 } from "@/app/actions/matches";
@@ -53,8 +51,6 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
   const all =
     vue === "attente" ? (await Promise.all(openSeasons.map((s) => matchesOfSeason(s.id)))).flat() : [];
   const duplicates = findDuplicates(pendingAll, all);
-  // spec 022, FR-2203 : finales en double (en attente ou validées) d'un même joueur dans un même tournoi
-  const doubleFinals = new Set(vue === "attente" ? (await finalAnomalies()).flatMap((a) => a.matchIds) : []);
   const queue = listInMemory(
     pendingList,
     vue === "attente" ? sp : {},
@@ -138,12 +134,6 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                           <>
                             {" "}
                             · tournoi <strong>{m.tournament}</strong>
-                            {m.isFinal ? (
-                              <>
-                                {" · "}
-                                <strong>Finale</strong>
-                              </>
-                            ) : null}
                           </>
                         ) : null}
                       </span>
@@ -151,12 +141,6 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                         <span className="badge badge-ko">
                           <Icon name="alert" />
                           Doublon probable
-                        </span>
-                      ) : null}
-                      {doubleFinals.has(m.id) ? (
-                        <span className="badge badge-ko">
-                          <Icon name="alert" />
-                          Finale en double
                         </span>
                       ) : null}
                     </div>
@@ -206,17 +190,6 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                         <Icon name="x" />
                         Refuser…
                       </Link>
-                      {/* spec 022, FR-2209 : correction de la case « Finale » avant validation */}
-                      {m.tournament ? (
-                        <button
-                          className="btn btn-ghost"
-                          type="submit"
-                          formAction={setMatchFinalAction.bind(null, m.id, !m.isFinal)}
-                          aria-label={`${m.isFinal ? "Retirer finale" : "Marquer finale"} : ${label(m)}`}
-                        >
-                          {m.isFinal ? "Retirer finale" : "Marquer finale"}
-                        </button>
-                      ) : null}
                     </div>
                   </li>
                 ))}
@@ -247,12 +220,6 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                     <span className="sr-only">{label(m)} · </span>
                     {formatDate(m.playedOn)}
                     {m.tournament ? ` · ${m.tournament}` : ""}
-                    {m.isFinal ? (
-                      <>
-                        {" · "}
-                        <strong>Finale</strong>
-                      </>
-                    ) : null}
                   </span>
                   {/* spec 024, FR-2404 */}
                   {m.status === "VALIDATED" && m.autoValidated ? (

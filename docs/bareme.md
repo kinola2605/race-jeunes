@@ -54,7 +54,6 @@ Ils se règlent dans les onglets « Table » et « Paramètres » de l'éditeur.
 | **Plafond par match** | Les points d'un match sont ramenés à ce maximum | 60 |
 | **Bonus d'assiduité** | +P points tous les N matchs validés | +5 tous les 5 matchs |
 | **Bonus tournoi** | +P points par victoire à partir de la N-ième dans un même tournoi | +10 à partir de la 2e |
-| **Bonus titre** | +T points pour une finale gagnée, +F points pour une finale perdue (une finale par tournoi) | titre +50, finale perdue +20 |
 
 ## 4. Dans quel ordre
 
@@ -67,9 +66,9 @@ Pour **un match** :
 
 Pour **le total de la saison** :
 
-> **Total = points des matchs validés + bonus d'assiduité + bonus tournoi + bonus titre**
+> **Total = points des matchs validés + bonus d'assiduité + bonus tournoi**
 
-Les bonus s'ajoutent au total : ils ne sont pas soumis au plafond par match.
+Les deux bonus s'ajoutent au total : ils ne sont pas soumis au plafond par match.
 
 ## 5. Exemples
 
@@ -92,12 +91,6 @@ défaites comptent comme les victoires.
 de bonus**. Deux victoires : 10. Une seule : rien. Les victoires par forfait ne comptent pas. « Tournoi de
 Noël », « tournoi de noel » et « TOURNOI  DE NOËL » sont le même tournoi : majuscules, accents et espaces sont
 ignorés.
-
-**Un titre.** AceDuMatin gagne la finale du « TMC des Tilleuls » contre LiftDeFeu, autre joueur de la Race :
-AceDuMatin reçoit **+50** (titre), LiftDeFeu **+20** (finale perdue), en plus des points du match et du bonus
-tournoi. Une finale gagnée **par forfait** donne quand même le titre ; une finale perdue par forfait ne donne
-rien. Une finale gagnée ou perdue sur abandon compte. Un seul match « Finale » compte par joueur et par tournoi :
-le premier validé.
 
 ## 6. Le classement de référence
 
@@ -126,6 +119,5 @@ après avoir vu son impact. Voir [Guide de l'admin § Barème](guide-admin.md#4-
 - **Admin** : onglet **Simulateur** de l'éditeur de barème, ou le détail d'un joueur depuis le classement.
 
 Référence : exigences FR-060 à FR-068 de la [spec 001](../specs/livrees/001-race-jeunes/spec.md) et
-[spec 006](../specs/livrees/006-bonus-tournoi/spec.md) (bonus tournoi) et
-[spec 022](../specs/022-bonus-titre-tournoi/spec.md) (bonus titre). Le calcul est fait par
+[spec 006](../specs/livrees/006-bonus-tournoi/spec.md) (bonus tournoi). Le calcul est fait par
 `src/scoring/engine.ts`, couvert à 100 % par les tests.

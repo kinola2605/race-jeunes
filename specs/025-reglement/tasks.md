@@ -10,4 +10,4 @@
 - [x] T8 — Page publique `/reglement-du-club`, liens depuis la connexion et le premier mot de passe (FR-2511, FR-2513)
 - [x] T9 — Bandeau de mise à jour sur l'accueil (FR-2512), lien depuis « Mes données » (FR-2514), impression (FR-2515)
 - [x] T10 — E2E `tests/e2e/reglement.spec.ts`
-- [x] T11 — Guides admin et joueur, données et sécurité, README, CHANGELOG 1.21.0
+- [x] T11 — Guides admin et joueur, données et sécurité, README, CHANGELOG 1.20.0
