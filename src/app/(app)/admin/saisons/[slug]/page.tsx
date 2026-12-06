@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { getSeason, ruleSetsOf } from "@/server/services/seasons";
 import { listGroups } from "@/server/services/groups";
-import { seasonTitleAction, seasonTransitionAction } from "@/app/actions/admin";
+import { queueToValidate } from "@/server/services/matches";
+import { seasonTitleAction, seasonTransitionAction, validationSettingsAction } from "@/app/actions/admin";
+import { validateSeasonQueueAction } from "@/app/actions/matches";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Alert, Flash, Icon, PageHead, PiiNotice, SeasonStatusBadge } from "@/components/ui";
 import { GroupsCard } from "./groups-card";
@@ -19,12 +21,15 @@ export default async function SaisonPage({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const season = await getSeason(slug);
   if (!season) notFound();
-  const [{ published, draft }, enrolled, counts, groups] = await Promise.all([
+  const [{ published, draft }, enrolled, counts, groups, batch] = await Promise.all([
     ruleSetsOf(season.id),
     db.enrollment.count({ where: { seasonId: season.id } }),
     db.match.groupBy({ by: ["status"], where: { seasonId: season.id }, _count: true }),
     listGroups(season.id),
+    // spec 024, FR-2406 : file validable en lot (sans motif d'attente, hors doublon probable)
+    season.status === "OPEN" ? queueToValidate(season.id) : Promise.resolve([]),
   ]);
+  const editable = season.status === "DRAFT" || season.status === "OPEN";
   const ungrouped = enrolled - groups.reduce((n, g) => n + g.members, 0);
   const count = (s: string) => counts.find((c) => c.status === s)?._count ?? 0;
   const pending = count("PENDING");
@@ -140,6 +145,74 @@ export default async function SaisonPage({ params, searchParams }: { params: Pro
       </div>
 
       <GroupsCard season={season} groups={groups} ungrouped={ungrouped} />
+
+      {/* Spec 024, FR-2400, FR-2405, FR-2406 */}
+      <section className="cases mt-8" aria-labelledby="t-validation" id="validation">
+        <form className="case" action={validationSettingsAction}>
+          <h2 className="case-title" id="t-validation">
+            Validation des matchs déclarés
+          </h2>
+          <input type="hidden" name="seasonId" value={season.id} />
+          <fieldset disabled={!editable}>
+            <legend className="sr-only">Mode de validation</legend>
+            <label className="check">
+              <input type="radio" name="validationMode" value="MANUAL" defaultChecked={season.validationMode === "MANUAL"} /> Manuelle : l&apos;admin valide chaque match
+            </label>
+            <label className="check">
+              <input type="radio" name="validationMode" value="AUTOMATIC" defaultChecked={season.validationMode === "AUTOMATIC"} /> Automatique : le match compte dès sa déclaration
+            </label>
+            <label className="check" style={{ marginLeft: 34 }}>
+              <input type="checkbox" name="opponentConfirmation" defaultChecked={season.opponentConfirmation} /> Confirmation par l&apos;adversaire (match contre un joueur du club)
+            </label>
+          </fieldset>
+          {editable ? (
+            <>
+              <p className="hint">
+                Les doublons probables{season.opponentConfirmation ? " et les matchs non confirmés par l'adversaire" : ""} restent en attente. Changer le réglage ne valide aucun match déjà en attente.
+              </p>
+              <SubmitButton className="btn btn-secondary">Enregistrer</SubmitButton>
+            </>
+          ) : (
+            <p className="hint mb-0">Saison {season.status === "CLOSED" ? "clôturée" : "archivée"} : réglage en lecture seule.</p>
+          )}
+        </form>
+        {season.status === "OPEN" && season.validationMode === "AUTOMATIC" && pending > 0 ? (
+          <form className="case" action={validateSeasonQueueAction}>
+            <input type="hidden" name="seasonId" value={season.id} />
+            <p className="strong">
+              {pending} match{pending > 1 ? "s" : ""} en attente
+            </p>
+            {batch.length > 0 ? (
+              <>
+                {batch.length < pending ? (
+                  <p className="small muted">
+                    Les doublons probables et les matchs qui attendent ou contestent une confirmation se traitent un par un dans la{" "}
+                    <Link className="link" href="/admin/matchs">
+                      file de validation
+                    </Link>
+                    .
+                  </p>
+                ) : null}
+                <ConfirmButton
+                  className="btn btn-ok"
+                  message={batch.length > 1 ? `Valider ${batch.length} matchs en attente ? Leurs points seront comptés.` : "Valider le match en attente ? Ses points seront comptés."}
+                >
+                  <Icon name="check" />
+                  {batch.length > 1 ? `Valider les ${batch.length} matchs en attente` : "Valider le match en attente"}
+                </ConfirmButton>
+              </>
+            ) : (
+              <p className="small muted mb-0">
+                Ils demandent un examen un par un dans la{" "}
+                <Link className="link" href="/admin/matchs">
+                  file de validation
+                </Link>
+                .
+              </p>
+            )}
+          </form>
+        ) : null}
+      </section>
 
       <div className="layout-2 mt-8">
         <section className="cases" aria-labelledby="t-cycle">

@@ -31,6 +31,7 @@ import { CheckAll } from "@/components/listing/client";
 import { currentQuery, listInMemory, openList, type RawParams } from "@/listing";
 import { closedMatchesList, pendingList } from "@/listing/lists";
 import { daysSince } from "@/server/days";
+import { PENDING_REASON_LABEL } from "@/matches/validation";
 
 export const metadata: Metadata = { title: "Matchs" };
 
@@ -175,6 +176,13 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                       score={m.score}
                       walkover={m.kind === "WALKOVER"}
                     />
+                    {/* spec 024, FR-2402 : motif d'attente malgré la validation automatique */}
+                    {m.pendingReason && !(m.pendingReason === "DUPLICATE" && duplicates.has(m.id)) ? (
+                      <p className="small mb-0">
+                        <Icon name={m.pendingReason === "OPPONENT_DISPUTE" ? "alert" : "clock"} /> En attente :{" "}
+                        <strong>{PENDING_REASON_LABEL[m.pendingReason]}</strong>
+                      </p>
+                    ) : null}
                     {duplicates.has(m.id) ? (
                       <p className="small muted mb-0">
                         Même paire et même date qu&apos;une autre saisie : validez l&apos;une et refusez
@@ -246,6 +254,13 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                       </>
                     ) : null}
                   </span>
+                  {/* spec 024, FR-2404 */}
+                  {m.status === "VALIDATED" && m.autoValidated ? (
+                    <span className="badge badge-info">
+                      <Icon name="check" />
+                      Validé automatiquement
+                    </span>
+                  ) : null}
                   {m.status === "VALIDATED" ? null : <MatchStatusBadge status={m.status} />}
                 </div>
                 <ScoreBoard

@@ -187,6 +187,11 @@ export const MATCH_KINDS: readonly ChoiceOption[] = [
   { value: "RETIREMENT", label: "Abandon" },
   { value: "WALKOVER", label: "Forfait" },
 ];
+/** Spec 024, FR-2404 : qui a validé le match. */
+export const VALIDATED_BY: readonly ChoiceOption[] = [
+  { value: "auto", label: "Validé automatiquement" },
+  { value: "admin", label: "Validé par l'admin" },
+];
 export const CLOSED_STATUSES: readonly ChoiceOption[] = [
   { value: "REFUSED", label: "Refusé" },
   { value: "CANCELLED", label: "Annulé" },
@@ -241,6 +246,7 @@ export const closedMatchesList: ListDef<unknown> = {
     { key: "tournoi", label: "Tournoi", filter: "text" },
     { key: "type", label: "Type", filter: "choice", options: MATCH_KINDS },
     { key: "statut", label: "Statut", filter: "choice", options: CLOSED_STATUSES },
+    { key: "validation", label: "Validation", filter: "choice", options: VALIDATED_BY },
   ],
   defaultSort: { key: "date", dir: "desc" },
 };

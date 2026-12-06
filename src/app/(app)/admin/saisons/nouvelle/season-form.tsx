@@ -122,6 +122,22 @@ function SeasonFormBody({
             <input type="radio" name="visibility" value="SELF" defaultChecked={v.visibility === "SELF"} /> Masqué (chaque joueur ne voit que son rang)
           </label>
         </fieldset>
+        {/* spec 024, FR-2400 et FR-2405 */}
+        <fieldset aria-describedby="validation-h">
+          <legend>Validation des matchs déclarés</legend>
+          <label className="check">
+            <input type="radio" name="validationMode" value="MANUAL" defaultChecked={v.validationMode !== "AUTOMATIC"} /> Manuelle : l&apos;admin valide chaque match
+          </label>
+          <label className="check">
+            <input type="radio" name="validationMode" value="AUTOMATIC" defaultChecked={v.validationMode === "AUTOMATIC"} /> Automatique : le match compte dès sa déclaration
+          </label>
+          <label className="check" style={{ marginLeft: 34 }}>
+            <input type="checkbox" name="opponentConfirmation" defaultChecked={v.opponentConfirmation === "on"} /> Confirmation par l&apos;adversaire (match contre un joueur du club)
+          </label>
+          <p className="hint" id="validation-h">
+            En automatique, les doublons probables restent en attente ; l&apos;admin peut annuler tout match validé.
+          </p>
+        </fieldset>
       </div>
       <div>
         <fieldset>

@@ -4,6 +4,27 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.20.0] — 2026-12-06
+
+### Nouveautés — Validation automatique des matchs (spec 024)
+- Chaque saison a un réglage **« Validation des matchs déclarés »** : **manuelle** (par défaut, comme avant) ou
+  **automatique**. Il se choisit à la création de la saison et se modifie sur la page de la saison.
+- En validation automatique, un match déclaré par un joueur **compte dès son envoi**, avec le même calcul que
+  la validation par l'admin. Le joueur voit « Match enregistré : il compte déjà au classement. »
+- Restent en attente, avec leur motif : les **doublons probables** et, si l'option **« Confirmation par
+  l'adversaire »** est cochée, les matchs contre un joueur du club, que l'adversaire **confirme** ou **conteste**
+  depuis son accueil.
+- Passer en automatique ne valide pas les matchs déjà en attente : la page de la saison propose de les
+  **valider en lot**.
+- L'admin retrouve les matchs **« Validé automatiquement »** dans la liste des matchs validés (avec un filtre)
+  et peut les annuler ; le tableau de bord compte ceux validés **depuis son dernier contrôle**. Le journal trace
+  le réglage et chaque validation automatique.
+
+### Technique — Validation automatique des matchs (spec 024)
+- **Migration** additive `20261206150000_auto_validation` : `Season.validationMode` (manuelle par défaut),
+  `Season.opponentConfirmation`, `Match.autoValidated`, `Match.pendingReason`, `User.autoValidatedSeenAt`.
+- Décision de validation dans le module pur `src/matches/validation.ts`, couvert à 100 %.
+
 ## [1.19.0] — 2026-12-06
 
 ### Nouveautés — Bonus titre de tournoi (spec 022)

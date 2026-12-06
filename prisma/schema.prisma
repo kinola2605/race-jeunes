@@ -48,6 +48,24 @@ enum GroupVisibility {
   OWN
 }
 
+/// spec 024 : validation des matchs déclarés par les joueurs
+enum MatchValidationMode {
+  /// l'admin valide chaque match (défaut)
+  MANUAL
+  /// le match compte dès sa déclaration, sauf motif d'attente
+  AUTOMATIC
+}
+
+/// spec 024 : pourquoi un match déclaré reste en attente malgré la validation automatique
+enum PendingReason {
+  /// doublon probable (FR-105)
+  DUPLICATE
+  /// attend la confirmation de l'adversaire (FR-2405)
+  AWAITING_OPPONENT
+  /// l'adversaire a répondu « Ce n'est pas le bon score »
+  OPPONENT_DISPUTE
+}
+
 enum RuleSetStatus {
   DRAFT
   PUBLISHED
@@ -73,21 +91,23 @@ enum Side {
 
 /// Compte (joueur ou admin). Le pseudo est le seul identifiant.
 model User {
-  id                 String        @id @default(cuid())
-  pseudo             String
+  id                  String        @id @default(cuid())
+  pseudo              String
   /// pseudo en minuscules, pour l'unicité sans distinction de casse
-  pseudoKey          String        @unique
-  passwordHash       String
-  role               Role          @default(PLAYER)
-  status             AccountStatus @default(ACTIVE)
-  mustChangePassword Boolean       @default(true)
+  pseudoKey           String        @unique
+  passwordHash        String
+  role                Role          @default(PLAYER)
+  status              AccountStatus @default(ACTIVE)
+  mustChangePassword  Boolean       @default(true)
   /// classement FFT actuel (null pour un admin non joueur)
-  ranking            String?
+  ranking             String?
   /// spec 007 : avatar choisi dans la galerie (« icône:couleur »), jamais une photo ; null = avatar par défaut
-  avatar             String?
-  passwordChangedAt  DateTime?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  avatar              String?
+  passwordChangedAt   DateTime?
+  /// spec 024 (admin) : dernier contrôle des matchs validés automatiquement, pour le tableau de bord
+  autoValidatedSeenAt DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
   sessions       Session[]
   tags           UserTag[]
@@ -147,19 +167,23 @@ model RankingChange {
 }
 
 model Season {
-  id              String            @id @default(cuid())
-  slug            String            @unique
-  title           String
-  startsOn        DateTime?         @db.Date
-  endsOn          DateTime?         @db.Date
-  status          SeasonStatus      @default(DRAFT)
-  rankingMode     RankingMode       @default(FROZEN)
-  visibility      RankingVisibility @default(ALL)
+  id                   String              @id @default(cuid())
+  slug                 String              @unique
+  title                String
+  startsOn             DateTime?           @db.Date
+  endsOn               DateTime?           @db.Date
+  status               SeasonStatus        @default(DRAFT)
+  rankingMode          RankingMode         @default(FROZEN)
+  visibility           RankingVisibility   @default(ALL)
   /// spec 019 : visibilité des groupes pour les joueurs
-  groupVisibility GroupVisibility   @default(ALL)
-  createdAt       DateTime          @default(now())
-  openedAt        DateTime?
-  closedAt        DateTime?
+  groupVisibility      GroupVisibility     @default(ALL)
+  /// spec 024 : validation des matchs déclarés par les joueurs
+  validationMode       MatchValidationMode @default(MANUAL)
+  /// spec 024, FR-2405 : en validation automatique, un match contre un joueur du club attend sa confirmation
+  opponentConfirmation Boolean             @default(false)
+  createdAt            DateTime            @default(now())
+  openedAt             DateTime?
+  closedAt             DateTime?
 
   groups      SeasonGroup[]
   ruleSets    ScoringRuleSet[]
@@ -225,9 +249,9 @@ model SeasonGroup {
 /// Match. Côté A = joueur de l'application ayant déclaré ou pour qui l'admin saisit.
 /// Côté B = autre engagé (playerBId) ou adversaire extérieur (externalLabel + externalRanking).
 model Match {
-  id              String      @id @default(cuid())
+  id              String         @id @default(cuid())
   seasonId        String
-  playedOn        DateTime    @db.Date
+  playedOn        DateTime       @db.Date
   playerAId       String
   playerBId       String?
   externalLabel   String?
@@ -235,12 +259,16 @@ model Match {
   winner          Side
   /// score du point de vue du côté A, normalisé (« 6/4 3/6 10-8 »)
   score           String?
-  kind            MatchKind   @default(NORMAL)
+  kind            MatchKind      @default(NORMAL)
   /// nom du tournoi (2 à 80 caractères), null hors tournoi — regroupé sans casse ni accents (spec 006)
   tournament      String?
   /// spec 022 : match marqué « Finale » (seulement pour un match de tournoi)
-  isFinal         Boolean     @default(false)
-  status          MatchStatus @default(PENDING)
+  isFinal         Boolean        @default(false)
+  status          MatchStatus    @default(PENDING)
+  /// spec 024 : validé sans l'admin (validation automatique ou confirmation de l'adversaire)
+  autoValidated   Boolean        @default(false)
+  /// spec 024 : motif d'attente malgré la validation automatique (null = file ordinaire)
+  pendingReason   PendingReason?
   refusalReason   String?
   createdById     String
   validatedById   String?
@@ -248,8 +276,8 @@ model Match {
   /// classements de référence figés à la validation (FR-106)
   rankingA        String?
   rankingB        String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   season  Season        @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   playerA User          @relation("sideA", fields: [playerAId], references: [id])

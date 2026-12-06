@@ -1,5 +1,6 @@
 import "server-only";
-import type { GroupVisibility, Prisma, RankingMode, RankingVisibility, Season } from "@prisma/client";
+import type { GroupVisibility, MatchValidationMode, Prisma, RankingMode, RankingVisibility, Season } from "@prisma/client";
+import { validationSettingsChanges } from "@/matches/validation";
 import { groupColorLabel, resolveGroupColors } from "@/groups/colors";
 import { cleanGroupName, groupNameKey, parseGroupNames } from "@/groups/groups";
 import { emptyRuleSet, validateRuleSet, type RuleSet } from "@/scoring";
@@ -31,6 +32,10 @@ export interface CreateSeasonInput {
   groupVisibility?: GroupVisibility;
   /** spec 019, FR-1905 : saison dont la liste a été reprise (trace seulement) */
   groupsCopiedFrom?: string | null;
+  /** spec 024, FR-2400 : validation des matchs déclarés (manuelle par défaut) */
+  validationMode?: MatchValidationMode;
+  /** spec 024, FR-2405 : option de la validation automatique */
+  opponentConfirmation?: boolean;
 }
 
 /** FR-040, FR-068 : duplication = copie indépendante (nouvel enregistrement). */
@@ -65,6 +70,8 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
         rankingMode: input.rankingMode,
         visibility: input.visibility,
         groupVisibility: input.groupVisibility ?? "ALL",
+        validationMode: input.validationMode ?? "MANUAL",
+        opponentConfirmation: input.opponentConfirmation === true,
         // FR-1904 : la saison et ses groupes en une seule opération
         groups: { create: groups.map((name, position) => ({ name, nameKey: groupNameKey(name), position, color: colors.colors[position] ?? null })) },
       },
@@ -91,6 +98,10 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
     await audit(tx, actor, "Saison", "Saison créée", slug, {
       title,
       copiedFromId,
+      // spec 024, FR-2407 : réglage tracé seulement quand il diffère du défaut
+      ...(input.validationMode === "AUTOMATIC"
+        ? { validation: "automatique", ...(input.opponentConfirmation ? { confirmationAdversaire: "oui" } : {}) }
+        : {}),
       ...(groups.length > 0 ? { groupes: groups.map((g, i) => `${g} (${groupColorLabel(colors.colors[i] ?? null)})`), ...(input.groupsCopiedFrom ? { groupesReprisDe: input.groupsCopiedFrom } : {}) } : {}),
     });
     return season;
@@ -104,6 +115,27 @@ export async function updateSeasonTitle(actor: Actor, seasonId: string, title: s
   await db.$transaction(async (tx) => {
     const s = await tx.season.update({ where: { id: seasonId }, data: { title: t } });
     await audit(tx, actor, "Saison", "Titre modifié", s.slug, { title: t });
+  });
+}
+
+/**
+ * Spec 024, FR-2400 et FR-2407 : réglage « Validation des matchs déclarés » d'une saison brouillon ou ouverte
+ * (C-2404 : interdit sur une saison clôturée ou archivée). Ne valide ni ne touche aucun match (FR-2406).
+ */
+export async function updateValidationSettings(
+  actor: Actor,
+  seasonId: string,
+  settings: { mode: MatchValidationMode; opponentConfirmation: boolean },
+): Promise<string[]> {
+  assertAdmin(actor);
+  return db.$transaction(async (tx) => {
+    const s = await tx.season.findUniqueOrThrow({ where: { id: seasonId } });
+    assertWritable(s);
+    const changes = validationSettingsChanges({ mode: s.validationMode, opponentConfirmation: s.opponentConfirmation }, settings);
+    if (changes.length === 0) return changes;
+    await tx.season.update({ where: { id: s.id }, data: { validationMode: settings.mode, opponentConfirmation: settings.opponentConfirmation } });
+    for (const action of changes) await audit(tx, actor, "Saison", action, s.slug);
+    return changes;
   });
 }
 

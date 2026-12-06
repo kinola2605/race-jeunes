@@ -114,6 +114,7 @@ titre libre, et son propre barème.
 | **Classement de référence des engagés** | *Figé* à l'engagement, ou *évolutif* (classement à la date du match) | Figé : tout le monde garde le même repère toute la saison |
 | **Visibilité du classement** | Tous les joueurs connectés, engagés seulement, ou chacun ne voit que son rang | Selon l'âge et l'esprit du groupe |
 | **Groupes** (facultatif) | Noms des groupes dans l'ordre voulu, ou repris d'une saison existante | Voir [Groupes et équipes](#groupes-et-équipes) |
+| **Validation des matchs déclarés** | *Manuelle* (par défaut) ou *automatique*, avec l'option « Confirmation par l'adversaire » | Voir [Validation automatique](#validation-automatique) |
 
 La saison est créée en **brouillon** : seuls les admins la voient.
 
@@ -207,8 +208,8 @@ matchs.
 
 ## 6. Matchs
 
-Les joueurs déclarent leurs matchs ; **vous seul les validez**. Un match ne rapporte des points qu'une fois
-validé.
+Les joueurs déclarent leurs matchs ; par défaut, **vous seul les validez**. Un match ne rapporte des points
+qu'une fois validé. Une saison peut aussi passer en [validation automatique](#validation-automatique).
 
 ### File de validation
 
@@ -228,6 +229,34 @@ un même tournoi) l'est aussi : un seul titre compte, celui de la première fina
 **Refusés / annulés**.
 
 <p align="center"><img src="assets/captures/admin-matchs.png" alt="File de validation" width="300"></p>
+
+### Validation automatique
+
+Dans un club où les joueurs sont fiables, ou en période de forte activité, la file de validation devient une
+corvée. Le réglage **« Validation des matchs déclarés »** se choisit à la création de la saison et se modifie
+sur la page de la saison (carte du même nom) tant qu'elle est en brouillon ou ouverte ; il est en lecture seule
+une fois la saison clôturée.
+
+- **Manuelle** (par défaut) : rien ne change, chaque match attend votre validation.
+- **Automatique** : un match déclaré par un joueur compte **dès son envoi**, avec exactement le même calcul que
+  si vous l'aviez validé. Le joueur voit « Match enregistré : il compte déjà au classement. »
+
+Restent malgré tout **en attente**, avec le motif affiché dans la file :
+
+| Motif | Quand | Que faire |
+|---|---|---|
+| **Doublon probable** | Même paire de joueurs, même date qu'un match déjà saisi | Valider l'un, refuser l'autre |
+| **Attend la confirmation de l'adversaire** | Option « Confirmation par l'adversaire » cochée, match contre un joueur du club | Rien : l'adversaire confirme depuis son accueil. S'il ne le fait jamais, vous pouvez valider vous-même |
+| **Score contesté par l'adversaire** | L'adversaire a répondu « Ce n'est pas le bon score » | Vérifier avec les deux joueurs, puis valider ou refuser |
+
+Passer en automatique **ne valide pas** les matchs déjà en attente : la carte de la saison les compte et
+propose **« Valider les *N* matchs en attente »** (les doublons et les matchs contestés se traitent un par un
+dans la file). Repasser en manuel ne touche à aucun match validé.
+
+Pour contrôler après coup : l'onglet **Validés** de la file porte la mention **« Validé automatiquement »** et
+se filtre dessus (« Filtrer et trier » → Validation). Un match faux s'**annule** comme tout match validé : ses
+points sont retirés. Le journal trace le changement de réglage et chaque « Match validé automatiquement »
+(auteur : système).
 
 ### Saisir un match vous-même
 
@@ -250,6 +279,10 @@ sans nom de tournoi est refusée.
 | **Anomalies** : doublons probables, adversaires extérieurs non classés, finales en double | Vérifier, corriger ou refuser |
 | **Mots de passe temporaires jamais changés** | Le joueur ne s'est pas encore connecté : le relancer, ou réinitialiser s'il a perdu sa fiche |
 | **Engagés sans match validé** | Les encourager à jouer |
+
+En [validation automatique](#validation-automatique), un encadré indique le nombre de matchs **validés
+automatiquement depuis votre dernier contrôle**, avec un lien vers la liste filtrée. **Marquer comme vus** remet
+ce compteur à zéro (chaque admin a le sien).
 
 ## 8. Exports et journal
 

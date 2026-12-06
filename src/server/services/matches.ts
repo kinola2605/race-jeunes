@@ -1,8 +1,9 @@
 import "server-only";
-import type { MatchKind, Prisma } from "@prisma/client";
+import type { MatchKind, PendingReason, Prisma } from "@prisma/client";
 import { checkMatchScore, isRanking, parseScore, tournamentKey } from "@/scoring";
 import { choiceFilter, dateFilter, paginate, textFilter, type ListState } from "@/listing";
-import { UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
+import { decideOnDeclaration, pairKey } from "@/matches/validation";
+import { SYSTEM_ACTOR, UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
 import { computeEntries, latestPublished, referenceRanking } from "./scoring";
 import { assertWritable } from "./seasons";
 
@@ -28,8 +29,17 @@ export interface DeclareMatchInput {
   validateNow?: boolean;
 }
 
-/** FR-100, FR-101, FR-108 */
-export async function declareMatch(actor: Actor, input: DeclareMatchInput): Promise<string> {
+/** Spec 024 : ce qu'est devenu le match à l'enregistrement. */
+export interface DeclareOutcome {
+  id: string;
+  /** validé tout de suite (saisie de l'admin avec « valider maintenant » ou validation automatique) */
+  validated: boolean;
+  /** motif d'attente malgré la validation automatique */
+  reason: PendingReason | null;
+}
+
+/** FR-100, FR-101, FR-108 ; spec 024, FR-2401 et FR-2402 */
+export async function declareMatch(actor: Actor, input: DeclareMatchInput): Promise<DeclareOutcome> {
   const isAdmin = actor.role === "ADMIN";
   const playerAId = isAdmin ? input.playerAId : actor.id;
   if (!playerAId) throw new UserError("Choisissez le joueur.");
@@ -101,13 +111,56 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
       tournament,
       ...(isFinal ? { final: "oui" } : {}),
     });
-    if (isAdmin && input.validateNow) await validateInTx(tx, actor, match.id);
-    return match.id;
+    if (isAdmin) {
+      if (input.validateNow) await validateInTx(tx, actor, match.id);
+      return { id: match.id, validated: input.validateNow === true, reason: null };
+    }
+
+    // Spec 024 : validation automatique selon le réglage de la saison, avec les garde-fous de FR-2402.
+    const key = pairKey(match);
+    const duplicate =
+      key !== null &&
+      (await tx.match.findMany({
+        where: {
+          seasonId: season.id,
+          id: { not: match.id },
+          playedOn,
+          status: { in: ["PENDING", "VALIDATED"] },
+          OR: [
+            { playerAId, playerBId },
+            { playerAId: playerBId!, playerBId: playerAId },
+          ],
+        },
+        select: { id: true },
+      })).length > 0;
+    const decision = decideOnDeclaration({
+      mode: season.validationMode,
+      opponentConfirmation: season.opponentConfirmation,
+      declaredByAdmin: false,
+      clubOpponent: playerBId !== null,
+      duplicate,
+    });
+    if (decision.validate) {
+      await validateInTx(tx, SYSTEM_ACTOR, match.id, { auto: true, declaredBy: actor.pseudo });
+      return { id: match.id, validated: true, reason: null };
+    }
+    if (decision.reason) await tx.match.update({ where: { id: match.id }, data: { pendingReason: decision.reason } });
+    return { id: match.id, validated: false, reason: decision.reason };
   });
   return id;
 }
 
-async function validateInTx(tx: Tx, actor: Actor, matchId: string): Promise<void> {
+interface AutoValidation {
+  /** spec 024 : validation sans l'admin, tracée « Match validé automatiquement » */
+  auto: true;
+  /** pseudo du joueur dont l'action a déclenché la validation (déclaration ou confirmation) */
+  declaredBy: string;
+  /** confirmation par l'adversaire (FR-2405) plutôt que validation à la déclaration */
+  confirmedBy?: string;
+}
+
+/** Validation d'un match en attente : même calcul pour l'admin et pour la validation automatique (FR-2401). */
+async function validateInTx(tx: Tx, actor: Actor, matchId: string, auto?: AutoValidation): Promise<void> {
   const match = await tx.match.findUnique({ where: { id: matchId }, include: { season: true, playerA: true, playerB: true } });
   if (!match) throw new UserError("Match introuvable.");
   assertWritable(match.season);
@@ -118,7 +171,15 @@ async function validateInTx(tx: Tx, actor: Actor, matchId: string): Promise<void
   const rankingB = match.playerBId ? await referenceRanking(tx, match.seasonId, match.playerBId, match.playedOn) : match.externalRanking;
   const updated = await tx.match.update({
     where: { id: match.id },
-    data: { status: "VALIDATED", validatedById: actor.id, validatedAt: new Date(), rankingA, rankingB },
+    data: {
+      status: "VALIDATED",
+      validatedById: auto ? null : actor.id,
+      validatedAt: new Date(),
+      rankingA,
+      rankingB,
+      autoValidated: auto !== undefined,
+      pendingReason: null,
+    },
   });
   const entries = computeEntries(published.parsed, updated);
   for (const e of entries) {
@@ -135,11 +196,20 @@ async function validateInTx(tx: Tx, actor: Actor, matchId: string): Promise<void
       },
     });
   }
-  await audit(tx, actor, "Match", "Match validé", `${match.playerA.pseudo} vs ${match.playerB?.pseudo ?? "Ext. " + match.externalLabel}`, {
-    season: match.season.slug,
-    ruleSetVersion: published.version,
-    points: entries.map((e) => e.points),
-  });
+  await audit(
+    tx,
+    actor,
+    "Match",
+    auto ? "Match validé automatiquement" : "Match validé",
+    `${match.playerA.pseudo} vs ${match.playerB?.pseudo ?? "Ext. " + match.externalLabel}`,
+    {
+      season: match.season.slug,
+      ruleSetVersion: published.version,
+      points: entries.map((e) => e.points),
+      // FR-2407 : par le système, à la suite de la déclaration (ou de la confirmation) du joueur
+      ...(auto ? { declaredBy: auto.declaredBy, ...(auto.confirmedBy ? { confirmedBy: auto.confirmedBy } : {}) } : {}),
+    },
+  );
 }
 
 /** FR-103 */
@@ -148,6 +218,63 @@ export async function validateMatches(actor: Actor, matchIds: string[]): Promise
   if (matchIds.length === 0) throw new UserError("Sélectionnez au moins un match.");
   await db.$transaction(async (tx) => {
     for (const id of matchIds) await validateInTx(tx, actor, id);
+  });
+}
+
+/**
+ * Spec 024, FR-2406 : valide en lot la file d'une saison (bouton de la page de la saison). Seuls les matchs en
+ * attente sans motif et hors doublon probable sont pris ; la liste est calculée ici, jamais reçue du client.
+ */
+export async function validateSeasonQueue(actor: Actor, seasonId: string): Promise<number> {
+  assertAdmin(actor);
+  const ids = await queueToValidate(seasonId);
+  if (ids.length === 0) throw new UserError("Aucun match à valider en lot.");
+  await validateMatches(actor, ids);
+  return ids.length;
+}
+
+/** Matchs en attente d'une saison ouverte validables en lot : sans motif d'attente, hors doublon probable. */
+export async function queueToValidate(seasonId: string): Promise<string[]> {
+  const pending = await pendingMatches(seasonId);
+  const duplicates = findDuplicates(pending, await matchesOfSeason(seasonId));
+  return pending.filter((m) => m.pendingReason === null && !duplicates.has(m.id)).map((m) => m.id);
+}
+
+/** Spec 024, FR-2405 : match en attente de la confirmation de cet adversaire, dans une saison ouverte. */
+async function awaitingFrom(tx: Tx, actor: Actor, matchId: string) {
+  const m = await tx.match.findUnique({ where: { id: matchId }, include: { season: true, playerA: true, playerB: true } });
+  // même message pour un match d'un autre joueur ou un identifiant forgé : rien n'est révélé
+  if (!m || m.playerBId !== actor.id || m.pendingReason !== "AWAITING_OPPONENT" || m.status !== "PENDING")
+    throw new UserError("Ce match n'attend pas votre confirmation.");
+  assertWritable(m.season);
+  if (m.season.status !== "OPEN") throw new UserError("La saison n'est pas ouverte.");
+  return m;
+}
+
+/** FR-2405 : l'adversaire confirme : le match est validé (même calcul que l'admin). */
+export async function confirmMatch(actor: Actor, matchId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const m = await awaitingFrom(tx, actor, matchId);
+    await audit(tx, actor, "Match", "Match confirmé par l'adversaire", `${m.playerA.pseudo} vs ${m.playerB!.pseudo}`, { season: m.season.slug });
+    await validateInTx(tx, SYSTEM_ACTOR, m.id, { auto: true, declaredBy: m.playerA.pseudo, confirmedBy: actor.pseudo });
+  });
+}
+
+/** FR-2405 : l'adversaire conteste : le match revient dans la file de l'admin avec le motif. */
+export async function disputeMatch(actor: Actor, matchId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const m = await awaitingFrom(tx, actor, matchId);
+    await tx.match.update({ where: { id: m.id }, data: { pendingReason: "OPPONENT_DISPUTE" } });
+    await audit(tx, actor, "Match", "Score contesté par l'adversaire", `${m.playerA.pseudo} vs ${m.playerB!.pseudo}`, { season: m.season.slug, score: m.score });
+  });
+}
+
+/** FR-2405 : matchs que ce joueur doit confirmer (saisons ouvertes), du plus ancien au plus récent. */
+export async function matchesToConfirm(userId: string) {
+  return db.match.findMany({
+    where: { playerBId: userId, status: "PENDING", pendingReason: "AWAITING_OPPONENT", season: { status: "OPEN" } },
+    include: matchInclude,
+    orderBy: [{ playedOn: "asc" }, { createdAt: "asc" }],
   });
 }
 
@@ -221,6 +348,8 @@ export async function closedMatchesPage(state: ListState, view: "valides" | "clo
   const dates = dateFilter(state, "date");
   const player = textFilter(state, "joueur");
   const tournament = textFilter(state, "tournoi");
+  // spec 024, FR-2404 : « Validé automatiquement » ou « Validé par l'admin »
+  const validation = choiceFilter(state, "validation");
   const base: Prisma.MatchWhereInput = {
     season: { id: { in: [...seasonIds] } },
     status: view === "valides" ? "VALIDATED" : { in: ["REFUSED", "CANCELLED"] },
@@ -231,6 +360,7 @@ export async function closedMatchesPage(state: ListState, view: "valides" | "clo
   if (statuses && view === "clos") and.push({ status: { in: statuses } });
   if (dates) and.push({ playedOn: { ...(dates.min ? { gte: new Date(`${dates.min}T00:00:00Z`) } : {}), ...(dates.max ? { lte: new Date(`${dates.max}T00:00:00Z`) } : {}) } });
   if (tournament) and.push({ tournament: { contains: tournament, mode: "insensitive" } });
+  if (validation && view === "valides" && validation.length === 1) and.push({ autoValidated: validation[0] === "auto" });
   if (player)
     and.push({
       OR: [
@@ -251,8 +381,7 @@ export async function closedMatchesPage(state: ListState, view: "valides" | "clo
 
 /** FR-105 : même paire, même date, plusieurs saisies non refusées/annulées. */
 export function findDuplicates(matches: MatchWithRelations[], all: MatchWithRelations[]): Set<string> {
-  const key = (m: MatchWithRelations) =>
-    m.playerBId ? [m.playerAId, m.playerBId].sort().join("|") + "|" + m.playedOn.toISOString().slice(0, 10) : null;
+  const key = pairKey;
   const counts = new Map<string, number>();
   for (const m of all) {
     const k = key(m);
