@@ -5,6 +5,22 @@ import { toCsv } from "@/server/services/csv";
 import { groupStandings, rowsOfTab } from "@/server/services/standings";
 import { GENERAL_TAB, NO_GROUP_TAB, groupNameKey } from "@/groups/groups";
 import { audit } from "@/server/services/common";
+import { auditEntries } from "@/server/services/dashboard";
+import { filterAndSort, openList, type RawParams } from "@/listing";
+import { auditList, standingsList } from "@/listing/lists";
+
+/** Paramètres d'adresse au format de searchParams (valeurs répétées en tableau). */
+function rawOf(sp: URLSearchParams): RawParams {
+  const out: Record<string, string | string[]> = {};
+  for (const k of new Set(sp.keys())) {
+    const all = sp.getAll(k);
+    out[k] = all.length > 1 ? all : all[0]!;
+  }
+  return out;
+}
+
+/** Nom de fichier d'un export filtré (FR-2051). */
+const filtered = (name: string, on: boolean) => (on ? name.replace(/\.csv$/, "-filtre.csv") : name);
 
 /** FR-141 — exports CSV réservés aux admins. Aucun effet de bord hormis la trace d'audit. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ kind: string }> }) {
@@ -15,6 +31,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
   const sp = req.nextUrl.searchParams;
   let rows: (string | number | null)[][];
   let name: string | undefined;
+  let isFiltered = false;
 
   if (kind === "classement" || kind === "matchs" || kind === "equipes") {
     const season = await db.season.findUnique({ where: { slug: sp.get("saison") ?? "" } });
@@ -47,7 +64,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
           "points",
         ],
       ];
-      for (const r of rowsOfTab(st, tab ?? GENERAL_TAB)) {
+      // Spec 020, FR-2051 : mêmes filtres et même tri que l'écran, toutes pages confondues
+      const tabRows = rowsOfTab(st, tab ?? GENERAL_TAB);
+      const tags = [...new Set(tabRows.flatMap((r) => r.tags))].map((t) => ({ value: t, label: t }));
+      const list = openList(standingsList, rawOf(sp), { base: "/classement", choices: { etiquettes: tags } });
+      isFiltered = list.active.length > 0;
+      for (const r of filterAndSort(standingsList, tabRows, list.state)) {
         rows.push([
           r.rank,
           r.pseudo,
@@ -111,12 +133,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
     }
     name ??= `${kind}-${season.slug}.csv`;
   } else if (kind === "journal") {
-    const type = sp.get("type");
-    const entries = await db.auditLog.findMany({
-      where: type ? { type } : {},
-      orderBy: { at: "desc" },
-      take: 5000,
-    });
+    // Spec 020, FR-2051 : filtres et tri du journal, sans pagination (plafond de sécurité de 50 000 lignes)
+    const list = openList(auditList, rawOf(sp), { base: "/admin/journal" });
+    isFiltered = list.active.length > 0;
+    const { rows: entries } = await auditEntries(list.state, { paginate: false });
     rows = [["date", "auteur", "type", "action", "cible", "detail"]];
     for (const e of entries)
       rows.push([
@@ -132,7 +152,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
     return new NextResponse("Export inconnu", { status: 404 });
   }
 
-  await audit(db, user, "Export", `Export CSV ${kind}`, name);
+  name = filtered(name, isFiltered);
+  await audit(
+    db,
+    user,
+    "Export",
+    `Export CSV ${kind}`,
+    name,
+    isFiltered ? { filtres: req.nextUrl.search.slice(1, 500) } : undefined,
+  );
   return new NextResponse(toCsv(rows), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

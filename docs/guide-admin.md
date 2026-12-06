@@ -31,6 +31,23 @@ Pour lancer une Race, dans l'ordre :
 > **Règle d'or** : l'application n'enregistre **aucune donnée personnelle**. Un joueur est un pseudo. Ne
 > saisissez jamais de nom réel, ni dans un pseudo, ni dans un libellé d'adversaire, ni dans un motif de refus.
 
+### Filtrer, trier et parcourir les listes
+
+Toutes les listes (Joueurs, Matchs, Journal, Saisons, Engagements, classement) se manipulent de la même façon :
+
+| Action | Comment |
+|---|---|
+| **Trier** | Cliquez sur l'en-tête d'une colonne ; un second clic inverse l'ordre (▲ / ▼). |
+| **Filtrer** | Utilisez la ligne de champs sous les en-têtes : texte (contient), liste de choix (cochez une ou plusieurs valeurs), ou plage min / max (nombres et dates). Le filtre s'applique pendant la saisie. |
+| **Retirer un filtre** | Cliquez sur sa puce au-dessus de la liste, ou sur « Effacer les filtres ». |
+| **Parcourir** | 25 lignes par page par défaut (50 ou 100 au choix) ; « 26–50 sur 312 » indique où vous êtes. |
+
+Sur téléphone, le bouton **« Filtrer et trier »** regroupe le tri et tous les filtres ; il indique le nombre
+de filtres actifs. L'adresse de la page garde filtres, tri et page : vous pouvez la mettre en favori ou la
+partager avec un autre admin. Après une action (valider, engager…), vous revenez sur la même liste filtrée.
+Les **exports CSV** suivent les filtres et le tri affichés, toutes pages comprises (fichier suffixé
+`-filtre`).
+
 ## 2. Joueurs
 
 ### Créer un compte

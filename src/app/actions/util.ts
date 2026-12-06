@@ -23,7 +23,9 @@ function withParam(path: string, key: string, value: string): string {
 }
 
 /** Pour les actions à état (useActionState) : renvoie l'erreur au lieu de rediriger. */
-export async function attempt<T>(fn: () => Promise<T>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+export async function attempt<T>(
+  fn: () => Promise<T>,
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
     return { ok: true, data: await fn() };
   } catch (e) {
@@ -41,5 +43,7 @@ export function str(fd: FormData, key: string): string {
 export async function clientIp(): Promise<string> {
   const h = await headers();
   const first = (v: string | null) => v?.split(",")[0]?.trim();
-  return first(h.get("x-vercel-forwarded-for")) || first(h.get("x-forwarded-for")) || h.get("x-real-ip") || "local";
+  return (
+    first(h.get("x-vercel-forwarded-for")) || first(h.get("x-forwarded-for")) || h.get("x-real-ip") || "local"
+  );
 }

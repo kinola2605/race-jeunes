@@ -1,4 +1,4 @@
--- spec 021 (v1.17.1) : les groupes créés avant la v1.17.0 reçoivent une couleur. Même règle que la couleur
+-- spec 021 (v1.18.1) : les groupes créés avant la v1.17.0 reçoivent une couleur. Même règle que la couleur
 -- automatique (src/groups/colors.ts) : la couleur citée dans le nom (mot entier, accents et casse ignorés), sinon
 -- une couleur de la palette selon la position du groupe. Seuls les groupes sans couleur sont touchés.
 WITH n AS (

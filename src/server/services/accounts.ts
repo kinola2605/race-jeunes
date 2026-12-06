@@ -246,20 +246,23 @@ async function createPlayerSilently(actor: Actor, norm: { pseudo: string; key: s
 
 // ---------------------------------------------------------------- lecture
 
-export type AccountFilter = "active" | "disabled" | "temporary" | "all";
-
-export async function listAccounts(opts: { q?: string; filter?: AccountFilter; tag?: string }) {
-  const where: Prisma.UserWhereInput = { role: "PLAYER" };
-  if (opts.q) where.pseudoKey = { contains: opts.q.toLocaleLowerCase("fr") };
-  if (opts.filter === "active") where.status = "ACTIVE";
-  if (opts.filter === "disabled") where.status = "DISABLED";
-  if (opts.filter === "temporary") Object.assign(where, { status: "ACTIVE", mustChangePassword: true });
-  if (opts.tag) where.tags = { some: { tag: { name: opts.tag } } };
-  return db.user.findMany({
-    where,
+/** Comptes joueurs ; filtres, tri et pagination sont appliqués par la liste (spec 020, FR-2061). */
+export async function listAccounts() {
+  const users = await db.user.findMany({
+    where: { role: "PLAYER" },
     orderBy: { pseudoKey: "asc" },
     include: { tags: { include: { tag: true } }, _count: { select: { enrollments: true } } },
   });
+  return users.map((u) => ({
+    id: u.id,
+    pseudo: u.pseudo,
+    avatar: u.avatar,
+    ranking: u.ranking,
+    tags: u.tags.map((t) => t.tag.name),
+    disabled: u.status === "DISABLED",
+    temporary: u.mustChangePassword,
+    seasons: u._count.enrollments,
+  }));
 }
 
 export async function accountCounts() {

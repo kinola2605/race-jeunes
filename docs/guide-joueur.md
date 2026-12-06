@@ -75,8 +75,13 @@ devant, puis celui qui a le plus de victoires. Si tout est égal, vous partagez 
 
 Une **perf**, c'est une victoire contre un joueur mieux classé que toi.
 
-Ta ligne « Ma position » reste toujours visible. Tu peux filtrer par étiquette ou par série de
-classement. Selon le choix du club, tu vois tout le classement ou seulement ton rang.
+Ta ligne « Ma position » reste toujours visible. Selon le choix du club, tu vois tout le classement ou
+seulement ton rang.
+
+Le classement s'affiche **25 joueurs par page**. Tu peux le **trier** (clique sur un en-tête, ou « Filtrer et
+trier » sur téléphone) et le **filtrer** : pseudo, étiquette, série, nombre de matchs, points. Les rangs ne
+changent pas quand tu tries ou filtres : ils restent ceux du classement. Le lien **« Voir ma ligne »** ouvre la
+bonne page et met ta ligne en évidence.
 
 Si la saison est courue **en groupes**, le classement s'ouvre sur **ton groupe** et ton rang est celui du
 groupe. Selon le choix du club, tu peux aussi voir les autres groupes, le classement **général** et le
@@ -87,7 +92,9 @@ c'est le classement final.
 
 ## 6. Mes matchs et mes points
 
-**Matchs** liste tous tes matchs de la saison, mois par mois :
+**Matchs** liste tous tes matchs de la saison, mois par mois. Les onglets Victoires, Défaites et Attente
+filtrent la liste ; « Filtrer et trier » permet aussi de chercher un adversaire, une période ou de trier par
+points :
 
 | Statut | Ce que ça veut dire |
 |---|---|

@@ -4,7 +4,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
-## [1.17.1] — 2026-12-05
+## [1.18.1] — 2026-12-06
 
 ### Corrections — Couleurs des groupes (spec 021)
 - La couleur d'un groupe se choisit maintenant **en cliquant sur une pastille de couleur**, et non plus dans une
@@ -16,6 +16,31 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ### Technique — Couleurs des groupes (spec 021)
 - **Migration** `20261205230000_group_color_backfill` : couleur automatique des groupes sans couleur.
+
+## [1.18.0] — 2026-12-05
+
+### Nouveautés — Filtrer, trier et paginer toutes les listes (spec 020)
+- Toutes les listes (classement, mes matchs, joueurs, matchs à valider et traités, journal, saisons,
+  engagements) se **trient** d'un clic sur l'en-tête d'une colonne, et se **filtrent** colonne par colonne :
+  texte, choix multiples, ou plage de nombres et de dates.
+- Les longues listes sont **paginées** : 25 lignes par page (50 ou 100 au choix), avec « 26–50 sur 312 ».
+- Sur téléphone, un bouton **« Filtrer et trier »** regroupe tri et filtres, et indique les filtres actifs.
+- Dans le classement, les **rangs restent ceux de la saison** même trié ou filtré ; « Voir ma ligne » ouvre
+  la bonne page.
+- L'adresse garde filtres, tri et page : une liste filtrée se met en favori ou se partage.
+
+### Améliorations — Listes de l'admin (spec 020)
+- Après une validation, un refus ou un engagement, l'admin revient sur **la même liste filtrée**.
+- La file de validation a une case « Tout cocher » limitée à la page affichée.
+- Le journal n'est plus tronqué aux 200 dernières entrées : tout l'historique se parcourt page par page.
+- Les **exports CSV** (classement, journal) suivent les filtres et le tri affichés, toutes pages comprises.
+
+### Technique — Listes (spec 020)
+Aucune migration.
+- Module pur `src/listing/` (état de liste lu dans l'adresse, filtres, tris, pagination), couvert à 100 %.
+- Journal et matchs traités filtrés, triés et paginés en base ; les autres listes, en mémoire côté serveur.
+- Les pages fonctionnent sans JavaScript (formulaires GET et liens) ; avec JavaScript, les filtres
+  s'appliquent pendant la saisie.
 
 ## [1.17.0] — 2026-12-05
 
