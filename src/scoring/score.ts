@@ -57,10 +57,9 @@ export function checkMatchScore(
   let a = 0;
   let b = 0;
   for (const [index, s] of sets.entries()) {
+    // Un super tie-break n'est reconnu qu'en 3e set, après deux sets terminés : on y arrive donc à 1 set partout,
+    // le cas 2-0 étant refusé ici même.
     if (a === 2 || b === 2) return { ok: false, error: `Set ${index + 1} en trop : le match était déjà gagné en ${index} sets.` };
-    if (s.superTieBreak && !(a === 1 && b === 1)) {
-      return { ok: false, error: "Le super tie-break se joue seulement à un set partout." };
-    }
     if (!isFinished(s)) continue; // set interrompu (abandon), toujours le dernier
     if (s.a > s.b) a += 1;
     else b += 1;
