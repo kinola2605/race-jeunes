@@ -22,6 +22,7 @@ export async function loadPersonalData(userId: string): Promise<RawPersonalData 
       avatar: true,
       createdAt: true,
       passwordChangedAt: true,
+      rulesSeenVersion: true,
     },
   });
   if (!account) return null;

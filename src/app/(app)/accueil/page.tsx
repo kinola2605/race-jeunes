@@ -7,11 +7,13 @@ import { groupStandings } from "@/server/services/standings";
 import { matchesOfPlayer, matchesToConfirm, viewOf } from "@/server/services/matches";
 import { confirmMatchAction, disputeMatchAction } from "@/app/actions/matches";
 import { playerGoal } from "@/server/services/goals";
+import { rulesUpdatedFor } from "@/server/services/rules";
 import { TIER_LABEL, goalMessage, goalTier } from "@/goals/goals";
 import { GoalCourt } from "@/components/goal-court";
 import { Avatar } from "@/components/avatar";
 import { GroupPill } from "@/components/group-color";
 import {
+  Alert,
   EmptyState,
   Flash,
   Icon,
@@ -30,7 +32,15 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const user = await requireUser();
   if (user.role === "ADMIN") redirect("/admin");
-  const season = await defaultSeasonFor(user);
+  const [season, rulesUpdated] = await Promise.all([defaultSeasonFor(user), rulesUpdatedFor(user.id)]);
+  // Spec 025 (FR-2512) : bandeau tant que la dernière version du règlement n'a pas été ouverte.
+  const rulesBanner = rulesUpdated ? (
+    <div className="rules-banner">
+      <Alert kind="info" icon="book" title="Le règlement du club a été mis à jour">
+        <Link href="/reglement">Lire le règlement</Link>
+      </Alert>
+    </div>
+  ) : null;
   const hello = (
     <span className="with-avatar">
       <Avatar pseudo={user.pseudo} avatar={user.avatar} size="md" />
@@ -41,6 +51,7 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
     return (
       <>
         <PageHead eyebrow="Race jeunes" title={hello} />
+        {rulesBanner}
         <EmptyState icon="calendar" title="Vous n'êtes engagé·e dans aucune saison">
           <p>Le club vous engagera dans la prochaine Race.</p>
         </EmptyState>
@@ -80,6 +91,7 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
     <>
       <PageHead eyebrow={`${season.title} · ${statusLabel}`} title={hello} />
       <Flash ok={sp.ok} error={sp.erreur} />
+      {rulesBanner}
       {toConfirm.length > 0 ? (
         <section className="section" aria-labelledby="t-confirmer">
           <h2 className="section-title" id="t-confirmer">

@@ -1,6 +1,6 @@
 # Spécification fonctionnelle — Règlement du club (compétition, utilisation de l'outil, données personnelles)
 
-**Branche** `025-reglement` (à créer) · **Créée** 2026-12-06 · **Statut** Brouillon · **Origine** EV-16
+**Branche** `025-reglement` (à créer) · **Créée** 2026-12-06 · **Statut** Développée (v1.20.0, PR en relecture) · **Origine** EV-16
 (`specs/002-evolutions-club/spec.md`)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle
@@ -109,6 +109,9 @@ le traitement.
   doit le relire (et le faire relire s'il le souhaite) avant publication.
 - **C-2504** — Sur téléphone, la barre de navigation passe de 5 à 6 entrées ; si les libellés ne tiennent pas à
   375 px, « Règlement » s'affiche avec son icône et un libellé court (« Règles »). À valider sur maquette.
+  *Réalisé* : « Règles » sur la barre du bas du joueur (le nom accessible reste « Règlement »). La barre du bas
+  de l'admin compte déjà six entrées : sur téléphone, sa page « Règlement » s'ouvre depuis « Mon compte » ; sur
+  grand écran, elle suit « Journal » dans le menu.
 
 ## 9. Hors périmètre
 

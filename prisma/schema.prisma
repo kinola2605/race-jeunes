@@ -106,6 +106,8 @@ model User {
   passwordChangedAt   DateTime?
   /// spec 024 (admin) : dernier contrôle des matchs validés automatiquement, pour le tableau de bord
   autoValidatedSeenAt DateTime?
+  /// spec 025 : dernière version du règlement lue (bandeau « mis à jour ») ; null = jamais lu
+  rulesSeenVersion    Int?
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
@@ -360,4 +362,25 @@ model AppSecret {
   id        String   @id
   value     String
   createdAt DateTime @default(now())
+}
+
+/// spec 025 : versions publiées du règlement du club, en ajout seul (un seul règlement, sans saison)
+model RulesVersion {
+  id                String   @id @default(cuid())
+  version           Int      @unique
+  /// texte en mise en forme simple (src/rules/markdown.ts), sans HTML ni image
+  content           String
+  publishedAt       DateTime @default(now())
+  publishedById     String?
+  publishedByPseudo String
+}
+
+/// spec 025 : brouillon unique du règlement (id = "club")
+model RulesDraft {
+  id              String   @id @default("club")
+  content         String
+  /// version dont le brouillon est parti (null = modèle ou texte nouveau)
+  basedOn         Int?
+  updatedByPseudo String
+  updatedAt       DateTime @updatedAt
 }

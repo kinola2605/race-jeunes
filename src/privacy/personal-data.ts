@@ -14,6 +14,8 @@ export interface RawAccount {
   avatar: string | null;
   createdAt: Date;
   passwordChangedAt: Date | null;
+  /** spec 025 : dernière version du règlement lue (absent ou null = jamais lu) */
+  rulesSeenVersion?: number | null;
 }
 
 export interface RawRankingChange {
@@ -112,6 +114,7 @@ export function buildPersonalData(raw: RawPersonalData, generatedAt: Date) {
       cree_le: account.createdAt.toISOString(),
       mot_de_passe_change_le: iso(account.passwordChangedAt),
       mot_de_passe_temporaire: account.mustChangePassword,
+      reglement_version_lue: account.rulesSeenVersion ?? null,
     },
     etiquettes: [...raw.tags].sort((a, b) => a.localeCompare(b, "fr")),
     historique_classement: raw.rankingChanges.map((c) => ({ date: c.effectiveAt.toISOString(), avant: c.from, apres: c.to })),
