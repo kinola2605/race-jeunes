@@ -127,6 +127,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 ### EV-13 · Bonus victoire finale d'un tournoi
 
 - **Spec** : `specs/022-bonus-titre-tournoi/spec.md` (brouillon)
+- **Décision (2026-12-06)** : mise de côté.
 - **Besoin** : idée notée le 2026-12-06. Récompenser le joueur qui **remporte un tournoi** (victoire en finale), en plus des
   points de chaque match et du bonus tournoi EV-09 (qui compte les victoires, pas le titre).
 - **Qui** : admin (règle le bonus dans le barème) ; joueur (voit son bonus).

@@ -13,4 +13,4 @@ Chaque étape laisse lint, typage, unitaires et build au vert ; les tests préc�
   filtre), tableau de bord (compteur, « Marquer comme vus »).
 - [x] T7 — Écrans joueur : message après l'envoi, section « À confirmer » de l'accueil.
 - [x] T8 — E2E `tests/e2e/validation-automatique.spec.ts` (critères 1 à 5) ; suite existante (critère 6).
-- [x] T9 — Docs (guides admin et joueur, README), CHANGELOG, version 1.20.0, statut de la spec.
+- [x] T9 — Docs (guides admin et joueur, README), CHANGELOG, version 1.19.0, statut de la spec.
