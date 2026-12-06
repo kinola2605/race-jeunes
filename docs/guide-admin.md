@@ -254,7 +254,8 @@ Depuis le détail d'une saison, deux **exports CSV** : le **classement** (rang, 
 (date, joueurs, classements, vainqueur, score, type, statut, points de chacun). Ils s'ouvrent dans un tableur.
 
 **Journal** enregistre toutes les actions d'administration : comptes, saisons, barèmes, engagements, matchs,
-recalculs, apparence, téléchargements de données, verrouillages de connexion. Il se filtre par type, ne peut
+recalculs, apparence, téléchargements de données, verrouillages de connexion. Les matchs déclarés par les joueurs
+y figurent aussi (« Match déclaré »). Il se filtre par type, ne peut
 pas être modifié et s'exporte aussi en CSV. Il est conservé 5 ans.
 
 **Nouveautés** (en bas de la barre latérale, ou dans « Mon compte ») : version installée et ce qu'elle

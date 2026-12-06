@@ -82,7 +82,7 @@ export function mentalProfile(matches: readonly MentalMatch[]): MentalProfile {
     if (match.gap > 0) add(p.vsHigher, match.won);
     else if (match.gap < 0) add(p.vsLower, !match.won);
 
-    const parsed = match.score ? parseScore(match.score) : null;
+    const parsed = match.score ? parseScore(match.score, { lastSetInProgress: match.kind === "RETIREMENT" }) : null;
     if (!parsed?.ok) continue;
     const sets = parsed.sets;
     for (const set of sets) {
