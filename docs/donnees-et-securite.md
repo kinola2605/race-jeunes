@@ -64,7 +64,7 @@ outille donc les droits ([spec 008](../specs/livrees/008-espace-rgpd/spec.md)) :
 | **Par l'admin** | Fiche joueur → onglet Compte → « Télécharger ses données (RGPD) », y compris pour un compte désactivé |
 | **Rectification, effacement** | Sur demande au club, qui corrige ou désactive le compte |
 
-Le **règlement du club** ([spec 025](../specs/025-reglement/spec.md)) comporte une partie « Vos données
+Le **règlement du club** ([spec 025](../specs/livrees/025-reglement/spec.md)) comporte une partie « Vos données
 personnelles » que l'admin rédige à partir d'un modèle fidèle au présent document ; « Mes données » y renvoie.
 Le règlement est la seule page lisible sans connexion en plus de la connexion elle-même
 (`/reglement-du-club`) : elle ne montre que le texte publié. Ce texte est mis en forme sans HTML (sous-ensemble

@@ -173,7 +173,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 
 ### EV-15 · Validation automatique des matchs, réglable par saison
 
-- **Spec** : `specs/024-validation-automatique/spec.md` (brouillon)
+- **Spec** : `specs/livrees/024-validation-automatique/spec.md` (livrée en v1.19.0)
 - **Besoin** : idée notée le 2026-12-06. Un réglage de la saison permet de valider automatiquement les matchs
   déclarés par les joueurs, pour éviter les validations manuelles quand le club le souhaite.
 - **Qui** : admin (active le réglage) ; joueur (son match compte tout de suite).
@@ -195,7 +195,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 
 ### EV-16 · Règlement rédigé par l'admin (compétition, utilisation de l'outil, RGPD)
 
-- **Spec** : `specs/025-reglement/spec.md` (brouillon)
+- **Spec** : `specs/livrees/025-reglement/spec.md` (livrée en v1.20.0)
 - **Besoin** : idée notée le 2026-12-06, en deux messages : « il manque le règlement RGPD » puis « l'administrateur doit
   pouvoir rédiger un règlement général sur la compétition et l'utilisation de l'outil ». L'admin rédige depuis
   l'application un règlement que tous les joueurs peuvent lire.

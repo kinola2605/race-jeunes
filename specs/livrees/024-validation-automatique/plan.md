@@ -1,6 +1,6 @@
 # Plan technique — Validation automatique des matchs, réglable par saison
 
-**Spec** [spec.md](spec.md) · **Constitution** [constitution.md](../../.specify/memory/constitution.md) · **Date** 2026-12-06
+**Spec** [spec.md](spec.md) · **Constitution** [constitution.md](../../../.specify/memory/constitution.md) · **Date** 2026-12-06
 · **Version visée** 1.19.0 (directement après la 1.18.2)
 
 ## 1. Résumé

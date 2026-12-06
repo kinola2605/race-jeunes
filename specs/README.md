@@ -33,6 +33,8 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [019-groupes-saison](livrees/019-groupes-saison/spec.md) | 1.16.0 | Groupes de joueurs dans une saison, classement par groupe et classement des équipes |
 | [021-couleurs-groupes](livrees/021-couleurs-groupes/spec.md) | 1.17.0 → 1.18.1 | Couleurs des groupes : palette, couleur automatique, pastilles colorées |
 | [020-tableaux-filtres-tris-pagination](livrees/020-tableaux-filtres-tris-pagination/spec.md) | 1.18.0 | Filtres par colonne, tris et pagination sur toutes les listes |
+| [024-validation-automatique](livrees/024-validation-automatique/spec.md) | 1.19.0 | Validation automatique des matchs déclarés, réglable par saison |
+| [025-reglement](livrees/025-reglement/spec.md) | 1.20.0 | Règlement du club rédigé par l'admin, onglet « Règlement » du portail joueur |
 
 ## En cours
 
@@ -41,5 +43,3 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
 | [022-bonus-titre-tournoi](022-bonus-titre-tournoi/spec.md) | Mise de côté (2026-12-06), non livrée — bonus pour un titre (et une finale) de tournoi (EV-13) |
 | [023-matchs-libres-categories](023-matchs-libres-categories/spec.md) | Brouillon — classement par catégorie ; matchs libres mis de côté (EV-14) |
-| [024-validation-automatique](024-validation-automatique/spec.md) | Développée (v1.19.0, PR en relecture) — validation automatique des matchs, réglable par saison (EV-15) |
-| [025-reglement](025-reglement/spec.md) | Développée (v1.20.0, PR en relecture) — règlement du club rédigé par l'admin, onglet « Règlement » (EV-16) |

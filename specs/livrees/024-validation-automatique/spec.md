@@ -1,7 +1,7 @@
 # Spécification fonctionnelle — Validation automatique des matchs, réglable par saison
 
-**Branche** `claude/024-validation-automatique-7a0c0a` · **Créée** 2026-12-06 · **Statut** Développée (v1.19.0, PR
-en relecture, non déployée) · **Origine** EV-15 · **Plan** [plan.md](plan.md)
+**Branche** `claude/024-validation-automatique-7a0c0a` · **Créée** 2026-12-06 · **Statut** Déployée (v1.19.0,
+2026-12-06) · **Origine** EV-15 · **Plan** [plan.md](plan.md)
 (`specs/002-evolutions-club/spec.md`)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle
