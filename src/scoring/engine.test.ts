@@ -3,9 +3,6 @@ import {
   PRESET_2025,
   PRESET_2026,
   aggregate,
-  finalConflicts,
-  retainedFinals,
-  titleBonusFor,
   tournamentBonusFor,
   tournamentKey,
   computeMatchPoints,
@@ -140,9 +137,9 @@ describe("aggregate", () => {
   it("cumule points, victoires, défaites et perfs ; ignore les non-engagés", () => {
     const rows = aggregate(PRESET_2025, ["a", "b", "c"], entries);
     expect(rows).toEqual([
-      { playerId: "a", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 22, bonus: 0, points: 22, matches: 2, wins: 1, losses: 1, perfs: 1 },
-      { playerId: "b", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 10, bonus: 0, points: 10, matches: 1, wins: 1, losses: 0, perfs: 0 },
-      { playerId: "c", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 0, bonus: 0, points: 0, matches: 0, wins: 0, losses: 0, perfs: 0 },
+      { playerId: "a", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], matchPoints: 22, bonus: 0, points: 22, matches: 2, wins: 1, losses: 1, perfs: 1 },
+      { playerId: "b", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], matchPoints: 10, bonus: 0, points: 10, matches: 1, wins: 1, losses: 0, perfs: 0 },
+      { playerId: "c", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], matchPoints: 0, bonus: 0, points: 0, matches: 0, wins: 0, losses: 0, perfs: 0 },
     ]);
   });
 
@@ -207,99 +204,6 @@ describe("bonus tournoi (spec 006)", () => {
   });
 });
 
-describe("bonus titre (spec 022)", () => {
-  const rules: RuleSet = { ...PRESET_2025, title: { points: 50, finalistPoints: 20 } };
-  type Extra = Partial<{ walkover: boolean; playerId: string; validatedAt: number; final: boolean; points: number }>;
-  const fin = (result: "WIN" | "LOSS", tournament: string | null, extra: Extra = {}) => ({
-    playerId: "a",
-    points: 1,
-    isPerf: false,
-    result,
-    tournament,
-    final: true,
-    ...extra,
-  });
-
-  it("FR-2202 : T pour un titre (forfait compris), F pour une finale perdue jouée, rien pour un forfait perdu", () => {
-    expect(titleBonusFor(rules, { won: true, walkover: false })).toBe(50);
-    expect(titleBonusFor(rules, { won: true, walkover: true })).toBe(50);
-    expect(titleBonusFor(rules, { won: false, walkover: false })).toBe(20);
-    expect(titleBonusFor(rules, { won: false, walkover: true })).toBe(0);
-    expect(titleBonusFor(PRESET_2025, { won: true, walkover: false })).toBe(0);
-  });
-
-  it("critère 1 : une finale gagnée ajoute T, en plus des points du match et du bonus tournoi, hors plafond", () => {
-    const capped: RuleSet = { ...rules, capPerMatch: 10, tournament: { fromWins: 2, points: 10 } };
-    const entries = [
-      { playerId: "a", points: 5, isPerf: false, result: "WIN" as const, tournament: "TMC des Tilleuls" },
-      fin("WIN", "tmc des tilleuls", { points: 5 }),
-    ];
-    const [row] = aggregate(capped, ["a"], entries);
-    expect(row).toMatchObject({ matchPoints: 10, tournamentBonus: 10, titleBonus: 50, bonus: 60, points: 70, titleCount: 1 });
-    expect(row?.titles).toEqual([{ name: "tmc des tilleuls", won: true, points: 50 }]);
-  });
-
-  it("critère 2 : une finale entre deux joueurs du club compte pour les deux", () => {
-    const rows = aggregate(rules, ["a", "b"], [fin("WIN", "TMC"), fin("LOSS", "TMC", { playerId: "b" })]);
-    expect(rows[0]).toMatchObject({ titleBonus: 50, titleCount: 1 });
-    expect(rows[1]).toMatchObject({ titleBonus: 20, titleCount: 0, titles: [{ name: "TMC", won: false, points: 20 }] });
-  });
-
-  it("critère 3 : finale gagnée par forfait = titre ; perdue par forfait = pas de bonus ; abandon compté", () => {
-    const rows = aggregate(rules, ["a", "b", "c"], [
-      fin("WIN", "Érables", { walkover: true }),
-      fin("LOSS", "Érables", { playerId: "b", walkover: true }),
-      fin("LOSS", "Peupliers", { playerId: "c" }),
-    ]);
-    expect(rows[0]).toMatchObject({ titleBonus: 50, titleCount: 1 });
-    expect(rows[1]).toMatchObject({ titleBonus: 0, titles: [] });
-    expect(rows[2]).toMatchObject({ titleBonus: 20 });
-  });
-
-  it("critère 4 : une seule finale par tournoi, la première validée", () => {
-    const [row] = aggregate(rules, ["a"], [
-      fin("LOSS", "Charmes", { validatedAt: 200 }),
-      fin("WIN", "charmes", { validatedAt: 100 }),
-      fin("WIN", "Charmes", { validatedAt: 300 }),
-    ]);
-    expect(row).toMatchObject({ titleBonus: 50, titleCount: 1 });
-    const finals = retainedFinals([fin("WIN", "Charmes", { validatedAt: 200 }), fin("LOSS", "Charmes", { validatedAt: 100 })]);
-    expect(finals.get("a")?.get("charmes")).toMatchObject({ won: false });
-    // sans instant de validation : l'ordre reçu
-    const unordered = retainedFinals([fin("LOSS", "Charmes"), fin("WIN", "Charmes")]);
-    expect(unordered.get("a")?.get("charmes")).toMatchObject({ won: false });
-  });
-
-  it("critère 5 : règle désactivée, aucune finale n'apporte de bonus mais le titre reste compté", () => {
-    const [row] = aggregate(PRESET_2025, ["a"], [fin("WIN", "TMC")]);
-    expect(row).toMatchObject({ titleBonus: 0, titles: [], titleCount: 1, bonus: 0 });
-  });
-
-  it("hors tournoi ou non marqué finale : aucun bonus ; tri des titres par points puis nom", () => {
-    const [row] = aggregate(rules, ["a"], [
-      fin("WIN", null),
-      fin("WIN", "  "),
-      fin("WIN", "Open", { final: false }),
-      fin("LOSS", "Bêta"),
-      fin("WIN", "Zêta"),
-      fin("LOSS", "Alpha"),
-      { playerId: "inconnu", points: 1, isPerf: false, result: "WIN" as const, tournament: "X", final: true },
-    ]);
-    expect(row?.titles.map((t) => t.name)).toEqual(["Zêta", "Alpha", "Bêta"]);
-    expect(row).toMatchObject({ titleBonus: 90, titleCount: 1 });
-  });
-
-  it("FR-2203 : finalConflicts signale un joueur avec plusieurs finales dans un même tournoi", () => {
-    const conflicts = finalConflicts([
-      { matchId: "m1", playerIds: ["a", "b"], tournament: "TMC des Tilleuls" },
-      { matchId: "m2", playerIds: ["a"], tournament: "tmc des tilleuls" },
-      { matchId: "m3", playerIds: ["b"], tournament: "Érables" },
-      { matchId: "m4", playerIds: ["c"], tournament: null },
-    ]);
-    expect(conflicts).toEqual([{ playerId: "a", tournament: "TMC des Tilleuls", matchIds: ["m1", "m2"] }]);
-  });
-});
-
 describe("rankStandings (spec FR-120, US6.1)", () => {
   const s = (playerId: string, points: number, perfs = 0, wins = 0): Standing => ({
     playerId,
@@ -311,9 +215,6 @@ describe("rankStandings (spec FR-120, US6.1)", () => {
     assiduityBonus: 0,
     tournamentBonus: 0,
     tournaments: [],
-    titleBonus: 0,
-    titles: [],
-    titleCount: 0,
     matches: wins,
     losses: 0,
   });

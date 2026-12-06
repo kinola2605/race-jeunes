@@ -37,11 +37,6 @@ function tournamentExample(t: NonNullable<RuleSet["tournament"]>): string {
   return `${n} victoires → ${t.points} pts, ${n + 1} → ${2 * t.points}, ${n + 2} → ${3 * t.points}`;
 }
 
-/** « Titre : 50 pts · finale perdue : 20 pts. » (FR-2201) */
-function titleSummary(t: NonNullable<RuleSet["title"]>): string {
-  return `Titre : ${t.points} pts · finale perdue : ${t.finalistPoints} pts.`;
-}
-
 export function RuleEditor({ seasonId, writable, initial, published, draft, staleEntries, history }: Props) {
   const [tab, setTab] = useState<Tab>("table");
   const [rules, setRules] = useState<RuleSet>(initial);
@@ -317,34 +312,6 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
                 </>
               ) : null}
             </div>
-            {/* spec 022, FR-2201 */}
-            <div className="case">
-              <h2 className="case-title">Bonus titre</h2>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={rules.title !== null}
-                  disabled={ro}
-                  onChange={(e) => setRules((r) => ({ ...r, title: e.target.checked ? { points: 50, finalistPoints: 0 } : null }))}
-                />{" "}
-                Activer
-              </label>
-              {rules.title ? (
-                <>
-                  <div className="row" style={{ alignItems: "flex-start" }}>
-                    <div className="field grow">
-                      <label htmlFor="ti-t">Points pour un titre</label>
-                      <input className="input" id="ti-t" inputMode="numeric" value={rules.title.points} readOnly={ro} onChange={(e) => setRules((r) => ({ ...r, title: { finalistPoints: r.title?.finalistPoints ?? 0, points: int(e.target.value) } }))} />
-                    </div>
-                    <div className="field grow">
-                      <label htmlFor="ti-f">Points pour une finale perdue</label>
-                      <input className="input" id="ti-f" inputMode="numeric" value={rules.title.finalistPoints} readOnly={ro} onChange={(e) => setRules((r) => ({ ...r, title: { points: r.title?.points ?? 50, finalistPoints: int(e.target.value) } }))} />
-                    </div>
-                  </div>
-                  <p className="hint">{titleSummary(rules.title)} Une finale par tournoi et par joueur ; finale gagnée par forfait = titre, finale perdue par forfait = rien. Cumulable avec le bonus tournoi, hors plafond.</p>
-                </>
-              ) : null}
-            </div>
           </div>
         </section>
       ) : null}
@@ -428,7 +395,6 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
                   + bonus tournoi, en fin de saison : {tournamentExample(rules.tournament)} dans un même tournoi.
                 </p>
               ) : null}
-              {rules.title ? <p className="small muted mt-2 mb-0">+ bonus titre : {titleSummary(rules.title)}</p> : null}
             </div>
           </div>
         </section>

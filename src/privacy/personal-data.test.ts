@@ -62,7 +62,7 @@ const raw: RawPersonalData = {
       validatedAt: null,
       entries: [],
     }),
-    match({ id: "m3", playerBId: null, playerB: null, externalLabel: "Club voisin", externalRanking: "30", rankingB: null, score: null, kind: "WALKOVER", tournament: "Open d'automne", isFinal: true, entries: [] }),
+    match({ id: "m3", playerBId: null, playerB: null, externalLabel: "Club voisin", externalRanking: "30", rankingB: null, score: null, kind: "WALKOVER", tournament: "Open d'automne", entries: [] }),
   ],
   audit: [{ at: d("2026-09-01T10:00:00Z"), actorPseudo: "admin.demo", type: "Compte", action: "Compte créé", target: "AceDuMatin" }],
   sessions: [{ createdAt: d("2026-11-10T08:00:00Z"), expiresAt: d("2026-12-10T08:00:00Z") }],
@@ -132,8 +132,7 @@ describe("buildPersonalData (FR-802, FR-803)", () => {
   });
 
   it("présente un adversaire extérieur, un forfait et un tournoi", () => {
-    expect(out.matchs[2]).toMatchObject({ adversaire: "Club voisin", adversaire_exterieur: true, classement_adversaire: "30", score: null, type: "forfait", tournoi: "Open d'automne", finale: true });
-    expect(out.matchs[0]).toMatchObject({ finale: false });
+    expect(out.matchs[2]).toMatchObject({ adversaire: "Club voisin", adversaire_exterieur: true, classement_adversaire: "30", score: null, type: "forfait", tournoi: "Open d'automne" });
   });
 
   it("libelle admin, compte désactivé, abandon et statuts restants", () => {

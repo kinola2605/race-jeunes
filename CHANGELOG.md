@@ -4,7 +4,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
-## [1.20.0] — 2026-12-06
+## [1.19.0] — 2026-12-06
 
 ### Nouveautés — Validation automatique des matchs (spec 024)
 - Chaque saison a un réglage **« Validation des matchs déclarés »** : **manuelle** (par défaut, comme avant) ou
@@ -24,24 +24,6 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 - **Migration** additive `20261206150000_auto_validation` : `Season.validationMode` (manuelle par défaut),
   `Season.opponentConfirmation`, `Match.autoValidated`, `Match.pendingReason`, `User.autoValidatedSeenAt`.
 - Décision de validation dans le module pur `src/matches/validation.ts`, couvert à 100 %.
-
-## [1.19.0] — 2026-12-06
-
-### Nouveautés — Bonus titre de tournoi (spec 022)
-- En déclarant un match de tournoi, une case **« C'était la finale »** indique que le match était la finale.
-- Le barème peut récompenser un **titre** (finale gagnée) et une **finale perdue** : deux valeurs réglées par
-  l'admin, désactivées par défaut. Le bonus s'ajoute aux points des matchs et aux autres bonus, sans plafond.
-- Une finale gagnée **par forfait** donne le titre ; une finale perdue par forfait ne rapporte rien.
-- Le détail du calcul affiche « Titre — *tournoi* » ou « Finale — *tournoi* » ; « Mes matchs » et les listes
-  de l'admin portent la mention **« Finale »** ; l'accueil et la fiche joueur indiquent le **nombre de titres**.
-- L'admin corrige la case « Finale » d'un match en attente depuis la file de validation ; une **finale en double**
-  d'un même joueur dans un même tournoi est signalée (un seul titre compte).
-- L'export du classement ajoute la colonne `bonus_titre`.
-
-### Technique — Bonus titre de tournoi (spec 022)
-- **Migration** additive `20261206130000_match_final` : colonne `Match.isFinal` (faux par défaut).
-- Règle `title` du barème (`points`, `finalistPoints`), lue comme désactivée dans les barèmes antérieurs ; le
-  barème de démonstration 2026 l'active (titre 50, finale perdue 20).
 
 ## [1.18.2] — 2026-12-06
 

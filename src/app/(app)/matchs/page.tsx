@@ -169,12 +169,6 @@ export default async function MesMatchsPage({ searchParams }: { searchParams: Se
                             {m.kind === "WALKOVER" || !v.score ? "forfait" : <SetBoxes score={v.score} />}
                             {m.kind === "RETIREMENT" ? " (abandon)" : ""}
                             {m.tournament ? ` · ${m.tournament}` : ""}
-                            {m.isFinal ? (
-                              <>
-                                {" · "}
-                                <strong>Finale</strong>
-                              </>
-                            ) : null}
                           </div>
                         </div>
                         {/* le statut « Validé » est l'état normal : seuls les autres sont signalés */}

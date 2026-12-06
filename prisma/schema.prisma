@@ -262,8 +262,6 @@ model Match {
   kind            MatchKind      @default(NORMAL)
   /// nom du tournoi (2 à 80 caractères), null hors tournoi — regroupé sans casse ni accents (spec 006)
   tournament      String?
-  /// spec 022 : match marqué « Finale » (seulement pour un match de tournoi)
-  isFinal         Boolean        @default(false)
   status          MatchStatus    @default(PENDING)
   /// spec 024 : validé sans l'admin (validation automatique ou confirmation de l'adversaire)
   autoValidated   Boolean        @default(false)

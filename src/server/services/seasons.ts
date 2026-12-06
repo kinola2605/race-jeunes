@@ -244,8 +244,6 @@ export async function previewImpact(seasonId: string, rules: RuleSet): Promise<I
         result: c.won ? ("WIN" as const) : ("LOSS" as const),
         walkover: m.kind === "WALKOVER",
         tournament: m.tournament,
-        final: m.isFinal,
-        validatedAt: m.validatedAt?.getTime(),
       })),
     );
   }

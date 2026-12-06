@@ -31,13 +31,7 @@ export async function seasonStandings(seasonId: string, rulesOverride?: RuleSet,
     (
       await db.pointsEntry.findMany({
         where: { match: { seasonId, status: "VALIDATED" } },
-        select: {
-          userId: true,
-          points: true,
-          isPerf: true,
-          won: true,
-          match: { select: { kind: true, tournament: true, isFinal: true, validatedAt: true } },
-        },
+        select: { userId: true, points: true, isPerf: true, won: true, match: { select: { kind: true, tournament: true } } },
       })
     ).map((e) => ({
       playerId: e.userId,
@@ -46,8 +40,6 @@ export async function seasonStandings(seasonId: string, rulesOverride?: RuleSet,
       result: e.won ? ("WIN" as const) : ("LOSS" as const),
       walkover: e.match.kind === "WALKOVER",
       tournament: e.match.tournament,
-      final: e.match.isFinal,
-      validatedAt: e.match.validatedAt?.getTime(),
     }));
 
   const byId = new Map(enrollments.map((e) => [e.userId, e]));
