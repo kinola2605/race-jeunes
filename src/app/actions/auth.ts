@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { authenticate, changeOwnPassword } from "@/server/services/accounts";
-import { createSession, destroyCurrentSession, requireUser, revokeSessions } from "@/server/auth/session";
+import { assertNotViewAs, createSession, destroyCurrentSession, requireUser, revokeSessions } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { attempt, clientIp, str } from "./util";
 
@@ -25,9 +25,10 @@ export async function loginAction(_prev: LoginState, fd: FormData): Promise<Logi
 /** FR-005 à FR-007 */
 export async function changePasswordAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser({ allowTemporary: true });
-  const r = await attempt(() =>
-    changeOwnPassword(user.id, str(fd, "current"), str(fd, "next"), str(fd, "confirm")),
-  );
+  const r = await attempt(async () => {
+    assertNotViewAs(user); // spec 026, FR-2620
+    return changeOwnPassword(user.id, str(fd, "current"), str(fd, "next"), str(fd, "confirm"));
+  });
   if (!r.ok) return { error: r.error };
   await revokeSessions(user.id, true);
   if (user.mustChangePassword) redirect(user.role === "ADMIN" ? "/admin" : "/accueil");

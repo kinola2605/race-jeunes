@@ -21,7 +21,7 @@ export default async function RulesPage() {
     );
   }
   // FR-2512 : ouvrir l'onglet vaut lecture ; le bandeau de l'accueil disparaît.
-  if (user.role === "PLAYER") await markRulesSeen(user.id, rules.version);
+  if (user.role === "PLAYER" && !user.viewedBy) await markRulesSeen(user.id, rules.version);
   return (
     <>
       <PageHead eyebrow="Race jeunes" title="Règlement du club" />

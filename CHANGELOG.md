@@ -4,6 +4,26 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.21.0] — 2026-12-07
+
+### Nouveautés — Mode joueur depuis l'administration (spec 026)
+- Sur la fiche d'un joueur actif, le bouton **« Voir en mode joueur »** ouvre l'application telle que ce joueur
+  la voit, **sans se déconnecter** et sans son mot de passe : idéal pour une démonstration ou pour répondre à
+  une question.
+- Un **bandeau** reste affiché sur chaque page pendant l'aperçu, avec **« Revenir à l'administration »**, qui
+  ramène sur la fiche du joueur.
+- L'aperçu est en **lecture seule** : rien n'est enregistré au nom du joueur (match, confirmation, avatar, mot de
+  passe, « Mes données »), et ouvrir le règlement ne le marque pas comme lu. L'administration est fermée
+  pendant l'aperçu.
+- Entrée et sortie tracées au journal, sous le nouveau type **« Mode joueur »**.
+
+### Technique — Mode joueur (spec 026)
+- **Migration** additive `20261207120000_view_as_player` : colonne `Session.viewAsUserId` (joueur regardé par
+  l'admin de la session, `ON DELETE SET NULL`).
+- `getSessionUser` renvoie le joueur regardé avec `viewedBy` = l'admin, si et seulement si la session est celle
+  d'un admin et le joueur un joueur actif ; sinon le mode joueur s'arrête de lui-même. Les actions d'écriture
+  des joueurs le refusent (`assertNotViewAs`).
+
 ## [1.20.0] — 2026-12-06
 
 ### Nouveautés — Règlement du club (spec 025)

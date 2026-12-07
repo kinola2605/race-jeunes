@@ -88,7 +88,7 @@ journal. Le club reste le responsable du traitement : c'est à lui d'informer le
 | Sujet | Mesure |
 |---|---|
 | Mots de passe | Hachage **argon2id** |
-| Sessions | Côté serveur, révocables ; cookie `HttpOnly`, `Secure`, `SameSite=Lax`, 30 jours au plus ; empreinte HMAC en base. Désactiver un compte ou changer de mot de passe coupe les sessions |
+| Sessions | Côté serveur, révocables ; cookie `HttpOnly`, `Secure`, `SameSite=Lax`, 30 jours au plus ; empreinte HMAC en base. Désactiver un compte ou changer de mot de passe coupe les sessions. Le **mode joueur** de l'admin (spec 026) est porté par sa propre session : aperçu en lecture seule, contrôlé à chaque requête, journalisé, sans connaître le mot de passe du joueur |
 | Anti-abus | Message d'erreur identique que le pseudo existe ou non ; blocage 15 minutes après 5 échecs par pseudo ou 20 par origine réseau |
 | Contrôle d'accès | Rôle vérifié **côté serveur** sur chaque page et chaque action |
 | Entrées | Validées avec Zod ; requêtes paramétrées par l'ORM |

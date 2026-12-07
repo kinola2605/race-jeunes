@@ -99,6 +99,18 @@ par **étiquette**. La fiche d'un joueur a quatre onglets :
 Désactiver un compte déconnecte le joueur immédiatement et l'empêche de se reconnecter. Un compte n'est jamais
 supprimé, pour que les classements passés restent exacts. Il peut être réactivé.
 
+### Voir l'application comme un joueur
+
+Le bouton **« Voir en mode joueur »**, en haut de la fiche d'un joueur actif, ouvre l'application telle que ce
+joueur la voit (accueil, classement, matchs, saisons, règlement, compte), sans vous déconnecter et sans son mot
+de passe. Pratique pour répondre à une question ou pour une démonstration au club.
+
+C'est un **aperçu en lecture seule** : un bandeau le rappelle sur chaque page, les formulaires restent visibles
+mais rien n'est enregistré au nom du joueur (déclarer, confirmer ou contester un match, changer d'avatar ou de
+mot de passe, télécharger « Mes données »), et ouvrir le règlement ne le marque pas comme lu. L'administration
+est fermée pendant ce temps. **« Revenir à l'administration »**, dans le bandeau, vous ramène sur la fiche du
+joueur. L'entrée et la sortie sont tracées au journal (type « Mode joueur »).
+
 ## 3. Saisons
 
 Une saison est une édition de la Race. Elle a un **identifiant** stable (par exemple `race-jeunes-2026-27`), un
@@ -287,7 +299,7 @@ Depuis le détail d'une saison, deux **exports CSV** : le **classement** (rang, 
 (date, joueurs, classements, vainqueur, score, type, statut, points de chacun). Ils s'ouvrent dans un tableur.
 
 **Journal** enregistre toutes les actions d'administration : comptes, saisons, barèmes, engagements, matchs,
-recalculs, apparence, téléchargements de données, verrouillages de connexion. Les matchs déclarés par les joueurs
+recalculs, apparence, téléchargements de données, verrouillages de connexion, mode joueur. Les matchs déclarés par les joueurs
 y figurent aussi (« Match déclaré »). Il se filtre par type, ne peut
 pas être modifié et s'exporte aussi en CSV. Il est conservé 5 ans.
 

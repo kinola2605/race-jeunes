@@ -35,6 +35,7 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [020-tableaux-filtres-tris-pagination](livrees/020-tableaux-filtres-tris-pagination/spec.md) | 1.18.0 | Filtres par colonne, tris et pagination sur toutes les listes |
 | [024-validation-automatique](livrees/024-validation-automatique/spec.md) | 1.19.0 | Validation automatique des matchs déclarés, réglable par saison |
 | [025-reglement](livrees/025-reglement/spec.md) | 1.20.0 | Règlement du club rédigé par l'admin, onglet « Règlement » du portail joueur |
+| [026-mode-joueur](livrees/026-mode-joueur/spec.md) | 1.21.0 | Mode joueur depuis la fiche d'un joueur : aperçu de l'application en lecture seule |
 
 ## En cours
 

@@ -10,7 +10,8 @@ import { exportFileName } from "@/privacy/personal-data";
  */
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
-  if (!user || user.mustChangePassword) return new NextResponse("Accès refusé", { status: 403 });
+  // spec 026, FR-2622 : pas de téléchargement « Mes données » en mode joueur
+  if (!user || user.mustChangePassword || user.viewedBy) return new NextResponse("Accès refusé", { status: 403 });
   const requested = req.nextUrl.searchParams.get("joueur");
   const targetId = requested ?? user.id;
   if (targetId !== user.id && user.role !== "ADMIN") return new NextResponse("Accès refusé", { status: 403 });

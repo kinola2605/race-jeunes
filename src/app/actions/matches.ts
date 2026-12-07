@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import type { MatchKind } from "@prisma/client";
-import { requireAdmin, requireUser } from "@/server/auth/session";
+import { assertNotViewAs, requireAdmin, requireUser } from "@/server/auth/session";
 import {
   cancelMatch,
   confirmMatch,
@@ -32,6 +32,7 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
       idx === 2 && idx === arr.length - 1 && Math.max(Number(a), Number(b)) >= 10 ? `${a}-${b}` : `${a}/${b}`,
     );
   await run(back, async () => {
+    assertNotViewAs(user); // spec 026, FR-2620
     const outcome = await declareMatch(user, {
       seasonId: str(fd, "seasonId"),
       playerAId: str(fd, "playerAId") || undefined,
@@ -97,6 +98,7 @@ export async function cancelMatchAction(fd: FormData): Promise<void> {
 export async function confirmMatchAction(matchId: string): Promise<void> {
   const user = await requireUser();
   await run("/accueil", async () => {
+    assertNotViewAs(user);
     await confirmMatch(user, matchId);
     revalidatePath("/", "layout");
     return "Match confirmé : il compte au classement.";
@@ -107,6 +109,7 @@ export async function confirmMatchAction(matchId: string): Promise<void> {
 export async function disputeMatchAction(matchId: string): Promise<void> {
   const user = await requireUser();
   await run("/accueil", async () => {
+    assertNotViewAs(user);
     await disputeMatch(user, matchId);
     revalidatePath("/", "layout");
     return "Désaccord transmis au club : il vérifiera le match.";
