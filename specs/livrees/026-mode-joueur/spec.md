@@ -1,6 +1,6 @@
 # Spécification fonctionnelle — Mode joueur depuis l'administration (voir l'application comme un joueur)
 
-**Branche** `claude/026-mode-joueur` · **Créée** 2026-12-07 · **Statut** En développement · **Version visée** 1.21.0
+**Branche** `claude/026-mode-joueur` · **Créée** 2026-12-07 · **Statut** Déployée (v1.21.0, 2026-12-07)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle
 > (`.specify/memory/constitution.md`) ; les exigences existantes sont dans `specs/livrees/001-race-jeunes/spec.md`.
