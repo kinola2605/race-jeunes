@@ -7,6 +7,7 @@ import type { Role } from "@prisma/client";
 import { db } from "@/server/db";
 import { keyedDigest } from "@/server/auth/secret";
 import { ensureSessionSecret } from "@/server/auth/stored-secret";
+import { UserError } from "@/server/services/common";
 
 export const SESSION_COOKIE = "race_session";
 const SESSION_DAYS = 30;
@@ -19,7 +20,12 @@ export interface SessionUser {
   ranking: string | null;
   /** spec 007 : avatar choisi (« icône:couleur ») ou null */
   avatar: string | null;
+  /** spec 026 : admin qui regarde l'application comme ce joueur (mode joueur, lecture seule) ; null sinon */
+  viewedBy: { id: string; pseudo: string } | null;
 }
+
+/** Spec 026, FR-2620 : message des actions refusées en mode joueur. */
+export const VIEW_AS_REFUSED = "Mode joueur : cette action est désactivée. Revenez à l'administration pour agir.";
 
 /** Empreinte HMAC du jeton (seule valeur stockée en base). */
 function digest(token: string): string {
@@ -65,20 +71,60 @@ export async function revokeSessions(userId: string, keepCurrent = false): Promi
   await db.session.deleteMany({ where: { userId, ...(keep ? { NOT: { id: keep } } : {}) } });
 }
 
-/** Utilisateur de la session courante, ou null (session absente, expirée ou compte désactivé). */
-export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+/** Session courante (ligne en base), ou null. */
+async function currentSession() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   await ensureSessionSecret();
-  const session = await db.session.findUnique({ where: { id: digest(token) }, include: { user: true } });
+  return db.session.findUnique({ where: { id: digest(token) }, include: { user: true, viewAs: true } });
+}
+
+/**
+ * Utilisateur de la session courante, ou null (session absente, expirée ou compte désactivé).
+ * Spec 026 : en mode joueur, c'est le joueur regardé qui est renvoyé, avec `viewedBy` = l'admin.
+ * Sans mise en cache : pour les actions qui changent le mode joueur, dont la page de destination est rendue
+ * dans la même requête (le résultat mis en cache serait périmé).
+ */
+export async function loadSessionUser(): Promise<SessionUser | null> {
+  const session = await currentSession();
   if (!session) return null;
   if (session.expiresAt < new Date() || session.user.status !== "ACTIVE") {
     await db.session.delete({ where: { id: session.id } }).catch(() => undefined);
     return null;
   }
-  const { user } = session;
-  return { id: user.id, pseudo: user.pseudo, role: user.role, mustChangePassword: user.mustChangePassword, ranking: user.ranking, avatar: user.avatar };
-});
+  const { user, viewAs } = session;
+  if (session.viewAsUserId) {
+    // FR-2601, FR-2605 : seul un admin regarde, et seulement un joueur actif ; sinon le mode joueur s'arrête.
+    if (user.role === "ADMIN" && viewAs && viewAs.role === "PLAYER" && viewAs.status === "ACTIVE") {
+      return {
+        id: viewAs.id,
+        pseudo: viewAs.pseudo,
+        role: viewAs.role,
+        mustChangePassword: false, // FR-2612
+        ranking: viewAs.ranking,
+        avatar: viewAs.avatar,
+        viewedBy: { id: user.id, pseudo: user.pseudo },
+      };
+    }
+    await db.session.update({ where: { id: session.id }, data: { viewAsUserId: null } }).catch(() => undefined);
+  }
+  return { id: user.id, pseudo: user.pseudo, role: user.role, mustChangePassword: user.mustChangePassword, ranking: user.ranking, avatar: user.avatar, viewedBy: null };
+}
+
+/** Utilisateur de la session courante, lu une fois par requête. */
+export const getSessionUser = cache(loadSessionUser);
+
+/** Spec 026, FR-2620 : refuse une écriture faite en mode joueur (erreur métier affichée par run/attempt). */
+export function assertNotViewAs(user: SessionUser): void {
+  if (user.viewedBy) throw new UserError(VIEW_AS_REFUSED);
+}
+
+/** Spec 026 : ouvre (playerId) ou ferme (null) le mode joueur sur la session courante. */
+export async function setViewAs(playerId: string | null): Promise<void> {
+  const session = await currentSession();
+  if (!session) return;
+  await db.session.update({ where: { id: session.id }, data: { viewAsUserId: playerId } });
+}
 
 /** Exige une session ; un mot de passe temporaire renvoie vers le changement obligatoire (FR-005). */
 export async function requireUser(options: { allowTemporary?: boolean } = {}): Promise<SessionUser> {

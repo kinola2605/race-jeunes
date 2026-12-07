@@ -141,6 +141,7 @@ export const AUDIT_TYPES = [
   "Export",
   "Apparence",
   "Règlement",
+  "Mode joueur",
 ] as const;
 
 export const auditList: ListDef<unknown> = {

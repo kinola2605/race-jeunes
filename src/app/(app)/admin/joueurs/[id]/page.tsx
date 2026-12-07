@@ -15,6 +15,7 @@ import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Flash, Icon, PageHead, PiiNotice, SeasonStatusBadge, formatDateTime } from "@/components/ui";
 import { ResetPassword } from "./reset-password";
 import { Avatar } from "@/components/avatar";
+import { startViewAsAction } from "@/app/actions/view-as";
 
 export const metadata: Metadata = { title: "Joueur" };
 
@@ -80,6 +81,15 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
         }
       />
       <Flash ok={sp.ok} error={sp.erreur} />
+      {user.status === "ACTIVE" ? (
+        // Spec 026, FR-2600, FR-2601 : aperçu en lecture seule de l'application telle que la voit ce joueur
+        <form action={startViewAsAction} className="mb-4">
+          <input type="hidden" name="playerId" value={user.id} />
+          <SubmitButton className="btn btn-secondary btn-sm" pendingLabel="Ouverture…">
+            <Icon name="eye" /> Voir en mode joueur
+          </SubmitButton>
+        </form>
+      ) : null}
       <nav className="seg seg-eq mb-4" aria-label="Sections de la fiche">
         {TABS.map((t) => (
           <Link key={t.key} href={t.key === "profil" ? base : `${base}?onglet=${t.key}`} aria-current={tab === t.key ? "true" : undefined}>

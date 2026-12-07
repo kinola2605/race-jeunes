@@ -891,3 +891,15 @@ form[data-js] .list-submit { display: none; }
 .auth-rules { margin: var(--s-4) 0 0; }
 .auth-rules a { display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); font-size: var(--fs-sm); font-weight: 500; color: var(--text); }
 .auth-rules .ic { width: 18px; height: 18px; color: var(--text-subtle); }
+
+/* ---------- spec 026 : bandeau du mode joueur ---------- */
+.view-as-banner {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap;
+  margin: 0 0 var(--s-5); padding: var(--s-3) var(--s-4);
+  color: var(--text); background: var(--surface-raised);
+  border: var(--hairline) solid var(--warning); border-left-width: 4px; border-radius: var(--r-button);
+}
+.view-as-banner > .ic { color: var(--warning); }
+.view-as-banner p { font-size: var(--fs-sm); min-width: 12rem; }
+.view-as-banner .btn { flex: none; }

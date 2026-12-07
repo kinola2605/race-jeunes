@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/brand";
 import { Avatar } from "@/components/avatar";
 import { NewsDot } from "@/components/news";
 import { APP_VERSION } from "@/server/releases";
+import { ViewAsBanner } from "@/components/view-as";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <AppNav role={user.role} account={account} version={APP_VERSION} />
       <main id="main" className="main">
+        {user.viewedBy ? <ViewAsBanner pseudo={user.pseudo} /> : null}
         {children}
       </main>
     </div>

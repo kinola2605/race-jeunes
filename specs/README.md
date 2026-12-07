@@ -43,3 +43,4 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
 | [022-bonus-titre-tournoi](022-bonus-titre-tournoi/spec.md) | Mise de côté (2026-12-06), non livrée — bonus pour un titre (et une finale) de tournoi (EV-13) |
 | [023-matchs-libres-categories](023-matchs-libres-categories/spec.md) | Brouillon — classement par catégorie ; matchs libres mis de côté (EV-14) |
+| [026-mode-joueur](026-mode-joueur/spec.md) | En développement (v1.21.0) — mode joueur depuis la fiche d'un joueur (aperçu en lecture seule) |
