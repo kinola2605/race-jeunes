@@ -898,7 +898,7 @@ form[data-js] .list-submit { display: none; }
   display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap;
   margin: 0 0 var(--s-5); padding: var(--s-3) var(--s-4);
   color: var(--text); background: var(--surface-raised);
-  border: var(--hairline) solid var(--warning); border-left-width: 4px; border-radius: var(--r-button);
+  border: var(--hairline) solid var(--warning); border-radius: var(--r-button);
 }
 .view-as-banner > .ic { color: var(--warning); }
 .view-as-banner p { font-size: var(--fs-sm); min-width: 12rem; }
