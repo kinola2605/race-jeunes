@@ -287,49 +287,52 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
           {kind === "NORMAL" ? "Le match est allé à son terme." : kind === "RETIREMENT" ? "Abandon en cours de match : indiquez le score au moment de l'arrêt." : "Forfait : le match n'a pas été joué, aucun score à saisir."}
         </p>
 
-        <div className="field mt-4 mb-0" hidden={!competition}>
-          <label className="check">
-            <input type="checkbox" name="inTournament" checked={inTournament} onChange={(e) => setInTournament(e.target.checked)} /> Match joué en tournoi
-          </label>
-          {inTournament && competition ? (
-            <>
-              <label htmlFor="tournament" className="mt-2">
-                Nom du tournoi
-              </label>
-              <input
-                className="input"
-                id="tournament"
-                name="tournament"
-                list="tournaments"
-                placeholder="ex. TMC de Pâques 2027"
-                minLength={2}
-                maxLength={80}
-                required
-                autoComplete="off"
-                aria-describedby="tournament-hint tournament-pii"
-              />
-              <datalist id="tournaments">
-                {season.tournaments.map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
-              <p className="hint" id="tournament-hint">
-                {season.rules?.tournament
-                  ? `Bonus : à partir de ${season.rules.tournament.fromWins} victoires dans le même tournoi, +${season.rules.tournament.points} pts par victoire.`
-                  : "Reprenez le nom déjà utilisé par les autres joueurs du tournoi."}
-              </p>
-              <PiiNotice id="tournament-pii" />
-              <label className="check mt-2">
-                <input type="checkbox" name="final" aria-describedby="final-hint" /> C&apos;était la finale
-              </label>
-              <p className="hint" id="final-hint">
-                {season.rules?.title
-                  ? `Titre : +${season.rules.title.win} pts${season.rules.title.final > 0 ? ` · finale perdue : +${season.rules.title.final} pts` : ""}.`
-                  : "Cochez si ce match était la finale du tournoi."}
-              </p>
-            </>
-          ) : null}
-        </div>
+        {/* FR-2701 : le tournoi n'est proposé que pour un match de compétition */}
+        {competition ? (
+          <div className="field mt-4 mb-0">
+            <label className="check">
+              <input type="checkbox" name="inTournament" checked={inTournament} onChange={(e) => setInTournament(e.target.checked)} /> Match joué en tournoi
+            </label>
+            {inTournament ? (
+              <>
+                <label htmlFor="tournament" className="mt-2">
+                  Nom du tournoi
+                </label>
+                <input
+                  className="input"
+                  id="tournament"
+                  name="tournament"
+                  list="tournaments"
+                  placeholder="ex. TMC de Pâques 2027"
+                  minLength={2}
+                  maxLength={80}
+                  required
+                  autoComplete="off"
+                  aria-describedby="tournament-hint tournament-pii"
+                />
+                <datalist id="tournaments">
+                  {season.tournaments.map((t) => (
+                    <option key={t} value={t} />
+                  ))}
+                </datalist>
+                <p className="hint" id="tournament-hint">
+                  {season.rules?.tournament
+                    ? `Bonus : à partir de ${season.rules.tournament.fromWins} victoires dans le même tournoi, +${season.rules.tournament.points} pts par victoire.`
+                    : "Reprenez le nom déjà utilisé par les autres joueurs du tournoi."}
+                </p>
+                <PiiNotice id="tournament-pii" />
+                <label className="check mt-2">
+                  <input type="checkbox" name="final" aria-describedby="final-hint" /> C&apos;était la finale
+                </label>
+                <p className="hint" id="final-hint">
+                  {season.rules?.title
+                    ? `Titre : +${season.rules.title.win} pts${season.rules.title.final > 0 ? ` · finale perdue : +${season.rules.title.final} pts` : ""}.`
+                    : "Cochez si ce match était la finale du tournoi."}
+                </p>
+              </>
+            ) : null}
+          </div>
+        ) : null}
       </fieldset>
 
       {kind !== "WALKOVER" ? (
