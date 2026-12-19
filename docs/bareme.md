@@ -54,6 +54,7 @@ Ils se règlent dans les onglets « Table » et « Paramètres » de l'éditeur.
 | **Plafond par match** | Les points d'un match sont ramenés à ce maximum | 60 |
 | **Bonus d'assiduité** | +P points tous les N matchs validés | +5 tous les 5 matchs |
 | **Bonus tournoi** | +P points par victoire à partir de la N-ième dans un même tournoi | +10 à partir de la 2e |
+| **Bonus titre** | +T points pour une finale gagnée (un titre), +F pour une finale perdue ; une finale par tournoi, la première validée. Le titre compte même gagné par forfait ; une finale perdue par forfait ne rapporte rien | désactivé |
 
 ## 4. Dans quel ordre
 
@@ -66,9 +67,9 @@ Pour **un match** :
 
 Pour **le total de la saison** :
 
-> **Total = points des matchs validés + bonus d'assiduité + bonus tournoi**
+> **Total = points des matchs validés + bonus d'assiduité + bonus tournoi + bonus titre**
 
-Les deux bonus s'ajoutent au total : ils ne sont pas soumis au plafond par match.
+Les bonus s'ajoutent au total : ils ne sont pas soumis au plafond par match.
 
 ## 5. Exemples
 
@@ -119,5 +120,6 @@ après avoir vu son impact. Voir [Guide de l'admin § Barème](guide-admin.md#4-
 - **Admin** : onglet **Simulateur** de l'éditeur de barème, ou le détail d'un joueur depuis le classement.
 
 Référence : exigences FR-060 à FR-068 de la [spec 001](../specs/livrees/001-race-jeunes/spec.md) et
-[spec 006](../specs/livrees/006-bonus-tournoi/spec.md) (bonus tournoi). Le calcul est fait par
+[spec 006](../specs/livrees/006-bonus-tournoi/spec.md) (bonus tournoi) et
+[spec 022](../specs/livrees/022-bonus-titre-tournoi/spec.md) (bonus titre). Le calcul est fait par
 `src/scoring/engine.ts`, couvert à 100 % par les tests.

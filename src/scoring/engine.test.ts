@@ -4,6 +4,7 @@ import {
   PRESET_2026,
   aggregate,
   tournamentBonusFor,
+  titleBonusFor,
   tournamentKey,
   computeMatchPoints,
   emptyRuleSet,
@@ -137,9 +138,9 @@ describe("aggregate", () => {
   it("cumule points, victoires, défaites et perfs ; ignore les non-engagés", () => {
     const rows = aggregate(PRESET_2025, ["a", "b", "c"], entries);
     expect(rows).toEqual([
-      { playerId: "a", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], matchPoints: 22, bonus: 0, points: 22, matches: 2, wins: 1, losses: 1, perfs: 1 },
-      { playerId: "b", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], matchPoints: 10, bonus: 0, points: 10, matches: 1, wins: 1, losses: 0, perfs: 0 },
-      { playerId: "c", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], matchPoints: 0, bonus: 0, points: 0, matches: 0, wins: 0, losses: 0, perfs: 0 },
+      { playerId: "a", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 22, bonus: 0, points: 22, matches: 2, wins: 1, losses: 1, perfs: 1 },
+      { playerId: "b", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 10, bonus: 0, points: 10, matches: 1, wins: 1, losses: 0, perfs: 0 },
+      { playerId: "c", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 0, bonus: 0, points: 0, matches: 0, wins: 0, losses: 0, perfs: 0 },
     ]);
   });
 
@@ -204,6 +205,71 @@ describe("bonus tournoi (spec 006)", () => {
   });
 });
 
+describe("bonus titre de tournoi (spec 022)", () => {
+  const rules = { ...PRESET_2025, title: { win: 50, final: 20 } };
+  const final = (
+    tournament: string | null,
+    extra: Partial<{ walkover: boolean; playerId: string; result: "WIN" | "LOSS"; order: number; final: boolean }> = {},
+  ) => ({ playerId: "a", points: 1, isPerf: false, result: "WIN" as const, tournament, final: true, ...extra });
+
+  it("FR-2201 : T points pour un titre, F pour une finale perdue, en plus des autres bonus (FR-2205)", () => {
+    const both = { ...rules, tournament: { fromWins: 2, points: 10 } };
+    const rows = aggregate(both, ["a", "b"], [
+      { ...final("TMC des Tilleuls"), final: false },
+      final("TMC des Tilleuls"),
+      final("TMC des Tilleuls", { playerId: "b", result: "LOSS" }),
+    ]);
+    expect(rows[0]).toMatchObject({ matchPoints: 2, tournamentBonus: 10, titleBonus: 50, titleCount: 1, bonus: 60, points: 62 });
+    expect(rows[0]?.titles).toEqual([{ name: "TMC des Tilleuls", won: true, points: 50 }]);
+    expect(rows[1]).toMatchObject({ titleBonus: 20, titleCount: 0, bonus: 20 });
+    expect(rows[1]?.titles).toEqual([{ name: "TMC des Tilleuls", won: false, points: 20 }]);
+  });
+
+  it("FR-2202 : une finale gagnée par forfait donne le titre, une finale perdue par forfait ne donne rien", () => {
+    const rows = aggregate(rules, ["a", "b"], [final("Open", { walkover: true }), final("Open", { playerId: "b", result: "LOSS", walkover: true })]);
+    expect(rows[0]).toMatchObject({ titleBonus: 50, titleCount: 1 });
+    expect(rows[1]).toMatchObject({ titleBonus: 0, titles: [] });
+  });
+
+  it("FR-2203 : une seule finale par joueur et par tournoi, la première validée", () => {
+    const [row] = aggregate(rules, ["a"], [
+      final("tmc  paques", { result: "LOSS", order: 2 }),
+      final("TMC Pâques", { order: 1 }),
+      final("Open", { order: 3 }),
+    ]);
+    expect(row).toMatchObject({ titleBonus: 100, titleCount: 2 });
+    expect(row?.titles.map((t) => [t.name, t.won])).toEqual([
+      ["Open", true],
+      ["TMC Pâques", true],
+    ]);
+  });
+
+  it("à date de validation égale, l'ordre des matchs départage", () => {
+    const [row] = aggregate(rules, ["a"], [final("Open", { order: 5 }), final("Open", { result: "LOSS", order: 5 })]);
+    expect(row?.titles).toEqual([{ name: "Open", won: true, points: 50 }]);
+  });
+
+  it("une finale sans nom de tournoi est ignorée", () => {
+    const [row] = aggregate(rules, ["a"], [final(null), final("  ")]);
+    expect(row).toMatchObject({ titleBonus: 0, titleCount: 0, titles: [] });
+  });
+
+  it("règle désactivée : aucun bonus, mais les titres restent comptés (FR-2207, critère 5)", () => {
+    const [row] = aggregate(PRESET_2025, ["a"], [final("Open"), final("Été", { result: "LOSS" })]);
+    expect(row).toMatchObject({ titleBonus: 0, bonus: 0, titleCount: 1 });
+    expect(row?.titles).toEqual([
+      { name: "Open", won: true, points: 0 },
+      { name: "Été", won: false, points: 0 },
+    ]);
+  });
+
+  it("titleBonusFor", () => {
+    expect(titleBonusFor(rules, true)).toBe(50);
+    expect(titleBonusFor(rules, false)).toBe(20);
+    expect(titleBonusFor(PRESET_2025, true)).toBe(0);
+  });
+});
+
 describe("rankStandings (spec FR-120, US6.1)", () => {
   const s = (playerId: string, points: number, perfs = 0, wins = 0): Standing => ({
     playerId,
@@ -215,6 +281,9 @@ describe("rankStandings (spec FR-120, US6.1)", () => {
     assiduityBonus: 0,
     tournamentBonus: 0,
     tournaments: [],
+    titleBonus: 0,
+    titles: [],
+    titleCount: 0,
     matches: wins,
     losses: 0,
   });

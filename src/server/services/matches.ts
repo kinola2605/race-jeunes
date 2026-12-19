@@ -21,8 +21,13 @@ export interface DeclareMatchInput {
   score?: string;
   /** nom du tournoi, vide = hors tournoi (spec 006) */
   tournament?: string;
+  /** finale du tournoi (spec 022, FR-2200) */
+  final?: boolean;
   validateNow?: boolean;
 }
+
+/** Spec 022, § 6 */
+export const FINAL_WITHOUT_TOURNAMENT = "Une finale appartient à un tournoi : indiquez son nom.";
 
 /** Spec 024 : ce qu'est devenu le match à l'enregistrement. */
 export interface DeclareOutcome {
@@ -54,6 +59,8 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
 
   const tournament = (input.tournament ?? "").trim().replace(/\s+/g, " ") || null;
   if (tournament !== null && (tournament.length < 2 || tournament.length > 80)) throw new UserError("Nom du tournoi : 2 à 80 caractères.");
+  const final = input.final === true;
+  if (final && tournament === null) throw new UserError(FINAL_WITHOUT_TOURNAMENT);
 
   let playerBId: string | null = null;
   let externalLabel: string | null = null;
@@ -91,13 +98,14 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
         score,
         kind: input.kind,
         tournament,
+        final,
         createdById: actor.id,
       },
       include: { playerA: true, playerB: true },
     });
     const label = `${match.playerA.pseudo} vs ${match.playerB?.pseudo ?? "Ext. " + externalLabel}`;
     // Saisie de l'admin ou déclaration d'un joueur : les deux figurent au journal.
-    await audit(tx, actor, "Match", isAdmin ? "Match saisi" : "Match déclaré", label, { season: season.slug, score, tournament });
+    await audit(tx, actor, "Match", isAdmin ? "Match saisi" : "Match déclaré", label, { season: season.slug, score, tournament, ...(final ? { final } : {}) });
     if (isAdmin) {
       if (input.validateNow) await validateInTx(tx, actor, match.id);
       return { id: match.id, validated: input.validateNow === true, reason: null };
@@ -275,6 +283,23 @@ export async function refuseMatch(actor: Actor, matchId: string, reason: string)
     if (m.status !== "PENDING") throw new UserError("Ce match n'est plus en attente.");
     await tx.match.update({ where: { id: matchId }, data: { status: "REFUSED", refusalReason: r } });
     await audit(tx, actor, "Match", "Match refusé", `${m.playerA.pseudo} · ${m.id.slice(-6)}`, { reason: r });
+  });
+}
+
+/** Spec 022, FR-2209 : l'admin corrige la case « Finale » d'un match en attente, avant de le valider. */
+export async function setMatchFinal(actor: Actor, matchId: string, final: boolean): Promise<void> {
+  assertAdmin(actor);
+  await db.$transaction(async (tx) => {
+    const m = await tx.match.findUniqueOrThrow({ where: { id: matchId }, include: { season: true, playerA: true, playerB: true } });
+    assertWritable(m.season);
+    if (m.status !== "PENDING") throw new UserError("Ce match n'est plus en attente : annulez-le et ressaisissez-le.");
+    if (final && !m.tournament) throw new UserError(FINAL_WITHOUT_TOURNAMENT);
+    if (m.final === final) return;
+    await tx.match.update({ where: { id: matchId }, data: { final } });
+    await audit(tx, actor, "Match", final ? "Match marqué finale" : "Finale retirée", `${m.playerA.pseudo} vs ${m.playerB?.pseudo ?? "Ext. " + m.externalLabel}`, {
+      season: m.season.slug,
+      tournament: m.tournament,
+    });
   });
 }
 

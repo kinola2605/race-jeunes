@@ -213,3 +213,18 @@ describe("bonus tournoi dans le barème (spec 006)", () => {
     expect(validateRuleSet({ ...emptyRuleSet(), tournament: { fromWins: 21, points: 10 } }).ok).toBe(false);
   });
 });
+
+describe("bonus titre dans le barème (spec 022)", () => {
+  it("un barème antérieur sans la règle est lu comme désactivé (§6)", () => {
+    const legacy: Partial<RuleSet> = emptyRuleSet();
+    delete legacy.title;
+    const r = validateRuleSet(legacy);
+    expect(r.ok && r.rules.title).toBeNull();
+  });
+
+  it("FR-2201 : T et F entre 0 et 1000", () => {
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { win: 50, final: 0 } }).ok).toBe(true);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { win: 1001, final: 0 } }).ok).toBe(false);
+    expect(validateRuleSet({ ...emptyRuleSet(), title: { win: 50, final: -1 } }).ok).toBe(false);
+  });
+});

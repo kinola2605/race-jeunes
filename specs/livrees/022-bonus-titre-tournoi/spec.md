@@ -1,6 +1,6 @@
 # Spécification fonctionnelle — Bonus titre de tournoi
 
-**Branche** `022-bonus-titre-tournoi` (à créer) · **Créée** 2026-12-06 · **Statut** Brouillon · **Origine** EV-13
+**Branche** `022-bonus-titre-tournoi` · **Créée** 2026-12-06 · **Statut** Déployée (v1.22.0) — reprise le 2026-12-19 (« Bonus tournoi gagné ») · **Origine** EV-13
 (`specs/002-evolutions-club/spec.md`)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle
@@ -89,6 +89,7 @@ recalcule avec le barème, comme le bonus tournoi.
 - **C-2203** — Cumul avec le bonus tournoi (spec 006) : oui. Un vainqueur en 4 tours reçoit son bonus tournoi
   **et** son titre.
 - **C-2204** — La finale est attestée comme le reste du match : déclarée par le joueur, validée par l'admin.
+- **C-2206** — Seuls les matchs de **Compétition** peuvent être une finale (spec 027, FR-2707).
 - **C-2205** — Une finale gagnée par forfait donne le titre (contrairement au bonus tournoi, C-602) : le titre
   est un résultat officiel du tournoi.
 

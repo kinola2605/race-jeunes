@@ -126,8 +126,9 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 
 ### EV-13 · Bonus victoire finale d'un tournoi
 
-- **Spec** : `specs/022-bonus-titre-tournoi/spec.md` (brouillon)
+- **Spec** : `specs/livrees/022-bonus-titre-tournoi/spec.md` (livrée en v1.22.0)
 - **Décision (2026-12-06)** : mise de côté.
+- **Reprise (2026-12-19)** : demandée à nouveau (« Bonus tournoi gagné »), spec 022 remise en brouillon.
 - **Besoin** : idée notée le 2026-12-06. Récompenser le joueur qui **remporte un tournoi** (victoire en finale), en plus des
   points de chaque match et du bonus tournoi EV-09 (qui compte les victoires, pas le titre).
 - **Qui** : admin (règle le bonus dans le barème) ; joueur (voit son bonus).
@@ -151,6 +152,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 
 - **Spec** : `specs/023-matchs-libres-categories/spec.md` (brouillon)
 - **Décision (2026-12-06)** : matchs libres **mis de côté** ; seul le classement par catégorie est retenu.
+- **Reprise (2026-12-19)** : matchs libres et matchs d'entraînement repris dans `specs/027-matchs-entrainement/spec.md`.
 - **Besoin** : idée notée le 2026-12-06, formulée ainsi : « matchs libres / classements individuels catégorie ».
   À préciser avec le responsable.
 - **Qui** : joueur, admin.
@@ -227,6 +229,33 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
   - Fournir un modèle prérempli (partie RGPD notamment) que l'admin adapte à son club ?
   - Lisible sans être connecté (page publique liée depuis la connexion) ?
 
+### EV-17 · Victoire en trois sets
+
+- **Spec** : `specs/028-victoire-trois-sets/spec.md` (brouillon)
+- **Besoin** : demande du 2026-12-19. Récompenser la combativité : un bonus pour une victoire en trois sets.
+- **Qui** : admin (règle le bonus) ; joueur (le reçoit).
+- **Aujourd'hui** : une victoire en deux ou trois sets rapporte les mêmes points.
+- **Questions ouvertes** : bonus aussi pour le perdant en trois sets ? sur abandon ?
+
+### EV-18 · Victoire en rencontre par équipes
+
+- **Spec** : `specs/029-rencontres-par-equipes/spec.md` (brouillon) ; prolonge EV-04 (matchs par équipes).
+- **Besoin** : demande du 2026-12-19. Bonus pour chaque joueur aligné quand l'équipe du club gagne une rencontre
+  contre un autre club.
+- **Qui** : admin (saisit la rencontre) ; joueurs alignés (reçoivent le bonus).
+- **Aujourd'hui** : seuls les matchs individuels sont déclarés ; la rencontre n'existe pas.
+- **Questions ouvertes** : bonus de nul et de participation ? saisie par un capitaine ?
+
+### EV-19 · Investissement à l'entraînement
+
+- **Spec** : `specs/030-investissement-entrainement/spec.md` (brouillon)
+- **Besoin** : demande du 2026-12-19. Valoriser la présence et l'effort aux cours, pas seulement les matchs.
+- **Qui** : admin / enseignant (apprécie par séance) ; joueur (voit ses points).
+- **Aujourd'hui** : rien ; l'entraînement ne rapporte aucun point.
+- **Conflit §7** : à surveiller (III) — appréciation sur un joueur : échelle fixe, pas de commentaire, visible du
+  seul joueur.
+- **Questions ouvertes** : appréciation par séance ou par mois ? plafond par saison ?
+
 ## 6. Priorisation
 
 À remplir en fin de rendez-vous.
@@ -244,6 +273,9 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 | EV-14 | Classements individuels par catégorie (matchs libres mis de côté) | | | | |
 | EV-15 | Validation automatique des matchs, réglable par saison | | | | |
 | EV-16 | Règlement rédigé par l'admin (compétition, utilisation, RGPD) | | | | |
+| EV-17 | Victoire en trois sets | | | | |
+| EV-18 | Victoire en rencontre par équipes | | | | |
+| EV-19 | Investissement à l'entraînement | | | | |
 | | | | | | |
 
 L'effort est estimé **après** le rendez-vous ; ne pas s'engager sur un délai en séance.

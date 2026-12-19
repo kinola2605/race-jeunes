@@ -312,6 +312,37 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
                 </>
               ) : null}
             </div>
+            {/* spec 022, FR-2201 */}
+            <div className="case">
+              <h2 className="case-title">Bonus titre</h2>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={rules.title !== null}
+                  disabled={ro}
+                  onChange={(e) => setRules((r) => ({ ...r, title: e.target.checked ? { win: 50, final: 0 } : null }))}
+                />{" "}
+                Activer
+              </label>
+              {rules.title ? (
+                <>
+                  <div className="row" style={{ alignItems: "flex-start" }}>
+                    <div className="field grow">
+                      <label htmlFor="ti-w">Points pour un titre</label>
+                      <input className="input" id="ti-w" inputMode="numeric" value={rules.title.win} readOnly={ro} onChange={(e) => setRules((r) => ({ ...r, title: { final: r.title?.final ?? 0, win: int(e.target.value) } }))} />
+                    </div>
+                    <div className="field grow">
+                      <label htmlFor="ti-f">Points pour une finale perdue</label>
+                      <input className="input" id="ti-f" inputMode="numeric" value={rules.title.final} readOnly={ro} onChange={(e) => setRules((r) => ({ ...r, title: { win: r.title?.win ?? 50, final: int(e.target.value) } }))} />
+                    </div>
+                  </div>
+                  <p className="hint">
+                    Finale gagnée : +{rules.title.win} pts ; finale perdue : +{rules.title.final} pts. Une finale par
+                    tournoi ; le titre compte même gagné par forfait. Hors plafond, en plus du bonus tournoi.
+                  </p>
+                </>
+              ) : null}
+            </div>
           </div>
         </section>
       ) : null}
@@ -393,6 +424,11 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
               {rules.tournament ? (
                 <p className="small muted mt-2 mb-0">
                   + bonus tournoi, en fin de saison : {tournamentExample(rules.tournament)} dans un même tournoi.
+                </p>
+              ) : null}
+              {rules.title ? (
+                <p className="small muted mt-2 mb-0">
+                  + bonus titre : {rules.title.win} pts par titre{rules.title.final > 0 ? `, ${rules.title.final} pts par finale perdue` : ""}.
                 </p>
               ) : null}
             </div>

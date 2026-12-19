@@ -106,7 +106,7 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                   <div className="mcard-head">
                     <span className="item-meta grow">
                       {formatDate(m.playedOn)} · {m.season.title}
-                      {m.tournament ? ` · tournoi ${m.tournament}` : ""}
+                      {m.tournament ? ` · tournoi ${m.tournament}${m.final ? " · Finale" : ""}` : ""}
                     </span>
                   </div>
                   <div className="item" style={{ padding: 0 }}>
@@ -210,6 +210,13 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                   <dt>Perf{me.perfs > 1 ? "s" : ""}</dt>
                   <dd>{me.perfs}</dd>
                 </div>
+                {/* spec 022, FR-2207 */}
+                {me.titleCount > 0 ? (
+                  <div>
+                    <dt>Titre{me.titleCount > 1 ? "s" : ""}</dt>
+                    <dd>{me.titleCount}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>
                     <span className="sr-only">Classement de </span>Départ

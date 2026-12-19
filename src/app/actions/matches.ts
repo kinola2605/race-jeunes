@@ -8,6 +8,7 @@ import {
   declareMatch,
   disputeMatch,
   refuseMatch,
+  setMatchFinal,
   validateMatches,
   validateSeasonQueue,
 } from "@/server/services/matches";
@@ -47,6 +48,7 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
         : "NORMAL") as MatchKind,
       score: sets.join(" "),
       tournament: str(fd, "inTournament") === "on" ? str(fd, "tournament") : "",
+      final: str(fd, "inTournament") === "on" && str(fd, "final") === "on",
       validateNow: isAdmin && str(fd, "validateNow") === "on",
     });
     revalidatePath("/", "layout");
@@ -73,6 +75,15 @@ export async function validateOneAction(matchId: string, fd?: FormData): Promise
     await validateMatches(admin, [matchId]);
     revalidatePath("/", "layout");
     return "Match validé.";
+  });
+}
+
+/** Spec 022, FR-2209 : marquer ou démarquer la finale d'un match en attente. */
+export async function setFinalAction(matchId: string, final: boolean, fd?: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  await run(queue(fd), async () => {
+    await setMatchFinal(admin, matchId, final);
+    return final ? "Match marqué comme finale." : "Mention « Finale » retirée.";
   });
 }
 
