@@ -79,6 +79,8 @@ La demande a été formulée ainsi : « matchs libres / classements individuels 
 
 ## Annexe A — Matchs libres et cadre des matchs (mis de côté le 2026-12-06)
 
+> **Reprise le 2026-12-19 dans la spec 027** (`specs/027-matchs-entrainement/spec.md`), qui la remplace.
+>
 > Partie **non retenue pour le moment**, à la demande du responsable. Elle est conservée telle qu'elle a été
 > rédigée, pour la reprendre plus tard. Les identifiants FR-2300 à FR-2312 sont réservés.
 
