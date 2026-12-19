@@ -209,7 +209,7 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                       </Link>
                       {/* spec 022, FR-2209 */}
                       {m.tournament ? (
-                        <button className="btn btn-ghost" type="submit" formAction={setFinalAction.bind(null, m.id, !m.final)} formNoValidate>
+                        <button className="btn btn-ghost mcard-final" type="submit" formAction={setFinalAction.bind(null, m.id, !m.final)} formNoValidate>
                           {m.final ? "Pas la finale" : "C'était la finale"}
                         </button>
                       ) : null}

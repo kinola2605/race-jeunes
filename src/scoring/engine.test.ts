@@ -244,6 +244,11 @@ describe("bonus titre de tournoi (spec 022)", () => {
     ]);
   });
 
+  it("à date de validation égale, l'ordre des matchs départage", () => {
+    const [row] = aggregate(rules, ["a"], [final("Open", { order: 5 }), final("Open", { result: "LOSS", order: 5 })]);
+    expect(row?.titles).toEqual([{ name: "Open", won: true, points: 50 }]);
+  });
+
   it("une finale sans nom de tournoi est ignorée", () => {
     const [row] = aggregate(rules, ["a"], [final(null), final("  ")]);
     expect(row).toMatchObject({ titleBonus: 0, titleCount: 0, titles: [] });

@@ -1,6 +1,6 @@
 # Spécification fonctionnelle — Bonus titre de tournoi
 
-**Branche** `022-bonus-titre-tournoi` · **Créée** 2026-12-06 · **Statut** Développée (v1.22.0), en attente de mise en production — reprise le 2026-12-19 (« Bonus tournoi gagné ») · **Origine** EV-13
+**Branche** `022-bonus-titre-tournoi` · **Créée** 2026-12-06 · **Statut** Déployée (v1.22.0) — reprise le 2026-12-19 (« Bonus tournoi gagné ») · **Origine** EV-13
 (`specs/002-evolutions-club/spec.md`)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle

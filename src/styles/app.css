@@ -543,7 +543,9 @@ details.disclose[open] .chev .ic { transform: rotate(180deg); }
 .mcard:has(input[name="matchId"]:checked) { outline: var(--thick) solid var(--accent); }
 .mcard-head { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
 .mcard-head input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
-.mcard-actions { display: flex; gap: var(--s-2); align-items: center; }
+.mcard-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+/* spec 022 : correction de la finale, sur sa propre ligne pour ne pas déborder sur téléphone */
+.mcard-actions .mcard-final { flex-basis: 100%; }
 .btn-ok { background: var(--success); border-color: var(--success); color: var(--bg); }
 .select-bar { display: none; flex-wrap: wrap; position: sticky; bottom: calc(60px + env(safe-area-inset-bottom) + var(--s-2)); z-index: 30; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-card); background: var(--surface-sunken); border: var(--hairline) solid var(--line-soft); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 @media (min-width: 1024px) { .select-bar { bottom: var(--s-4); } }

@@ -26,6 +26,22 @@ describe("finalConflicts (spec 022, FR-2203)", () => {
     ).toEqual([]);
   });
 
+  it("trie les anomalies par pseudo puis par tournoi", () => {
+    const conflicts = finalConflicts([
+      m("1", { playerA: lift, tournament: "Open" }),
+      m("2", { playerA: lift, tournament: "Open" }),
+      m("3", { tournament: "Zénith" }),
+      m("4", { tournament: "Zénith" }),
+      m("5"),
+      m("6"),
+    ]);
+    expect(conflicts.map((c) => [c.pseudo, c.tournament])).toEqual([
+      ["AceDuMatin", "TMC Pâques"],
+      ["AceDuMatin", "Zénith"],
+      ["LiftDeFeu", "Open"],
+    ]);
+  });
+
   it("compte les deux joueurs du club d'une finale", () => {
     const conflicts = finalConflicts([m("1", { playerB: lift }), m("2", { playerA: lift })]);
     expect(conflicts.map((c) => c.pseudo)).toEqual(["LiftDeFeu"]);

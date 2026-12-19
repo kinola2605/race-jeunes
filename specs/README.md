@@ -36,13 +36,13 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [024-validation-automatique](livrees/024-validation-automatique/spec.md) | 1.19.0 | Validation automatique des matchs déclarés, réglable par saison |
 | [025-reglement](livrees/025-reglement/spec.md) | 1.20.0 | Règlement du club rédigé par l'admin, onglet « Règlement » du portail joueur |
 | [026-mode-joueur](livrees/026-mode-joueur/spec.md) | 1.21.0 | Mode joueur depuis la fiche d'un joueur : aperçu de l'application en lecture seule |
+| [022-bonus-titre-tournoi](livrees/022-bonus-titre-tournoi/spec.md) | 1.22.0 | Bonus titre de tournoi : finale gagnée ou perdue |
 
 ## En cours
 
 | Spec | Statut |
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
-| [022-bonus-titre-tournoi](022-bonus-titre-tournoi/spec.md) | Développée (v1.22.0), en attente de mise en production — bonus tournoi gagné : titre (et finale) de tournoi (EV-13) |
 | [023-matchs-libres-categories](023-matchs-libres-categories/spec.md) | Brouillon — classement par catégorie ; matchs libres repris dans la spec 027 (EV-14) |
 | [027-matchs-entrainement](027-matchs-entrainement/spec.md) | Brouillon — type de match Compétition / Match libre / Entraînement, poids et plafond hebdomadaire au barème (EV-14) |
 | [028-victoire-trois-sets](028-victoire-trois-sets/spec.md) | Brouillon — bonus de victoire (et de défaite) en trois sets (EV-17) |

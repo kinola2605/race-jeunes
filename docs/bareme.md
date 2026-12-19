@@ -121,5 +121,5 @@ après avoir vu son impact. Voir [Guide de l'admin § Barème](guide-admin.md#4-
 
 Référence : exigences FR-060 à FR-068 de la [spec 001](../specs/livrees/001-race-jeunes/spec.md) et
 [spec 006](../specs/livrees/006-bonus-tournoi/spec.md) (bonus tournoi) et
-[spec 022](../specs/022-bonus-titre-tournoi/spec.md) (bonus titre). Le calcul est fait par
+[spec 022](../specs/livrees/022-bonus-titre-tournoi/spec.md) (bonus titre). Le calcul est fait par
 `src/scoring/engine.ts`, couvert à 100 % par les tests.
