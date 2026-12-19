@@ -38,13 +38,13 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | [026-mode-joueur](livrees/026-mode-joueur/spec.md) | 1.21.0 | Mode joueur depuis la fiche d'un joueur : aperçu de l'application en lecture seule |
 | [022-bonus-titre-tournoi](livrees/022-bonus-titre-tournoi/spec.md) | 1.22.0 | Bonus titre de tournoi : finale gagnée ou perdue |
 | [023-matchs-libres-categories](livrees/023-matchs-libres-categories/spec.md) | 1.23.0 | Classement par catégorie : modèle « Catégories jeunes », libellé « Groupe » ou « Catégorie » |
+| [027-matchs-entrainement](livrees/027-matchs-entrainement/spec.md) | 1.24.0 | Matchs d'entraînement et matchs libres : type de match, poids et plafond hebdomadaire au barème |
 
 ## En cours
 
 | Spec | Statut |
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
-| [027-matchs-entrainement](027-matchs-entrainement/spec.md) | Développée (v1.24.0, en attente de déploiement) — type de match Compétition / Match libre / Entraînement, poids et plafond hebdomadaire au barème (EV-14) |
 | [028-victoire-trois-sets](028-victoire-trois-sets/spec.md) | Brouillon — bonus de victoire (et de défaite) en trois sets (EV-17) |
 | [029-rencontres-par-equipes](029-rencontres-par-equipes/spec.md) | Brouillon — rencontres par équipes contre d'autres clubs, bonus pour chaque joueur aligné (EV-04, EV-18) |
 | [030-investissement-entrainement](030-investissement-entrainement/spec.md) | Brouillon — séances d'entraînement et points d'investissement (EV-19) |

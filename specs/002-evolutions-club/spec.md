@@ -152,7 +152,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 
 - **Spec** : `specs/livrees/023-matchs-libres-categories/spec.md` (classement par catégorie livré en v1.23.0 ; matchs libres repris dans la spec 027)
 - **Décision (2026-12-06)** : matchs libres **mis de côté** ; seul le classement par catégorie est retenu.
-- **Reprise (2026-12-19)** : matchs libres et matchs d'entraînement repris dans `specs/027-matchs-entrainement/spec.md`.
+- **Reprise (2026-12-19)** : matchs libres et matchs d'entraînement repris dans `specs/livrees/027-matchs-entrainement/spec.md`. Livrés en v1.24.0.
 - **Besoin** : idée notée le 2026-12-06, formulée ainsi : « matchs libres / classements individuels catégorie ».
   À préciser avec le responsable.
 - **Qui** : joueur, admin.
@@ -270,7 +270,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 | EV-11 | Espace RGPD par joueur | | | | |
 | EV-12 | Envoi du mot de passe par e-mail | | | | |
 | EV-13 | Bonus victoire finale d'un tournoi | | | | |
-| EV-14 | Classements individuels par catégorie (matchs libres mis de côté) | | | | |
+| EV-14 | Classements individuels par catégorie (v1.23.0) ; matchs libres et d'entraînement (v1.24.0) | | | | |
 | EV-15 | Validation automatique des matchs, réglable par saison | | | | |
 | EV-16 | Règlement rédigé par l'admin (compétition, utilisation, RGPD) | | | | |
 | EV-17 | Victoire en trois sets | | | | |
