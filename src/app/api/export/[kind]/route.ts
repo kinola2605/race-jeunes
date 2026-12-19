@@ -116,7 +116,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
           "classement_b",
           "vainqueur",
           "score",
+          // spec 027, FR-2708 : `type` = compétition / match libre / entraînement ; le déroulé garde sa colonne
           "type",
+          "deroule",
           "tournoi",
           "finale",
           "statut",
@@ -133,6 +135,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
           m.rankingB ?? m.externalRanking,
           m.winner,
           m.score,
+          m.type,
           m.kind,
           m.tournament,
           m.final ? "oui" : null,

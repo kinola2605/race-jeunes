@@ -4,6 +4,33 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.24.0] — 2026-12-19
+
+### Nouveautés — Matchs d'entraînement et matchs libres (spec 027)
+- En déclarant un match, le joueur (ou l'admin) choisit d'abord son **type** : **Compétition** (par défaut),
+  **Match libre** ou **Entraînement**. Le tournoi et la finale ne concernent que la compétition ; un entraînement
+  ne se gagne pas par forfait. Le formulaire rappelle ce que le type rapporte cette saison.
+- Le barème a une nouvelle règle **« Matchs libres et entraînement »** : pourcentage des points de match pour
+  chaque type (100 % et 50 % pour un nouveau barème), **plafond d'entraînements par semaine** facultatif
+  (lundi–dimanche ; au-delà, le match reste valide à 0 point avec la mention « Au-delà du plafond de la
+  semaine »), et une case par type pour l'**objectif de matchs** et le **bonus d'assiduité**. Le poids s'applique
+  avant le plafond par match ; à 0 %, le type est enregistré mais ne rapporte rien. Réglable dans le simulateur,
+  l'aperçu d'impact et la publication, comme les autres règles.
+- Les bonus tournoi et titre ne concernent que la compétition.
+- Le type apparaît dans « Mes matchs », l'accueil, la file de validation et les matchs validés, avec un filtre
+  **« Type de match »** ; le détail du calcul affiche le poids (« Entraînement : 30 × 50 % = 15 pts »).
+- L'admin corrige le type d'un match en attente depuis la file de validation (tracé au journal).
+- Export des matchs : la colonne `type` donne désormais le type de match (`COMPETITION`, `FREE`, `TRAINING`) ;
+  le déroulé (normal, abandon, forfait) passe dans la nouvelle colonne `deroule`. Même changement dans « Mes
+  données ». Le filtre « Type » des listes de matchs devient « Déroulé ».
+
+### Technique — Matchs d'entraînement et matchs libres (spec 027)
+- **Migration** additive `20261219200000_match_type` : type `MatchType` et colonne `Match.type`
+  (`COMPETITION` par défaut). Tous les matchs existants sont des compétitions : aucun point ne change.
+- Barème : champ `matchTypes` du JSON, lu `null` (100 % partout, sans plafond) pour un barème antérieur.
+- Le poids est appliqué au calcul de chaque match (enregistré dans les points) ; le plafond hebdomadaire est
+  appliqué à l'agrégation (`overWeeklyCap`), si bien qu'un match annulé libère sa place sans réécriture.
+
 ## [1.23.0] — 2026-12-19
 
 ### Nouveautés — Classement par catégorie (spec 023)

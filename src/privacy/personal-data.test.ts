@@ -113,7 +113,8 @@ describe("buildPersonalData (FR-802, FR-803)", () => {
       adversaire_exterieur: false,
       resultat: "victoire",
       score: "6/4 3/6 10-8",
-      type: "normal",
+      type: "Compétition",
+      deroule: "normal",
       statut: "validé",
       mon_classement: "30/2",
       classement_adversaire: "30/1",
@@ -138,7 +139,7 @@ describe("buildPersonalData (FR-802, FR-803)", () => {
   });
 
   it("présente un adversaire extérieur, un forfait et un tournoi", () => {
-    expect(out.matchs[2]).toMatchObject({ adversaire: "Club voisin", adversaire_exterieur: true, classement_adversaire: "30", score: null, type: "forfait", tournoi: "Open d'automne" });
+    expect(out.matchs[2]).toMatchObject({ adversaire: "Club voisin", adversaire_exterieur: true, classement_adversaire: "30", score: null, deroule: "forfait", tournoi: "Open d'automne" });
   });
 
   it("libelle admin, compte désactivé, abandon et statuts restants", () => {
@@ -146,15 +147,16 @@ describe("buildPersonalData (FR-802, FR-803)", () => {
       {
         ...raw,
         account: { ...raw.account, role: "ADMIN", status: "DISABLED", passwordChangedAt: d("2026-10-01T00:00:00Z") },
-        matches: [match({ kind: "RETIREMENT", status: "PENDING", winner: "B" }), match({ status: "CANCELLED" })],
+        matches: [match({ kind: "RETIREMENT", status: "PENDING", winner: "B" }), match({ status: "CANCELLED", type: "TRAINING" })],
       },
       d("2026-11-13T12:00:00Z"),
     );
     expect(o.compte).toMatchObject({ role: "admin", statut: "désactivé", mot_de_passe_change_le: "2026-10-01T00:00:00.000Z" });
-    expect(o.matchs.map((m) => [m.type, m.statut, m.resultat])).toEqual([
+    expect(o.matchs.map((m) => [m.deroule, m.statut, m.resultat])).toEqual([
       ["abandon", "en attente", "défaite"],
       ["normal", "annulé", "victoire"],
     ]);
+    expect(o.matchs.map((m) => m.type)).toEqual(["Compétition", "Entraînement"]);
   });
 });
 

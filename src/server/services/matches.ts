@@ -1,6 +1,6 @@
 import "server-only";
-import type { MatchKind, PendingReason, Prisma } from "@prisma/client";
-import { checkMatchScore, isRanking, parseScore, tournamentKey } from "@/scoring";
+import type { MatchKind, MatchType, PendingReason, Prisma } from "@prisma/client";
+import { MATCH_TYPE_LABEL, checkMatchScore, isRanking, overWeeklyCap, parseScore, tournamentKey } from "@/scoring";
 import { choiceFilter, dateFilter, paginate, textFilter, type ListState } from "@/listing";
 import { decideOnDeclaration, pairKey } from "@/matches/validation";
 import { SYSTEM_ACTOR, UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
@@ -18,6 +18,8 @@ export interface DeclareMatchInput {
   externalRanking?: string;
   result: "WIN" | "LOSS";
   kind: MatchKind;
+  /** spec 027 : compétition par défaut (FR-2700) */
+  type?: MatchType;
   score?: string;
   /** nom du tournoi, vide = hors tournoi (spec 006) */
   tournament?: string;
@@ -28,6 +30,17 @@ export interface DeclareMatchInput {
 
 /** Spec 022, § 6 */
 export const FINAL_WITHOUT_TOURNAMENT = "Une finale appartient à un tournoi : indiquez son nom.";
+
+/** Spec 027, FR-2701 */
+export const TOURNAMENT_OUTSIDE_COMPETITION = "Seul un match de compétition se joue en tournoi.";
+/** Spec 027, § 6 */
+export const TRAINING_WALKOVER = "Un match d'entraînement ne se gagne pas par forfait.";
+
+/** Spec 027 : contrôles serveur du type de match (constitution VI). */
+function assertTypeAllowed(type: MatchType, kind: MatchKind, tournament: string | null): void {
+  if (type !== "COMPETITION" && tournament !== null) throw new UserError(TOURNAMENT_OUTSIDE_COMPETITION);
+  if (type === "TRAINING" && kind === "WALKOVER") throw new UserError(TRAINING_WALKOVER);
+}
 
 /** Spec 024 : ce qu'est devenu le match à l'enregistrement. */
 export interface DeclareOutcome {
@@ -61,6 +74,8 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
   if (tournament !== null && (tournament.length < 2 || tournament.length > 80)) throw new UserError("Nom du tournoi : 2 à 80 caractères.");
   const final = input.final === true;
   if (final && tournament === null) throw new UserError(FINAL_WITHOUT_TOURNAMENT);
+  const type: MatchType = input.type ?? "COMPETITION";
+  assertTypeAllowed(type, input.kind, tournament);
 
   let playerBId: string | null = null;
   let externalLabel: string | null = null;
@@ -97,6 +112,7 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
         winner: input.result === "WIN" ? "A" : "B",
         score,
         kind: input.kind,
+        type,
         tournament,
         final,
         createdById: actor.id,
@@ -105,7 +121,13 @@ export async function declareMatch(actor: Actor, input: DeclareMatchInput): Prom
     });
     const label = `${match.playerA.pseudo} vs ${match.playerB?.pseudo ?? "Ext. " + externalLabel}`;
     // Saisie de l'admin ou déclaration d'un joueur : les deux figurent au journal.
-    await audit(tx, actor, "Match", isAdmin ? "Match saisi" : "Match déclaré", label, { season: season.slug, score, tournament, ...(final ? { final } : {}) });
+    await audit(tx, actor, "Match", isAdmin ? "Match saisi" : "Match déclaré", label, {
+      season: season.slug,
+      score,
+      tournament,
+      ...(final ? { final } : {}),
+      ...(type !== "COMPETITION" ? { type: MATCH_TYPE_LABEL[type] } : {}),
+    });
     if (isAdmin) {
       if (input.validateNow) await validateInTx(tx, actor, match.id);
       return { id: match.id, validated: input.validateNow === true, reason: null };
@@ -303,6 +325,29 @@ export async function setMatchFinal(actor: Actor, matchId: string, final: boolea
   });
 }
 
+/**
+ * Spec 027, FR-2711 : l'admin corrige le type d'un match en attente, avant de le valider. Un match validé s'annule et
+ * se ressaisit (FR-107). Passer hors compétition retire le tournoi et la finale (FR-2701), tracés au journal.
+ */
+export async function setMatchType(actor: Actor, matchId: string, type: MatchType): Promise<void> {
+  assertAdmin(actor);
+  await db.$transaction(async (tx) => {
+    const m = await tx.match.findUniqueOrThrow({ where: { id: matchId }, include: { season: true, playerA: true, playerB: true } });
+    assertWritable(m.season);
+    if (m.status !== "PENDING") throw new UserError("Ce match n'est plus en attente : annulez-le et ressaisissez-le.");
+    if (m.type === type) return;
+    assertTypeAllowed(type, m.kind, null);
+    const dropTournament = type !== "COMPETITION" && m.tournament !== null;
+    await tx.match.update({ where: { id: matchId }, data: { type, ...(dropTournament ? { tournament: null, final: false } : {}) } });
+    await audit(tx, actor, "Match", "Type de match corrigé", `${m.playerA.pseudo} vs ${m.playerB?.pseudo ?? "Ext. " + m.externalLabel}`, {
+      season: m.season.slug,
+      avant: MATCH_TYPE_LABEL[m.type],
+      "après": MATCH_TYPE_LABEL[type],
+      ...(dropTournament ? { tournoiRetiré: m.tournament, ...(m.final ? { finaleRetirée: true } : {}) } : {}),
+    });
+  });
+}
+
 /** FR-107 : annule un match en attente ou validé (points retirés). */
 export async function cancelMatch(actor: Actor, matchId: string): Promise<void> {
   assertAdmin(actor);
@@ -356,6 +401,7 @@ export async function matchesOfSeason(seasonId: string, status?: "VALIDATED" | "
 export async function closedMatchesPage(state: ListState, view: "valides" | "clos", seasonIds: readonly string[]) {
   const seasons = choiceFilter(state, "saison");
   const kinds = choiceFilter(state, "type") as MatchKind[] | undefined;
+  const types = choiceFilter(state, "nature") as MatchType[] | undefined;
   const statuses = choiceFilter(state, "statut") as ("REFUSED" | "CANCELLED")[] | undefined;
   const dates = dateFilter(state, "date");
   const player = textFilter(state, "joueur");
@@ -369,6 +415,7 @@ export async function closedMatchesPage(state: ListState, view: "valides" | "clo
   const and: Prisma.MatchWhereInput[] = [];
   if (seasons) and.push({ season: { slug: { in: [...seasons] } } });
   if (kinds) and.push({ kind: { in: kinds } });
+  if (types) and.push({ type: { in: types } });
   if (statuses && view === "clos") and.push({ status: { in: statuses } });
   if (dates) and.push({ playedOn: { ...(dates.min ? { gte: new Date(`${dates.min}T00:00:00Z`) } : {}), ...(dates.max ? { lte: new Date(`${dates.max}T00:00:00Z`) } : {}) } });
   if (tournament) and.push({ tournament: { contains: tournament, mode: "insensitive" } });
@@ -415,6 +462,20 @@ export async function seasonTournaments(seasonId: string): Promise<string[]> {
     if (key && !byKey.has(key)) byKey.set(key, r.tournament!);
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, "fr"));
+}
+
+/**
+ * Spec 027, FR-2705 : matchs validés de ce joueur au-delà du plafond hebdomadaire (à 0 point), selon le barème publié
+ * de la saison, comme le classement. `matches` : tous les matchs de la saison où le joueur figure.
+ */
+export async function overCapMatchIds(seasonId: string, userId: string, matches: readonly MatchWithRelations[]): Promise<Set<string>> {
+  if (!matches.some((m) => m.type !== "COMPETITION" && m.status === "VALIDATED")) return new Set();
+  const published = await latestPublished(db, seasonId);
+  if (!published) return new Set();
+  const items = matches
+    .filter((m) => m.status === "VALIDATED" && m.entries.some((e) => e.userId === userId))
+    .map((m) => ({ id: m.id, type: m.type, playedOn: m.playedOn.toISOString().slice(0, 10), order: m.validatedAt?.getTime() }));
+  return new Set([...overWeeklyCap(published.parsed, items)].map((i) => i.id));
 }
 
 /** Sides from the point of view of a player. */

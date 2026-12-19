@@ -1,8 +1,18 @@
 import "server-only";
 import { GENERAL_TAB, NO_GROUP_TAB, groupRanks, teamStandings } from "@/groups/groups";
-import { aggregate, emptyRuleSet, rankStandings, tournamentKey, type RankedStanding, type RuleSet, type ScoredEntry } from "@/scoring";
+import {
+  MATCH_TYPE_LABEL,
+  aggregate,
+  emptyRuleSet,
+  overWeeklyCap,
+  rankStandings,
+  tournamentKey,
+  type RankedStanding,
+  type RuleSet,
+  type ScoredEntry,
+} from "@/scoring";
 import { db } from "./common";
-import { latestPublished } from "./scoring";
+import { latestPublished, scoredEntryOf } from "./scoring";
 
 export interface StandingRow extends RankedStanding {
   pseudo: string;
@@ -31,18 +41,15 @@ export async function seasonStandings(seasonId: string, rulesOverride?: RuleSet,
     (
       await db.pointsEntry.findMany({
         where: { match: { seasonId, status: "VALIDATED" } },
-        select: { userId: true, points: true, isPerf: true, won: true, match: { select: { kind: true, tournament: true, final: true, validatedAt: true } } },
+        select: {
+          userId: true,
+          points: true,
+          isPerf: true,
+          won: true,
+          match: { select: { kind: true, tournament: true, final: true, validatedAt: true, type: true, playedOn: true } },
+        },
       })
-    ).map((e) => ({
-      playerId: e.userId,
-      points: e.points,
-      isPerf: e.isPerf,
-      result: e.won ? ("WIN" as const) : ("LOSS" as const),
-      walkover: e.match.kind === "WALKOVER",
-      tournament: e.match.tournament,
-      final: e.match.final,
-      order: e.match.validatedAt?.getTime(),
-    }));
+    ).map((e) => scoredEntryOf(e, e.match));
 
   const byId = new Map(enrollments.map((e) => [e.userId, e]));
   const rows = aggregate(
@@ -99,20 +106,35 @@ export function rowsOfTab(rows: readonly GroupStandingRow[], tab: string | null)
     .sort((a, b) => a.groupRank - b.groupRank || a.rank - b.rank);
 }
 
-/** Résumé par type de règle pour le détail agrégé d'un joueur (FR-122). */
+/**
+ * Résumé par type de règle pour le détail agrégé d'un joueur (FR-122). Spec 027 : les matchs libres et d'entraînement
+ * forment leurs propres lignes (avec le poids, FR-2709) ; ceux au-delà du plafond hebdomadaire sont regroupés à 0.
+ */
 export async function playerBreakdown(seasonId: string, userId: string) {
-  const entries = await db.pointsEntry.findMany({
-    where: { userId, match: { seasonId, status: "VALIDATED" } },
-    include: { ruleSet: { select: { version: true } } },
-  });
+  const [entries, published] = await Promise.all([
+    db.pointsEntry.findMany({
+      where: { userId, match: { seasonId, status: "VALIDATED" } },
+      include: { ruleSet: { select: { version: true } }, match: { select: { type: true, playedOn: true, validatedAt: true } } },
+    }),
+    latestPublished(db, seasonId),
+  ]);
+  const items = entries.map((e) => ({ e, type: e.match.type, playedOn: e.match.playedOn.toISOString().slice(0, 10), order: e.match.validatedAt?.getTime() }));
+  const beyond = published ? overWeeklyCap(published.parsed, items) : new Set<(typeof items)[number]>();
   const groups = new Map<string, { label: string; count: number; points: number }>();
-  for (const e of entries) {
+  for (const item of items) {
+    const { e } = item;
     const lines = e.breakdown as { label: string; value: string }[];
     const ruleLine = lines.find((l) => /^(Victoire|Défaite)/.test(l.label));
-    const label = ruleLine?.label ?? "Autre";
+    const weightLine = lines.find((l) => l.label.includes(" × "));
+    const base = ruleLine?.label ?? "Autre";
+    const label = beyond.has(item)
+      ? `${MATCH_TYPE_LABEL[e.match.type]} au-delà du plafond de la semaine`
+      : e.match.type !== "COMPETITION"
+        ? `${base} · ${weightLine ? weightLine.label.replace(/^.*: \d+ × /, `${MATCH_TYPE_LABEL[e.match.type]} `) : MATCH_TYPE_LABEL[e.match.type]}`
+        : base;
     const g = groups.get(label) ?? { label, count: 0, points: 0 };
     g.count += 1;
-    g.points += e.points;
+    g.points += beyond.has(item) ? 0 : e.points;
     groups.set(label, g);
   }
   return [...groups.values()].sort((a, b) => b.points - a.points);

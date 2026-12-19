@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { LADDER, computeMatchPoints, isRanking, type RuleSet } from "@/scoring";
+import { LADDER, MATCH_TYPES, MATCH_TYPE_LABEL, computeMatchPoints, isRanking, matchTypeRule, type MatchType, type RuleSet } from "@/scoring";
 import { declareMatchAction } from "@/app/actions/matches";
 import { SubmitButton } from "./forms";
 import { Icon, PiiNotice } from "./ui";
@@ -19,6 +19,22 @@ const KINDS = [
   ["RETIREMENT", "Abandon"],
   ["WALKOVER", "Forfait"],
 ] as const;
+
+/** Spec 027, FR-2700 : ce que chaque type de match recouvre (C-2701). */
+const TYPE_HINT: Record<MatchType, string> = {
+  COMPETITION: "Tournoi, championnat ou match homologué.",
+  FREE: "Rencontre amicale hors tournoi.",
+  TRAINING: "Match joué pendant ou autour du cours.",
+};
+
+/** Ce que rapporte un type selon le barème de la saison (FR-2703 à FR-2705). */
+function typeRuleHint(rules: RuleSet | null, type: MatchType): string | null {
+  if (!rules || type === "COMPETITION") return null;
+  const r = matchTypeRule(rules, type);
+  if (r.weight === 0) return "Ce type de match ne rapporte pas de points cette saison.";
+  const cap = r.weeklyCap !== null ? ` · ${r.weeklyCap} par semaine au plus` : "";
+  return r.weight === 100 && !cap ? "Points pleins, comme un match de compétition." : `${r.weight} % des points d'un match de compétition${cap}.`;
+}
 
 /**
  * Jeux d'un set : saisie au clavier ou aux boutons − / + (spec 010, FR-1009).
@@ -53,6 +69,7 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
   const [extRanking, setExtRanking] = useState("NC");
   const [result, setResult] = useState<"WIN" | "LOSS">("WIN");
   const [kind, setKind] = useState<"NORMAL" | "WALKOVER" | "RETIREMENT">("NORMAL");
+  const [matchType, setMatchType] = useState<MatchType>("COMPETITION");
   const [thirdSet, setThirdSet] = useState(false);
   const [inTournament, setInTournament] = useState(false);
 
@@ -67,14 +84,42 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
 
   const estimate =
     season?.rules && me && oppRanking && isRanking(me.ranking) && isRanking(oppRanking)
-      ? computeMatchPoints(season.rules, { playerRanking: me.ranking, opponentRanking: oppRanking, result, kind })
+      ? computeMatchPoints(season.rules, { playerRanking: me.ranking, opponentRanking: oppRanking, result, kind, type: matchType })
       : null;
 
   if (!season) return null;
+  const competition = matchType === "COMPETITION";
+  // § 6 : un entraînement ne se gagne pas par forfait ; FR-2701 : le tournoi est réservé à la compétition
+  const kinds = matchType === "TRAINING" ? KINDS.filter(([value]) => value !== "WALKOVER") : KINDS;
+  const chooseType = (t: MatchType) => {
+    setMatchType(t);
+    if (t === "TRAINING" && kind === "WALKOVER") setKind("NORMAL");
+    if (t !== "COMPETITION") setInTournament(false);
+  };
+  const ruleHint = typeRuleHint(season.rules, matchType);
   const sideA = admin ? "Joueur" : "Vous";
   const sideB = type === "club" && opp ? opp.pseudo : "Adversaire";
   return (
     <form className="court" action={declareMatchAction}>
+      <input type="hidden" name="matchType" value={matchType} />
+      <div className="field">
+        <div className="seg seg-eq" role="group" aria-label="Type de match" aria-describedby="match-type-hint">
+          {MATCH_TYPES.map((t) => (
+            <button key={t} type="button" aria-pressed={matchType === t} onClick={() => chooseType(t)}>
+              {MATCH_TYPE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        <p className="hint" id="match-type-hint">
+          {TYPE_HINT[matchType]}
+          {ruleHint ? (
+            <>
+              {" "}
+              <strong>{ruleHint}</strong>
+            </>
+          ) : null}
+        </p>
+      </div>
       {seasons.length > 1 ? (
         <div className="field">
           <label htmlFor="seasonId">Saison</label>
@@ -230,8 +275,8 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
           </label>
         </div>
 
-        <div className="radio-seg mt-4" role="radiogroup" aria-label="Type de match">
-          {KINDS.map(([value, label]) => (
+        <div className="radio-seg mt-4" role="radiogroup" aria-label="Déroulé du match">
+          {kinds.map(([value, label]) => (
             <label key={value}>
               <input className="sr-only" type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} />
               {label}
@@ -242,49 +287,52 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
           {kind === "NORMAL" ? "Le match est allé à son terme." : kind === "RETIREMENT" ? "Abandon en cours de match : indiquez le score au moment de l'arrêt." : "Forfait : le match n'a pas été joué, aucun score à saisir."}
         </p>
 
-        <div className="field mt-4 mb-0">
-          <label className="check">
-            <input type="checkbox" name="inTournament" checked={inTournament} onChange={(e) => setInTournament(e.target.checked)} /> Match joué en tournoi
-          </label>
-          {inTournament ? (
-            <>
-              <label htmlFor="tournament" className="mt-2">
-                Nom du tournoi
-              </label>
-              <input
-                className="input"
-                id="tournament"
-                name="tournament"
-                list="tournaments"
-                placeholder="ex. TMC de Pâques 2027"
-                minLength={2}
-                maxLength={80}
-                required
-                autoComplete="off"
-                aria-describedby="tournament-hint tournament-pii"
-              />
-              <datalist id="tournaments">
-                {season.tournaments.map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
-              <p className="hint" id="tournament-hint">
-                {season.rules?.tournament
-                  ? `Bonus : à partir de ${season.rules.tournament.fromWins} victoires dans le même tournoi, +${season.rules.tournament.points} pts par victoire.`
-                  : "Reprenez le nom déjà utilisé par les autres joueurs du tournoi."}
-              </p>
-              <PiiNotice id="tournament-pii" />
-              <label className="check mt-2">
-                <input type="checkbox" name="final" aria-describedby="final-hint" /> C&apos;était la finale
-              </label>
-              <p className="hint" id="final-hint">
-                {season.rules?.title
-                  ? `Titre : +${season.rules.title.win} pts${season.rules.title.final > 0 ? ` · finale perdue : +${season.rules.title.final} pts` : ""}.`
-                  : "Cochez si ce match était la finale du tournoi."}
-              </p>
-            </>
-          ) : null}
-        </div>
+        {/* FR-2701 : le tournoi n'est proposé que pour un match de compétition */}
+        {competition ? (
+          <div className="field mt-4 mb-0">
+            <label className="check">
+              <input type="checkbox" name="inTournament" checked={inTournament} onChange={(e) => setInTournament(e.target.checked)} /> Match joué en tournoi
+            </label>
+            {inTournament ? (
+              <>
+                <label htmlFor="tournament" className="mt-2">
+                  Nom du tournoi
+                </label>
+                <input
+                  className="input"
+                  id="tournament"
+                  name="tournament"
+                  list="tournaments"
+                  placeholder="ex. TMC de Pâques 2027"
+                  minLength={2}
+                  maxLength={80}
+                  required
+                  autoComplete="off"
+                  aria-describedby="tournament-hint tournament-pii"
+                />
+                <datalist id="tournaments">
+                  {season.tournaments.map((t) => (
+                    <option key={t} value={t} />
+                  ))}
+                </datalist>
+                <p className="hint" id="tournament-hint">
+                  {season.rules?.tournament
+                    ? `Bonus : à partir de ${season.rules.tournament.fromWins} victoires dans le même tournoi, +${season.rules.tournament.points} pts par victoire.`
+                    : "Reprenez le nom déjà utilisé par les autres joueurs du tournoi."}
+                </p>
+                <PiiNotice id="tournament-pii" />
+                <label className="check mt-2">
+                  <input type="checkbox" name="final" aria-describedby="final-hint" /> C&apos;était la finale
+                </label>
+                <p className="hint" id="final-hint">
+                  {season.rules?.title
+                    ? `Titre : +${season.rules.title.win} pts${season.rules.title.final > 0 ? ` · finale perdue : +${season.rules.title.final} pts` : ""}.`
+                    : "Cochez si ce match était la finale du tournoi."}
+                </p>
+              </>
+            ) : null}
+          </div>
+        ) : null}
       </fieldset>
 
       {kind !== "WALKOVER" ? (

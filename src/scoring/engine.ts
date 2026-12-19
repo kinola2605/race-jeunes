@@ -1,5 +1,5 @@
 import { rungOf, type Ranking } from "./ladder";
-import { formatGap, type GapKey, type RuleSet } from "./rules";
+import { formatGap, MATCH_TYPE_LABEL, matchTypeRule, type GapKey, type MatchType, type RuleSet } from "./rules";
 
 export type MatchResult = "WIN" | "LOSS";
 export type MatchKind = "NORMAL" | "WALKOVER" | "RETIREMENT";
@@ -9,6 +9,8 @@ export interface MatchInput {
   opponentRanking: Ranking;
   result: MatchResult;
   kind: MatchKind;
+  /** spec 027 : compétition par défaut */
+  type?: MatchType;
 }
 
 export interface BreakdownLine {
@@ -23,6 +25,8 @@ export interface MatchPoints {
   isPerf: boolean;
   rule: "gap" | "override" | "walkover";
   capped: boolean;
+  /** spec 027 : pourcentage appliqué aux points de match (100 pour la compétition) */
+  weight: number;
   breakdown: BreakdownLine[];
 }
 
@@ -44,10 +48,20 @@ export function computeMatchPoints(rules: RuleSet, input: MatchInput): MatchPoin
     { label: "Écart", value: formatGap(gap) + (gap > 0 && win && input.kind !== "WALKOVER" ? " (perf)" : "") },
   ];
 
+  const type = input.type ?? "COMPETITION";
+  const { weight } = matchTypeRule(rules, type);
+  /** FR-2703, FR-2709 : poids appliqué aux points de match, arrondi à l'entier le plus proche. */
+  const weigh = (base: number): number => {
+    if (type === "COMPETITION") return base;
+    const weighted = Math.round((base * weight) / 100);
+    breakdown.push({ label: `${MATCH_TYPE_LABEL[type]} : ${base} × ${weight} %`, value: `${weighted} pts` });
+    return weighted;
+  };
+
   if (input.kind === "WALKOVER") {
-    const points = win ? rules.walkoverWin : 0;
-    breakdown.push({ label: win ? "Victoire par forfait" : "Défaite par forfait", value: `${points} pts` });
-    return { points, gap, isPerf: false, rule: "walkover", capped: false, breakdown };
+    const base = win ? rules.walkoverWin : 0;
+    breakdown.push({ label: win ? "Victoire par forfait" : "Défaite par forfait", value: `${base} pts` });
+    return { points: weigh(base), gap, isPerf: false, rule: "walkover", capped: false, weight, breakdown };
   }
 
   const table = win ? rules.overrides.win : rules.overrides.loss;
@@ -68,7 +82,7 @@ export function computeMatchPoints(rules: RuleSet, input: MatchInput): MatchPoin
     breakdown.push({ label: `${win ? "Victoire" : "Défaite"} écart ${formatGap(key)}`, value: `${base} pts` });
   }
 
-  let points = base;
+  let points = weigh(base);
   let capped = false;
   if (rules.capPerMatch !== null && points > rules.capPerMatch) {
     points = rules.capPerMatch;
@@ -79,7 +93,7 @@ export function computeMatchPoints(rules: RuleSet, input: MatchInput): MatchPoin
     value: rules.capPerMatch === null ? "aucun" : capped ? "atteint" : "non atteint",
   });
 
-  return { points, gap, isPerf: win && gap > 0, rule, capped, breakdown };
+  return { points, gap, isPerf: win && gap > 0, rule, capped, weight, breakdown };
 }
 
 export interface ScoredEntry {
@@ -95,6 +109,10 @@ export interface ScoredEntry {
   final?: boolean;
   /** ordre de validation (plus petit = validé plus tôt), pour ne retenir que la première finale (FR-2203) */
   order?: number;
+  /** spec 027 : type du match (compétition par défaut) */
+  type?: MatchType;
+  /** spec 027 : date du match « AAAA-MM-JJ », pour le plafond hebdomadaire (FR-2705) */
+  playedOn?: string;
 }
 
 export interface TournamentBonus {
@@ -131,6 +149,38 @@ export interface Standing {
   wins: number;
   losses: number;
   perfs: number;
+  /** spec 027 : matchs au-delà du plafond hebdomadaire, comptés à 0 point (FR-2705) */
+  overCap: number;
+}
+
+/** Lundi (« AAAA-MM-JJ ») de la semaine d'une date « AAAA-MM-JJ » : semaines du lundi au dimanche (FR-2705). */
+export function weekOf(day: string): string {
+  const d = new Date(`${day.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Spec 027, FR-2705 : matchs d'un joueur au-delà du plafond hebdomadaire de leur type. Les matchs retenus sont les
+ * premiers par date de match, puis par ordre de validation. Renvoie les éléments exclus (à 0 point).
+ */
+export function overWeeklyCap<T extends { type?: MatchType; playedOn?: string; order?: number }>(rules: RuleSet, items: readonly T[]): Set<T> {
+  const excluded = new Set<T>();
+  const capped = items
+    .map((item, index) => ({ item, index, cap: matchTypeRule(rules, item.type).weeklyCap }))
+    .filter((x) => x.cap !== null && x.item.playedOn)
+    .sort(
+      (a, b) =>
+        a.item.playedOn!.localeCompare(b.item.playedOn!) || (a.item.order ?? a.index) - (b.item.order ?? b.index) || a.index - b.index,
+    );
+  const used = new Map<string, number>();
+  for (const { item, cap } of capped) {
+    const key = `${item.type}|${weekOf(item.playedOn!)}`;
+    const n = (used.get(key) ?? 0) + 1;
+    used.set(key, n);
+    if (n > cap!) excluded.add(item);
+  }
+  return excluded;
 }
 
 /** Clé de regroupement d'un tournoi : casse, accents et espaces ignorés (FR-601). */
@@ -202,20 +252,36 @@ export function aggregate(rules: RuleSet, playerIds: readonly string[], entries:
       wins: 0,
       losses: 0,
       perfs: 0,
+      overCap: 0,
     });
     tournamentWins.set(id, new Map());
     finals.set(id, []);
   }
+  // FR-2705 : le plafond hebdomadaire se calcule par joueur, sur tous ses matchs validés
+  const entriesOf = new Map<string, ScoredEntry[]>();
+  for (const entry of entries) {
+    const list = entriesOf.get(entry.playerId);
+    if (list) list.push(entry);
+    else entriesOf.set(entry.playerId, [entry]);
+  }
+  const excluded = new Set<ScoredEntry>();
+  for (const list of entriesOf.values()) for (const e of overWeeklyCap(rules, list)) excluded.add(e);
+  const goalMatches = new Map<string, number>();
+
   for (const entry of entries) {
     const row = byPlayer.get(entry.playerId);
     if (!row) continue;
-    row.matchPoints += entry.points;
+    if (excluded.has(entry)) row.overCap += 1;
+    else row.matchPoints += entry.points;
     row.matches += 1;
+    // FR-2706 : l'assiduité ne compte que les types prévus par le barème
+    if (matchTypeRule(rules, entry.type).countsForGoal) goalMatches.set(entry.playerId, (goalMatches.get(entry.playerId) ?? 0) + 1);
     if (entry.result === "WIN") row.wins += 1;
     else row.losses += 1;
     if (entry.isPerf) row.perfs += 1;
-    if (entry.final) finals.get(entry.playerId)!.push(entry);
-    const key = tournamentKey(entry.tournament);
+    if (entry.final && (entry.type ?? "COMPETITION") === "COMPETITION") finals.get(entry.playerId)!.push(entry);
+    // FR-2707 : le bonus tournoi ne concerne que la compétition
+    const key = (entry.type ?? "COMPETITION") === "COMPETITION" ? tournamentKey(entry.tournament) : null;
     if (key && entry.result === "WIN" && !entry.walkover) {
       const byKey = tournamentWins.get(entry.playerId)!;
       const t = byKey.get(key) ?? { name: displayName(entry.tournament!), wins: 0 };
@@ -224,7 +290,7 @@ export function aggregate(rules: RuleSet, playerIds: readonly string[], entries:
     }
   }
   for (const row of byPlayer.values()) {
-    row.assiduityBonus = rules.assiduity ? Math.floor(row.matches / rules.assiduity.every) * rules.assiduity.points : 0;
+    row.assiduityBonus = rules.assiduity ? Math.floor((goalMatches.get(row.playerId) ?? 0) / rules.assiduity.every) * rules.assiduity.points : 0;
     row.tournaments = [...tournamentWins.get(row.playerId)!.values()]
       .map((t) => ({ ...t, points: tournamentBonusFor(rules, t.wins) }))
       .filter((t) => t.points > 0)

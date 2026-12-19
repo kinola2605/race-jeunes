@@ -491,9 +491,9 @@ sup.ord { font-size: .45em; font-weight: 600; line-height: 0; vertical-align: su
 .filter-row + .filter-row { margin-top: var(--s-2); }
 .filter-label { min-width: 76px; text-transform: uppercase; letter-spacing: var(--ls-caps); font-size: var(--fs-xs); font-weight: 600; color: var(--text-subtle); }
 .seg-eq { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; overflow: visible; }
-.seg-eq > a { justify-content: center; padding: 0 var(--s-1); gap: 4px; min-width: 0; }
+.seg-eq > a, .seg-eq > button { justify-content: center; padding: 0 var(--s-1); gap: 4px; min-width: 0; }
 .seg small { font-size: var(--fs-xs); font-weight: 500; opacity: .75; }
-@media (max-width: 420px) { .seg-eq > a { font-size: 13px; } }
+@media (max-width: 420px) { .seg-eq > a, .seg-eq > button { font-size: 13px; } }
 
 /* bande de chiffres (FR-1001, FR-1008) */
 .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; text-align: center; margin: 0; padding: 0; }
@@ -546,6 +546,8 @@ details.disclose[open] .chev .ic { transform: rotate(180deg); }
 .mcard-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 /* spec 022 : correction de la finale, sur sa propre ligne pour ne pas déborder sur téléphone */
 .mcard-actions .mcard-final { flex-basis: 100%; }
+.mcard-type button:disabled { cursor: default; opacity: 1; }
+.mcard-type button:disabled:not([aria-pressed="true"]) { opacity: .45; }
 .btn-ok { background: var(--success); border-color: var(--success); color: var(--bg); }
 .select-bar { display: none; flex-wrap: wrap; position: sticky; bottom: calc(60px + env(safe-area-inset-bottom) + var(--s-2)); z-index: 30; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-card); background: var(--surface-sunken); border: var(--hairline) solid var(--line-soft); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 @media (min-width: 1024px) { .select-bar { bottom: var(--s-4); } }

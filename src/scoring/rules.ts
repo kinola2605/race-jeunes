@@ -7,6 +7,8 @@ export type GapKey = (typeof GAP_KEYS)[number];
 
 const points = z.number().int("Valeur entière attendue").min(0, "Valeur positive ou nulle attendue").max(1000, "Valeur trop grande (1000 max)");
 
+const percent = z.number().int("Valeur entière attendue").min(0, "0 % au moins").max(100, "100 % au plus");
+
 const gapTable = z.object(
   Object.fromEntries(GAP_KEYS.map((k) => [String(k), points])) as Record<`${GapKey}`, typeof points>,
 );
@@ -54,10 +56,63 @@ export const ruleSetSchema = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * Spec 027 : poids des matchs libres et d'entraînement (pourcentage des points de match), prise en compte pour
+   * l'objectif et l'assiduité, plafond hebdomadaire d'entraînements. null (barème antérieur) : 100 % partout, sans
+   * plafond, tout compte (FR-2710).
+   */
+  matchTypes: z
+    .object({
+      free: z.object({ weight: percent, countsForGoal: z.boolean() }),
+      training: z.object({
+        weight: percent,
+        countsForGoal: z.boolean(),
+        weeklyCap: z.number().int("Valeur entière attendue").min(1, "Au moins 1 match").max(20, "20 matchs au plus").nullable(),
+      }),
+    })
+    .nullable()
+    .default(null),
 });
 
 export type RuleSet = z.infer<typeof ruleSetSchema>;
 export type GapTable = RuleSet["win"]["byGap"];
+
+/** Spec 027, FR-2700 : trois types fixes (constitution IX). */
+export const MATCH_TYPES = ["COMPETITION", "FREE", "TRAINING"] as const;
+export type MatchType = (typeof MATCH_TYPES)[number];
+
+export const MATCH_TYPE_LABEL: Record<MatchType, string> = {
+  COMPETITION: "Compétition",
+  FREE: "Match libre",
+  TRAINING: "Entraînement",
+};
+
+export function isMatchType(value: unknown): value is MatchType {
+  return typeof value === "string" && (MATCH_TYPES as readonly string[]).includes(value);
+}
+
+/** Réglage par défaut d'un nouveau barème (FR-2703, FR-2706) : match libre 100 %, entraînement 50 %, sans plafond. */
+export const DEFAULT_MATCH_TYPES: NonNullable<RuleSet["matchTypes"]> = {
+  free: { weight: 100, countsForGoal: true },
+  training: { weight: 50, countsForGoal: true, weeklyCap: null },
+};
+
+export interface MatchTypeRule {
+  /** pourcentage des points de match, de 0 à 100 */
+  weight: number;
+  /** compte pour l'objectif de matchs et le bonus d'assiduité (FR-2706) */
+  countsForGoal: boolean;
+  /** au plus N matchs de ce type rapportent des points par joueur et par semaine (FR-2705) */
+  weeklyCap: number | null;
+}
+
+/** Règle effective d'un type : la compétition compte toujours à 100 % ; un barème antérieur se lit 100 % partout. */
+export function matchTypeRule(rules: Pick<RuleSet, "matchTypes">, type: MatchType | null | undefined): MatchTypeRule {
+  const t = rules.matchTypes;
+  if (!t || !type || type === "COMPETITION") return { weight: 100, countsForGoal: true, weeklyCap: null };
+  if (type === "FREE") return { ...t.free, weeklyCap: null };
+  return t.training;
+}
 
 function table(values: readonly number[]): GapTable {
   return Object.fromEntries(GAP_KEYS.map((k, i) => [String(k), values[i] ?? 0])) as GapTable;
@@ -75,6 +130,7 @@ export function emptyRuleSet(): RuleSet {
     assiduity: null,
     tournament: null,
     title: null,
+    matchTypes: DEFAULT_MATCH_TYPES,
   };
 }
 

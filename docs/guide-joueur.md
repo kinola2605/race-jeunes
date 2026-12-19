@@ -53,7 +53,11 @@ L'accueil te montre :
 
 ## 4. Déclarer un match
 
-Appuie sur **Saisir**, au centre de la barre. Trois étapes :
+Appuie sur **Saisir**, au centre de la barre. Choisis d'abord le **type de match** : **Compétition** (tournoi,
+championnat, match homologué), **Match libre** (rencontre amicale hors tournoi) ou **Entraînement** (pendant ou
+autour du cours). Un match libre ou un entraînement compte aussi, mais peut rapporter moins : le formulaire
+t'indique ce que prévoit le barème de la saison (par exemple « 50 % des points · 2 par semaine au plus »).
+Ensuite, trois étapes :
 
 <p align="center"><img src="assets/captures/joueur-saisir.png" alt="Déclarer un match" width="300"></p>
 
@@ -61,7 +65,7 @@ Appuie sur **Saisir**, au centre de la barre. Trois étapes :
    « extérieur » : écris un libellé simple (par exemple « Joueur du TC voisin », **jamais son vrai nom**) et son
    classement.
 2. **Le match.** La date, si tu as gagné ou perdu, et le type : normal, **forfait** (le match n'a pas été
-   joué) ou **abandon** (le match s'est arrêté avant la fin). Si c'était en tournoi, coche **« Match joué en
+   joué) ou **abandon** (le match s'est arrêté avant la fin). Si c'était en tournoi (compétition seulement), coche **« Match joué en
    tournoi »** et écris le nom du tournoi ; si c'était la finale, coche aussi **« C'était la finale »**.
 3. **Le score**, set par set (par exemple 6/4 6/3, 7/6 7/5, ou 6/4 3/6 10-8 avec un super tie-break). Il faut
    deux sets gagnants, et le 3e set ne se joue qu'à un set partout. Le score doit être d'accord avec « gagné »
@@ -116,7 +120,9 @@ points :
 | Annulé | Il ne compte pas |
 
 Ouvre un match validé pour voir **comment tes points ont été calculés** : ton classement, celui de ton
-adversaire, l'écart, la règle du barème appliquée. Pour tout comprendre : [Le barème expliqué](bareme.md).
+adversaire, l'écart, la règle du barème appliquée et, pour un match libre ou un entraînement, le pourcentage
+retenu. Un entraînement **au-delà du plafond de la semaine** reste dans la liste mais compte 0 point. Pour tout
+comprendre : [Le barème expliqué](bareme.md).
 
 **Saisons** garde tes saisons passées, avec ton rang final et tes points.
 

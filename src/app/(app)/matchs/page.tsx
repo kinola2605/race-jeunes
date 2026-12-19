@@ -3,7 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
 import { resolveSeason } from "@/server/services/player";
-import { matchesOfPlayer, viewOf } from "@/server/services/matches";
+import { matchesOfPlayer, overCapMatchIds, viewOf } from "@/server/services/matches";
+import { MATCH_TYPE_LABEL } from "@/scoring";
 import { visibleSeasons } from "@/server/services/seasons";
 import { SeasonPicker } from "@/components/season-picker";
 import {
@@ -47,7 +48,12 @@ export default async function MesMatchsPage({ searchParams }: { searchParams: Se
   }
   const seasons = await visibleSeasons();
   const all = await matchesOfPlayer(season.id, user.id);
-  const views = all.map((m) => ({ m, v: viewOf(m, user.id) }));
+  // spec 027, FR-2705 : au-delà du plafond hebdomadaire, le match compte 0 point
+  const overCap = await overCapMatchIds(season.id, user.id, all);
+  const views = all.map((m) => {
+    const v = viewOf(m, user.id);
+    return { m, v: overCap.has(m.id) && v.entry ? { ...v, entry: { ...v.entry, points: 0 } } : v, overCap: overCap.has(m.id) };
+  });
   const validated = views.filter(({ m }) => m.status === "VALIDATED");
   const won = validated.filter(({ v }) => v.won);
   const lost = validated.filter(({ v }) => !v.won);
@@ -144,7 +150,7 @@ export default async function MesMatchsPage({ searchParams }: { searchParams: Se
                 </h2>
               ) : null}
               <ul className="list" aria-label={g.month ? `Matchs de ${g.month}` : "Matchs"}>
-                {g.items.map(({ m, v }) => (
+                {g.items.map(({ m, v, overCap: beyond }) => (
                   <li key={m.id} id={`m-${m.id}`}>
                     <details className="disclose">
                       <summary className="item">
@@ -169,6 +175,7 @@ export default async function MesMatchsPage({ searchParams }: { searchParams: Se
                             {m.kind === "WALKOVER" || !v.score ? "forfait" : <SetBoxes score={v.score} />}
                             {m.kind === "RETIREMENT" ? " (abandon)" : ""}
                             {m.tournament ? ` · ${m.tournament}${m.final ? " · Finale" : ""}` : ""}
+                            {m.type !== "COMPETITION" ? ` · ${MATCH_TYPE_LABEL[m.type]}` : ""}
                           </div>
                         </div>
                         {/* le statut « Validé » est l'état normal : seuls les autres sont signalés */}
@@ -194,6 +201,7 @@ export default async function MesMatchsPage({ searchParams }: { searchParams: Se
                                 <h3 className="case-title">
                                   Comment ces {v.entry.points} points sont calculés
                                 </h3>
+                                {beyond ? <p className="small muted">Au-delà du plafond de la semaine : ce match ne rapporte pas de points.</p> : null}
                                 <div className="calc">
                                   {(v.entry.breakdown as { label: string; value: string }[]).map((l) => (
                                     <div className="calc-row" key={l.label}>
@@ -201,6 +209,12 @@ export default async function MesMatchsPage({ searchParams }: { searchParams: Se
                                       <span>{l.value}</span>
                                     </div>
                                   ))}
+                                  {beyond ? (
+                                    <div className="calc-row">
+                                      <span>Au-delà du plafond de la semaine</span>
+                                      <span>0 pt</span>
+                                    </div>
+                                  ) : null}
                                   <div className="calc-row">
                                     <span>Barème appliqué</span>
                                     <span>

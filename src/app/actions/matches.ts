@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import type { MatchKind } from "@prisma/client";
+import { isMatchType, type MatchType } from "@/scoring";
 import { assertNotViewAs, requireAdmin, requireUser } from "@/server/auth/session";
 import {
   cancelMatch,
@@ -9,12 +10,14 @@ import {
   disputeMatch,
   refuseMatch,
   setMatchFinal,
+  setMatchType,
   validateMatches,
   validateSeasonQueue,
 } from "@/server/services/matches";
 import { markAutoValidatedSeen } from "@/server/services/dashboard";
 import { declaredMessage } from "@/matches/validation";
 import { db } from "@/server/db";
+import { UserError } from "@/server/services/common";
 import { safeReturnQuery } from "@/listing";
 import { run, str } from "./util";
 
@@ -47,6 +50,8 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
         ? str(fd, "kind")
         : "NORMAL") as MatchKind,
       score: sets.join(" "),
+      // spec 027, FR-2700 : une valeur inconnue est refusée plutôt que lue comme une compétition
+      type: matchTypeOf(fd),
       tournament: str(fd, "inTournament") === "on" ? str(fd, "tournament") : "",
       final: str(fd, "inTournament") === "on" && str(fd, "final") === "on",
       validateNow: isAdmin && str(fd, "validateNow") === "on",
@@ -54,6 +59,22 @@ export async function declareMatchAction(fd: FormData): Promise<void> {
     revalidatePath("/", "layout");
     // spec 024, FR-2403 : le joueur sait si son match compte déjà
     return isAdmin ? "Match enregistré." : declaredMessage(outcome);
+  });
+}
+
+function matchTypeOf(fd: FormData): MatchType {
+  const raw = str(fd, "matchType") || "COMPETITION";
+  if (!isMatchType(raw)) throw new UserError("Type de match invalide.");
+  return raw;
+}
+
+/** Spec 027, FR-2711 : corriger le type d'un match en attente. */
+export async function setTypeAction(matchId: string, type: MatchType, fd?: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  await run(queue(fd), async () => {
+    if (!isMatchType(type)) throw new UserError("Type de match invalide.");
+    await setMatchType(admin, matchId, type);
+    return "Type du match corrigé.";
   });
 }
 

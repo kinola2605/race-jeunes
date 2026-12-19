@@ -54,6 +54,9 @@ Ils se règlent dans les onglets « Table » et « Paramètres » de l'éditeur.
 | **Plafond par match** | Les points d'un match sont ramenés à ce maximum | 60 |
 | **Bonus d'assiduité** | +P points tous les N matchs validés | +5 tous les 5 matchs |
 | **Bonus tournoi** | +P points par victoire à partir de la N-ième dans un même tournoi | +10 à partir de la 2e |
+| **Match libre** | Pourcentage des points de match d'un match de compétition (spec 027) | 100 % |
+| **Entraînement** | Pourcentage des points de match, et au plus *N* entraînements rapportant des points par joueur et par semaine (lundi–dimanche) ; au-delà, le match reste valide à 0 point | 50 %, 2 par semaine |
+| **Objectif et assiduité** | Pour chacun des deux types, une case dit s'il compte pour l'objectif de matchs et le bonus d'assiduité | oui, oui |
 | **Bonus titre** | +T points pour une finale gagnée (un titre), +F pour une finale perdue ; une finale par tournoi, la première validée. Le titre compte même gagné par forfait ; une finale perdue par forfait ne rapporte rien | désactivé |
 
 ## 4. Dans quel ordre
@@ -63,13 +66,22 @@ Pour **un match** :
 1. Forfait ? Le vainqueur reçoit les points « victoire par forfait », le perdant 0. Le calcul s'arrête là.
 2. Sinon, existe-t-il une valeur dans la table complète pour ce couple de classements ? Elle s'applique.
 3. Sinon, la table par écart s'applique.
-4. Le résultat est ramené au plafond par match, s'il y en a un.
+4. Match libre ou entraînement : les points (y compris ceux d'un forfait de match libre) sont multipliés par le
+   pourcentage du type, arrondis à l'entier le plus proche (« Entraînement : 30 × 50 % = 15 pts »).
+5. Le résultat est ramené au plafond par match, s'il y en a un.
+
+Puis, **sur la semaine** : au-delà du plafond hebdomadaire, les entraînements suivants (par date de match, puis
+par ordre de validation) comptent 0 point. Un entraînement annulé ou refusé libère sa place au prochain calcul.
 
 Pour **le total de la saison** :
 
 > **Total = points des matchs validés + bonus d'assiduité + bonus tournoi + bonus titre**
 
-Les bonus s'ajoutent au total : ils ne sont pas soumis au plafond par match.
+Les bonus s'ajoutent au total : ils ne sont pas soumis au plafond par match. Les bonus tournoi et titre ne
+concernent que les matchs de **compétition** ; le bonus d'assiduité ne compte que les types prévus par le barème.
+
+Un barème publié avant la spec 027 se lit « 100 % partout, sans plafond » : les matchs déjà validés gardent leurs
+points.
 
 ## 5. Exemples
 
