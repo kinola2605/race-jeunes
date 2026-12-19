@@ -13,6 +13,7 @@ async function declare(page: Page, seasonTitle: string, opponent: string | null)
   const season = page.getByLabel("Saison", { exact: true });
   if (await season.count()) await season.selectOption({ label: seasonTitle });
   if (opponent) {
+    await page.getByLabel("Rechercher un engagé").fill(opponent);
     await page.getByRole("radio", { name: new RegExp(opponent) }).check();
   } else {
     await page.getByRole("button", { name: "Extérieur" }).click();

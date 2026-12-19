@@ -14,6 +14,9 @@ export interface MatchFormSeason {
   players: { id: string; pseudo: string; ranking: string }[];
 }
 
+/** Nombre de pseudos proposés au plus pendant la recherche d'un adversaire. */
+const MAX_RESULTS = 6;
+
 const KINDS = [
   ["NORMAL", "Match joué"],
   ["RETIREMENT", "Abandon"],
@@ -75,11 +78,14 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
 
   const players = season?.players ?? [];
   const me = players.find((p) => p.id === playerAId);
-  const opponents = players.filter((p) => p.id !== playerAId && p.pseudo.toLowerCase().includes(query.trim().toLowerCase()));
+  // la liste n'apparaît qu'à la frappe et reste courte : on cherche un pseudo, on ne parcourt pas l'effectif
+  const needle = query.trim().toLowerCase();
+  const matches = needle ? players.filter((p) => p.id !== playerAId && p.pseudo.toLowerCase().includes(needle)) : [];
+  const opponents = matches.slice(0, MAX_RESULTS);
   const opp = players.find((p) => p.id === opponentId && p.id !== playerAId);
   const oppRanking = type === "club" ? opp?.ranking : extRanking;
   const isPerfAgainst = (ranking: string) => Boolean(me && isRanking(ranking) && isRanking(me.ranking) && LADDER.indexOf(ranking) > LADDER.indexOf(me.ranking));
-  // la liste reste dans la page (le choix est envoyé par son bouton radio) ; elle est seulement repliée
+  // le choix est envoyé par un champ caché : la recherche peut changer sans perdre l'adversaire
   const collapsed = type === "club" && Boolean(opp) && !pickerOpen;
 
   const estimate =
@@ -168,6 +174,7 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
         </div>
         {type === "club" ? (
           <>
+            <input type="hidden" name="opponentId" value={opp?.id ?? ""} />
             {collapsed && opp ? (
               <div className="picked">
                 <div className="item-main">
@@ -193,15 +200,24 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
                 Rechercher un engagé
               </label>
               <Icon name="search" />
-              <input className="input" id="adv" type="search" placeholder="Rechercher un pseudo" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+              <input className="input" id="adv" type="search" placeholder="Rechercher un pseudo" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-describedby="adv-hint" />
             </div>
-            <div className="list mt-2" role="radiogroup" aria-label="Adversaire" hidden={collapsed}>
-              {opponents.length === 0 ? <p className="small subtle">Aucun engagé ne correspond.</p> : null}
+            {!collapsed ? (
+              <p className="hint mt-2" id="adv-hint" aria-live="polite">
+                {!needle
+                  ? "Tapez les premières lettres du pseudo."
+                  : matches.length === 0
+                    ? "Aucun engagé ne correspond."
+                    : matches.length > MAX_RESULTS
+                      ? `${matches.length} engagés correspondent : précisez la recherche.`
+                      : null}
+              </p>
+            ) : null}
+            <div className="list mt-2" role="radiogroup" aria-label="Adversaire" hidden={collapsed || opponents.length === 0}>
               {opponents.map((p) => (
                 <label key={p.id} className="item" style={{ minHeight: "var(--touch-court)", cursor: "pointer", borderBottom: "1px solid var(--line-soft)" }}>
                   <input
                     type="radio"
-                    name="opponentId"
                     value={p.id}
                     checked={opponentId === p.id}
                     onChange={() => {

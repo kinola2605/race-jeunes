@@ -4,6 +4,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.24.1] — 2026-12-19
+
+### Améliorations — Choix de l'adversaire
+- En déclarant un match, la liste de tous les engagés ne s'affiche plus : on tape les premières lettres du
+  pseudo et au plus 6 propositions apparaissent (au-delà, le formulaire invite à préciser la recherche). Une
+  fois l'adversaire choisi, il reste affiché seul avec un bouton « Modifier ».
+
 ## [1.24.0] — 2026-12-19
 
 ### Nouveautés — Matchs d'entraînement et matchs libres (spec 027)

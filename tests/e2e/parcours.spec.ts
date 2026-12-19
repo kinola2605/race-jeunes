@@ -65,6 +65,7 @@ test("parcours complet : création de compte, mot de passe forcé, déclaration 
 
   // 3. Le joueur déclare une victoire contre SliceMaster (30/1) : perf estimée +20 (barème 2026).
   await page.goto("/matchs/nouveau");
+  await page.getByLabel("Rechercher un engagé").fill("Slice");
   await page.getByRole("radio", { name: /SliceMaster/ }).check();
   await expect(page.getByRole("status").filter({ hasText: "Points estimés" })).toContainText("+20");
   // spec 010 : le score n'est plus prérempli, l'envoi sans score est bloqué par le navigateur
