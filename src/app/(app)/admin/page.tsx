@@ -21,7 +21,7 @@ export default async function SuiviPage({ searchParams }: { searchParams: Promis
   ]);
   const oldest = d.pending[0];
   const ageDays = oldest ? daysSince(oldest.createdAt) : 0;
-  const anomalies = d.duplicates.size + d.externalNc.length + (d.ungrouped > 0 ? 1 : 0);
+  const anomalies = d.duplicates.size + d.externalNc.length + (d.ungrouped > 0 ? 1 : 0) + d.doubleFinals.length;
 
   return (
     <>
@@ -154,6 +154,16 @@ export default async function SuiviPage({ searchParams }: { searchParams: Promis
                   </Link>
                 </Alert>
               ))}
+            {/* Spec 022, FR-2203 */}
+            {d.doubleFinals.map((c) => (
+              <Alert key={`${c.pseudo}|${c.tournament}`} kind="ko" title="Finale en double">
+                {c.pseudo} a {c.matchIds.length} matchs marqués « Finale » au tournoi « {c.tournament} » : seul le premier
+                validé compte.{" "}
+                <Link className="link" href={`/admin/matchs?vue=valides&f.tournoi=${encodeURIComponent(c.tournament)}`}>
+                  Vérifier
+                </Link>
+              </Alert>
+            ))}
             {d.externalNc.map((m) => (
               <Alert key={m.id} kind="warn" title="Adversaire extérieur non classé">
                 « {m.externalLabel} » (saisi par {m.playerA.pseudo}) : classement NC, à vérifier.

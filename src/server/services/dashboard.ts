@@ -1,4 +1,5 @@
 import "server-only";
+import { finalConflicts } from "@/matches/finals";
 import type { Prisma } from "@prisma/client";
 import { choiceFilter, dateFilter, paginate, textFilter, type ListState } from "@/listing";
 import { parisDayRange } from "@/listing/dates";
@@ -64,7 +65,9 @@ export async function adminDashboard(seasonId: string | null) {
       .map((e) => ({ pseudo: e.user.pseudo, startingRanking: e.startingRanking }))
       .sort((a, b) => a.pseudo.localeCompare(b.pseudo, "fr"));
   }
-  return { pending, duplicates, externalNc, temporary, withoutMatch, enrolledCount, ungrouped };
+  // spec 022, FR-2203 : finales en double dans la saison (en attente ou validées)
+  const doubleFinals = seasonId ? finalConflicts(all) : [];
+  return { pending, duplicates, externalNc, temporary, withoutMatch, enrolledCount, ungrouped, doubleFinals };
 }
 
 /** E13 — journal filtré, trié et paginé en base (spec 020, FR-2062) ; sans `page`, toutes les lignes (export). */

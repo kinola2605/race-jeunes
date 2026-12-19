@@ -10,6 +10,7 @@ import {
 import {
   cancelMatchAction,
   refuseMatchAction,
+  setFinalAction,
   validateMatchesAction,
   validateOneAction,
 } from "@/app/actions/matches";
@@ -30,6 +31,7 @@ import { currentQuery, listInMemory, openList, type RawParams } from "@/listing"
 import { closedMatchesList, pendingList } from "@/listing/lists";
 import { daysSince } from "@/server/days";
 import { PENDING_REASON_LABEL } from "@/matches/validation";
+import { finalConflicts } from "@/matches/finals";
 
 export const metadata: Metadata = { title: "Matchs" };
 
@@ -51,6 +53,8 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
   const all =
     vue === "attente" ? (await Promise.all(openSeasons.map((s) => matchesOfSeason(s.id)))).flat() : [];
   const duplicates = findDuplicates(pendingAll, all);
+  // spec 022, FR-2203 : finales en double (même joueur, même tournoi)
+  const doubleFinals = new Set(finalConflicts(all).flatMap((c) => c.matchIds));
   const queue = listInMemory(
     pendingList,
     vue === "attente" ? sp : {},
@@ -134,9 +138,16 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                           <>
                             {" "}
                             · tournoi <strong>{m.tournament}</strong>
+                            {m.final ? " · Finale" : ""}
                           </>
                         ) : null}
                       </span>
+                      {doubleFinals.has(m.id) ? (
+                        <span className="badge badge-ko">
+                          <Icon name="alert" />
+                          Finale en double
+                        </span>
+                      ) : null}
                       {duplicates.has(m.id) ? (
                         <span className="badge badge-ko">
                           <Icon name="alert" />
@@ -167,6 +178,12 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                         <strong>{PENDING_REASON_LABEL[m.pendingReason]}</strong>
                       </p>
                     ) : null}
+                    {doubleFinals.has(m.id) ? (
+                      <p className="small muted mb-0">
+                        Ce joueur a déjà une finale dans ce tournoi : une seule comptera. Retirez la mention ou
+                        refusez le match.
+                      </p>
+                    ) : null}
                     {duplicates.has(m.id) ? (
                       <p className="small muted mb-0">
                         Même paire et même date qu&apos;une autre saisie : validez l&apos;une et refusez
@@ -190,6 +207,12 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                         <Icon name="x" />
                         Refuser…
                       </Link>
+                      {/* spec 022, FR-2209 */}
+                      {m.tournament ? (
+                        <button className="btn btn-ghost" type="submit" formAction={setFinalAction.bind(null, m.id, !m.final)} formNoValidate>
+                          {m.final ? "Pas la finale" : "C'était la finale"}
+                        </button>
+                      ) : null}
                     </div>
                   </li>
                 ))}
@@ -219,7 +242,7 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                   <span className="item-meta grow">
                     <span className="sr-only">{label(m)} · </span>
                     {formatDate(m.playedOn)}
-                    {m.tournament ? ` · ${m.tournament}` : ""}
+                    {m.tournament ? ` · ${m.tournament}${m.final ? " · Finale" : ""}` : ""}
                   </span>
                   {/* spec 024, FR-2404 */}
                   {m.status === "VALIDATED" && m.autoValidated ? (

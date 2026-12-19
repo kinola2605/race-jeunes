@@ -274,6 +274,14 @@ export function MatchForm({ seasons, meId, admin, today }: { seasons: MatchFormS
                   : "Reprenez le nom déjà utilisé par les autres joueurs du tournoi."}
               </p>
               <PiiNotice id="tournament-pii" />
+              <label className="check mt-2">
+                <input type="checkbox" name="final" aria-describedby="final-hint" /> C&apos;était la finale
+              </label>
+              <p className="hint" id="final-hint">
+                {season.rules?.title
+                  ? `Titre : +${season.rules.title.win} pts${season.rules.title.final > 0 ? ` · finale perdue : +${season.rules.title.final} pts` : ""}.`
+                  : "Cochez si ce match était la finale du tournoi."}
+              </p>
             </>
           ) : null}
         </div>

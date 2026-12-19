@@ -106,7 +106,7 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                   <div className="mcard-head">
                     <span className="item-meta grow">
                       {formatDate(m.playedOn)} · {m.season.title}
-                      {m.tournament ? ` · tournoi ${m.tournament}` : ""}
+                      {m.tournament ? ` · tournoi ${m.tournament}${m.final ? " · Finale" : ""}` : ""}
                     </span>
                   </div>
                   <div className="item" style={{ padding: 0 }}>
