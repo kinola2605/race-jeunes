@@ -210,6 +210,13 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                   <dt>Perf{me.perfs > 1 ? "s" : ""}</dt>
                   <dd>{me.perfs}</dd>
                 </div>
+                {/* spec 022, FR-2207 */}
+                {me.titleCount > 0 ? (
+                  <div>
+                    <dt>Titre{me.titleCount > 1 ? "s" : ""}</dt>
+                    <dd>{me.titleCount}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>
                     <span className="sr-only">Classement de </span>Départ

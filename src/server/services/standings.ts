@@ -1,6 +1,6 @@
 import "server-only";
 import { GENERAL_TAB, NO_GROUP_TAB, groupRanks, teamStandings } from "@/groups/groups";
-import { aggregate, emptyRuleSet, rankStandings, type RankedStanding, type RuleSet, type ScoredEntry } from "@/scoring";
+import { aggregate, emptyRuleSet, rankStandings, tournamentKey, type RankedStanding, type RuleSet, type ScoredEntry } from "@/scoring";
 import { db } from "./common";
 import { latestPublished } from "./scoring";
 
@@ -116,4 +116,26 @@ export async function playerBreakdown(seasonId: string, userId: string) {
     groups.set(label, g);
   }
   return [...groups.values()].sort((a, b) => b.points - a.points);
+}
+
+/**
+ * Spec 022, FR-2207 : nombre de titres d'un joueur par saison (finales gagnées retenues : une par tournoi, la première
+ * validée), sans calculer tout le classement.
+ */
+export async function titlesOfPlayer(userId: string, seasonIds: readonly string[]): Promise<Map<string, number>> {
+  const finals = await db.match.findMany({
+    where: { seasonId: { in: [...seasonIds] }, status: "VALIDATED", final: true, OR: [{ playerAId: userId }, { playerBId: userId }] },
+    select: { seasonId: true, tournament: true, winner: true, playerAId: true, validatedAt: true },
+    orderBy: [{ validatedAt: "asc" }, { id: "asc" }],
+  });
+  const first = new Map<string, (typeof finals)[number]>();
+  for (const f of finals) {
+    const key = tournamentKey(f.tournament);
+    if (key && !first.has(`${f.seasonId}|${key}`)) first.set(`${f.seasonId}|${key}`, f);
+  }
+  const counts = new Map<string, number>();
+  for (const f of first.values()) {
+    if ((f.winner === "A") === (f.playerAId === userId)) counts.set(f.seasonId, (counts.get(f.seasonId) ?? 0) + 1);
+  }
+  return counts;
 }

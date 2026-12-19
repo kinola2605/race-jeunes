@@ -9,6 +9,7 @@ import { assignGroupAction, setStatusAction, updatePlayerAction } from "@/app/ac
 import { setMatchGoalAction } from "@/app/actions/goals";
 import { goalsOfPlayer } from "@/server/services/goals";
 import { mentalOfPlayer } from "@/server/services/mental";
+import { titlesOfPlayer } from "@/server/services/standings";
 import { MentalProfileCard, type MentalSeason } from "@/components/mental-profile";
 import { GOAL_MAX } from "@/goals/goals";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
@@ -46,10 +47,12 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
   const tab: TabKey = TABS.find((t) => t.key === sp.onglet)?.key ?? "profil";
   const base = `/admin/joueurs/${user.id}`;
   // FR-1405 : chaque onglet ne charge que ses données
-  const [tags, goals, mental] = await Promise.all([
+  const [tags, goals, mental, titles] = await Promise.all([
     tab === "profil" ? listTags() : [],
     tab === "saisons" ? goalsOfPlayer(user.id, user.enrollments) : null,
     tab === "mental" ? mentalOfPlayer(user.id, played.map((e) => e.seasonId)) : null,
+    // spec 022, FR-2207
+    tab === "saisons" ? titlesOfPlayer(user.id, user.enrollments.map((e) => e.seasonId)) : null,
   ]);
   const mentalSeasons: MentalSeason[] = mental ? played.map((e) => ({ slug: e.season.slug, title: e.season.title, ...mental.get(e.seasonId)! })) : [];
   const mentalCurrent = mentalSeasons.find((s) => s.slug === sp.saison) ?? mentalSeasons[0];
@@ -182,6 +185,7 @@ export default async function JoueurPage({ params, searchParams }: { params: Pro
                           </Link>
                           <div className="item-meta">
                             départ {e.startingRanking}
+                            {titles?.get(e.seasonId) ? ` · ${titles.get(e.seasonId)} titre${titles.get(e.seasonId)! > 1 ? "s" : ""}` : ""}
                             {e.season.groups.length > 0 ? (
                               <>
                                 {" · groupe "}

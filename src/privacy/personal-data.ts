@@ -57,6 +57,8 @@ export interface RawMatch {
   score: string | null;
   kind: "NORMAL" | "WALKOVER" | "RETIREMENT";
   tournament: string | null;
+  /** spec 022 */
+  final?: boolean;
   status: "PENDING" | "VALIDATED" | "REFUSED" | "CANCELLED";
   refusalReason: string | null;
   rankingA: string | null;
@@ -140,6 +142,7 @@ export function buildPersonalData(raw: RawPersonalData, generatedAt: Date) {
         score: m.score ? (side === "A" ? m.score : invertScore(m.score)) : null,
         type: KIND[m.kind],
         tournoi: m.tournament,
+        finale: m.final ?? false,
         statut: STATUS[m.status],
         motif_refus: m.refusalReason,
         mon_classement: side === "A" ? m.rankingA : m.rankingB,

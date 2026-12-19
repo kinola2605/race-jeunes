@@ -42,7 +42,7 @@ sur l'ensemble des deux répertoires : la prochaine spec prend le numéro suivan
 | Spec | Statut |
 |---|---|
 | [002-evolutions-club](002-evolutions-club/spec.md) | Brouillon — préparation du rendez-vous club |
-| [022-bonus-titre-tournoi](022-bonus-titre-tournoi/spec.md) | Brouillon, repris le 2026-12-19 — bonus tournoi gagné : titre (et finale) de tournoi (EV-13) |
+| [022-bonus-titre-tournoi](022-bonus-titre-tournoi/spec.md) | Développée (v1.22.0), en attente de mise en production — bonus tournoi gagné : titre (et finale) de tournoi (EV-13) |
 | [023-matchs-libres-categories](023-matchs-libres-categories/spec.md) | Brouillon — classement par catégorie ; matchs libres repris dans la spec 027 (EV-14) |
 | [027-matchs-entrainement](027-matchs-entrainement/spec.md) | Brouillon — type de match Compétition / Match libre / Entraînement, poids et plafond hebdomadaire au barème (EV-14) |
 | [028-victoire-trois-sets](028-victoire-trois-sets/spec.md) | Brouillon — bonus de victoire (et de défaite) en trois sets (EV-17) |

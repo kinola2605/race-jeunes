@@ -4,6 +4,31 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.22.0] — 2026-12-19
+
+### Nouveautés — Bonus titre de tournoi (spec 022)
+- En déclarant un match de tournoi, une case **« C'était la finale »** indique la finale.
+- Le barème a une nouvelle règle **« Bonus titre »**, désactivée par défaut : *T* points pour un **titre**
+  (finale gagnée) et *F* points pour une **finale perdue**. Elle s'ajoute aux points des matchs, au bonus
+  d'assiduité et au bonus tournoi, hors plafond par match, et se règle, se simule et se publie comme les autres.
+- Une finale par joueur et par tournoi : la première validée. Une finale gagnée par forfait donne le titre ; une
+  finale perdue par forfait ne rapporte rien. Entre deux joueurs du club, chacun reçoit son bonus.
+- Le détail du calcul liste les titres et finales ; les listes de matchs portent la mention **« Finale »** ;
+  l'accueil du joueur et sa fiche (onglet Saisons) affichent le **nombre de titres**.
+- L'admin corrige la mention « Finale » d'un match en attente depuis la file de validation. Une **finale en
+  double** est signalée dans le tableau de bord et dans la file.
+- Exports : colonnes `bonus_titre` et `titres` au classement, `tournoi` et `finale` aux matchs ; « Mes données »
+  indique la finale.
+
+### Technique — Bonus titre (spec 022)
+- **Migration** additive `20261219120000_match_final` : colonne `Match.final` (faux par défaut).
+- Barème : champ `title` (`{ win, final }` ou `null`), lu `null` pour un barème antérieur. Le bonus est calculé à
+  l'agrégation (`aggregate`), comme le bonus tournoi : rien n'est stocké dans les points des matchs.
+
+### Technique — Specs
+- Specs 027 à 030 en brouillon (matchs d'entraînement et matchs libres, victoire en trois sets, rencontres par
+  équipes, investissement à l'entraînement).
+
 ## [1.21.0] — 2026-12-07
 
 ### Nouveautés — Mode joueur depuis l'administration (spec 026)
