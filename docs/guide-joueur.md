@@ -61,7 +61,8 @@ Ensuite, trois étapes :
 
 <p align="center"><img src="assets/captures/joueur-saisir.png" alt="Déclarer un match" width="300"></p>
 
-1. **L'adversaire.** S'il est du club et participe à la Race, choisis son pseudo. Sinon choisis
+1. **L'adversaire.** S'il est du club et participe à la Race, tape les premières lettres de son pseudo
+   puis choisis-le parmi les propositions. Sinon choisis
    « extérieur » : écris un libellé simple (par exemple « Joueur du TC voisin », **jamais son vrai nom**) et son
    classement.
 2. **Le match.** La date, si tu as gagné ou perdu, et le type : normal, **forfait** (le match n'a pas été
