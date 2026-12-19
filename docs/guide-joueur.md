@@ -99,7 +99,8 @@ groupe. Selon le choix du club, tu peux aussi voir les autres groupes, le classe
 classement des **équipes** : le total des points des joueurs de chaque groupe. Si le club a donné une
 couleur à chaque groupe, le nom de ton groupe apparaît sur une pastille de sa couleur. Tes points comptent pour ton
 équipe. L'accueil et « Saisons » t'indiquent le rang de ton groupe et de ton équipe ; à la fin de la saison,
-c'est le classement final.
+c'est le classement final. Si le club a organisé la saison **par catégorie** (U12, U14…), on parle de
+**ta catégorie** au lieu de ton groupe : c'est le club qui t'y a placé.
 
 ## 6. Mes matchs et mes points
 

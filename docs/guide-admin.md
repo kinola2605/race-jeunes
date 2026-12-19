@@ -125,7 +125,7 @@ titre libre, et son propre barème.
 | **Barème** | Copier celui d'une autre saison, ou partir d'un barème vide | Copiez celui de l'an dernier : la copie est indépendante |
 | **Classement de référence des engagés** | *Figé* à l'engagement, ou *évolutif* (classement à la date du match) | Figé : tout le monde garde le même repère toute la saison |
 | **Visibilité du classement** | Tous les joueurs connectés, engagés seulement, ou chacun ne voit que son rang | Selon l'âge et l'esprit du groupe |
-| **Groupes** (facultatif) | Noms des groupes dans l'ordre voulu, ou repris d'une saison existante | Voir [Groupes et équipes](#groupes-et-équipes) |
+| **Groupes** (facultatif) | Noms des groupes dans l'ordre voulu, repris d'une saison existante, ou modèle « Catégories jeunes » | Voir [Groupes et équipes](#groupes-et-équipes) |
 | **Validation des matchs déclarés** | *Manuelle* (par défaut) ou *automatique*, avec l'option « Confirmation par l'adversaire » | Voir [Validation automatique](#validation-automatique) |
 
 La saison est créée en **brouillon** : seuls les admins la voient.
@@ -157,6 +157,13 @@ elles. Le barème reste celui de la saison, et un match entre deux groupes compt
   puis **figé à la clôture** (classement final). Puce « Équipes » du classement, export CSV.
 - **Ce que voient les joueurs** : « tous les groupes, le général et les équipes », ou « leur groupe seulement ».
 - Le **Suivi** signale les engagés d'une saison ouverte qui n'ont pas encore de groupe.
+- **Classement par catégorie** (U12, U14…) : les catégories sont des groupes. Dans « Nouvelle saison », le bouton
+  **Modèle « Catégories jeunes »** ajoute U8, U10, U12, U14, U16 et U18 à la liste (sans doublon), que vous
+  pouvez modifier avant de créer la saison ; sur la page d'une saison, **« Ajouter les catégories jeunes »**
+  ajoute celles qui manquent. Le réglage **« Les groupes s'appellent »** (*Groupe* ou *Catégorie*, carte
+  *Groupes*, tant que la saison est en brouillon ou ouverte) change le mot affiché aux joueurs (classement,
+  accueil, « Mes saisons »), sur l'écran Engagements et dans l'export du classement (colonne `categorie`). C'est
+  vous qui placez chaque joueur dans sa catégorie : l'application ne connaît pas l'âge des joueurs.
 
 Les **étiquettes** restent utiles : elles décrivent un joueur d'une saison à l'autre et servent à cocher
 rapidement ; le groupe, lui, est propre à une saison.

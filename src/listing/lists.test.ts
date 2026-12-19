@@ -5,6 +5,7 @@ import {
   accountsList,
   closedMatchesList,
   enrolledList,
+  enrolledListFor,
   myMatchesList,
   pendingList,
   seasonsList,
@@ -227,6 +228,14 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
 });
 
 describe("engagements et saisons — FR-2066, FR-2067", () => {
+  it("nomme la colonne des groupes selon la saison (spec 023, FR-2321)", () => {
+    expect(enrolledListFor("Groupe")).toBe(enrolledList);
+    const cat = enrolledListFor("Catégorie");
+    expect(cat.columns.find((c) => c.key === "groupe")?.label).toBe("Catégorie");
+    expect(cat.columns.find((c) => c.key === "pseudo")?.label).toBe("Pseudo");
+    expect(enrolledList.columns.find((c) => c.key === "groupe")?.label).toBe("Groupe");
+  });
+
   const e = (id: string, ranking: string, groupKey?: string, matches?: number): EnrollListRow => ({
     id,
     pseudo: id,

@@ -12,6 +12,7 @@ import { TIER_LABEL, goalMessage, goalTier } from "@/goals/goals";
 import { GoalCourt } from "@/components/goal-court";
 import { Avatar } from "@/components/avatar";
 import { GroupPill } from "@/components/group-color";
+import { groupWords } from "@/groups/labels";
 import {
   Alert,
   EmptyState,
@@ -68,6 +69,8 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
   const mine = all.find((s) => s.playerId === user.id);
   // Spec 019 : avec un groupe, le rang, l'effectif et l'écart à combler sont ceux du groupe.
   const grouped = mine?.groupId != null;
+  // spec 023, FR-2321 : « groupe » ou « catégorie » selon la saison
+  const words = groupWords(season.groupLabel);
   const standings = grouped
     ? all.filter((s) => s.groupId === mine!.groupId).map((s) => ({ ...s, rank: s.groupRank }))
     : all;
@@ -151,7 +154,7 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                   <span className="stat-label">
                     {grouped ? (
                       <>
-                        Rang · groupe <GroupPill name={mine!.groupName ?? ""} color={mine!.groupColor} />
+                        Rang · {words.one} <GroupPill name={mine!.groupName ?? ""} color={mine!.groupColor} />
                       </>
                     ) : (
                       "Rang"
@@ -180,7 +183,7 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                     </>
                   )
                 ) : grouped ? (
-                  "En tête du groupe"
+                  `En tête ${words.of}`
                 ) : (
                   "En tête du classement"
                 )}

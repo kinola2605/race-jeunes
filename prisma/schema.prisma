@@ -41,6 +41,14 @@ enum RankingVisibility {
 }
 
 /// spec 019 : ce que les joueurs voient du classement quand la saison a des groupes
+/// spec 023 : mot qui désigne les groupes d'une saison (rangée de puces, accueil, exports)
+enum GroupLabel {
+  /// « Groupe » (défaut)
+  GROUP
+  /// « Catégorie » (U12, U14…)
+  CATEGORY
+}
+
 enum GroupVisibility {
   /// tous les groupes et le classement général (défaut)
   ALL
@@ -185,6 +193,8 @@ model Season {
   visibility           RankingVisibility   @default(ALL)
   /// spec 019 : visibilité des groupes pour les joueurs
   groupVisibility      GroupVisibility     @default(ALL)
+  /// spec 023, FR-2321 : libellé des groupes, « Groupe » ou « Catégorie »
+  groupLabel           GroupLabel          @default(GROUP)
   /// spec 024 : validation des matchs déclarés par les joueurs
   validationMode       MatchValidationMode @default(MANUAL)
   /// spec 024, FR-2405 : en validation automatique, un match contre un joueur du club attend sa confirmation

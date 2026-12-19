@@ -8,13 +8,14 @@ import { db } from "@/server/db";
 import { assignGroupAction, enrollAction, startingRankingAction, unenrollAction } from "@/app/actions/admin";
 import { listGroups } from "@/server/services/groups";
 import { NO_GROUP_TAB } from "@/groups/groups";
+import { groupWords } from "@/groups/labels";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Flash, Icon, PageHead } from "@/components/ui";
 import { GroupDot, GroupPill } from "@/components/group-color";
 import { ListFrame } from "@/components/listing/list";
 import { CheckAll } from "@/components/listing/client";
 import { choiceFilter, currentQuery, listInMemory, type RawParams } from "@/listing";
-import { enrolledList, toEnrollList } from "@/listing/lists";
+import { enrolledListFor, toEnrollList } from "@/listing/lists";
 
 export const metadata: Metadata = { title: "Engagements" };
 
@@ -41,6 +42,8 @@ export default async function EngagementsPage({
   }))
     for (const id of [m.playerAId, m.playerBId]) if (id) matchCount.set(id, (matchCount.get(id) ?? 0) + 1);
   const writable = season.status === "DRAFT" || season.status === "OPEN";
+  // spec 023, FR-2321 : « Groupe » ou « Catégorie » selon la saison
+  const words = groupWords(season.groupLabel);
   const allEnrolled = board.filter((b) => b.enrollment);
   const allFree = board.filter((b) => !b.enrollment);
   const tags = [...new Set(allFree.flatMap((b) => b.tags))].sort();
@@ -51,7 +54,7 @@ export default async function EngagementsPage({
   // Spec 020 : deux listes indépendantes (paramètres « a. » et « e. ») sur la même page
   const free = listInMemory(toEnrollList, raw, allFree, { base, choices: { etiquettes: asChoices(tags) } });
   const enrolled = listInMemory(
-    enrolledList,
+    enrolledListFor(words.One),
     raw,
     allEnrolled.map((b) => ({
       ...b,
@@ -64,7 +67,7 @@ export default async function EngagementsPage({
         etiquettes: asChoices(enrolledTags),
         groupe: [
           ...groups.map((g) => ({ value: g.id, label: g.name })),
-          { value: NO_GROUP_TAB, label: "Sans groupe" },
+          { value: NO_GROUP_TAB, label: words.None },
         ],
       },
     },
@@ -172,7 +175,7 @@ export default async function EngagementsPage({
                   {groups.length > 0 ? (
                     <>
                       <label className="sr-only" htmlFor="enroll-group">
-                        Groupe des joueurs engagés
+                        {words.One} des joueurs engagés
                       </label>
                       <select
                         className="select"
@@ -181,7 +184,7 @@ export default async function EngagementsPage({
                         defaultValue={groupFilter && groupFilter !== NO_GROUP_TAB ? groupFilter : ""}
                         style={{ width: "auto" }}
                       >
-                        <option value="">Sans groupe</option>
+                        <option value="">{words.None}</option>
                         {groups.map((g) => (
                           <option key={g.id} value={g.id}>
                             {g.name}
@@ -207,9 +210,9 @@ export default async function EngagementsPage({
         </h2>
         {groups.length > 0 ? (
           <div className="mb-4">
-            <div className="filter-row" role="group" aria-label="Filtrer les engagés par groupe">
+            <div className="filter-row" role="group" aria-label={`Filtrer les engagés par ${words.one}`}>
               <span className="filter-label" aria-hidden="true">
-                Groupe
+                {words.One}
               </span>
               <Link
                 className="chip"
@@ -237,7 +240,7 @@ export default async function EngagementsPage({
                 scroll={false}
                 aria-current={groupFilter === NO_GROUP_TAB ? "true" : undefined}
               >
-                Sans groupe · {ungrouped}
+                {words.None} · {ungrouped}
               </Link>
             </div>
             {writable && enrolledTags.length > 0 ? (
@@ -293,7 +296,7 @@ export default async function EngagementsPage({
                           b.enrollment!.group ? (
                             <GroupPill name={b.enrollment!.group.name} color={b.enrollment!.group.color} />
                           ) : (
-                            <span className="badge badge-off">Sans groupe</span>
+                            <span className="badge badge-off">{words.None}</span>
                           )
                         ) : null}
                       </div>
@@ -354,7 +357,7 @@ export default async function EngagementsPage({
                 </span>
                 <div className="row" style={{ gap: 8, justifyContent: "flex-end", marginLeft: "auto" }}>
                   <label className="sr-only" htmlFor="assign-group-id">
-                    Placer dans le groupe
+                    Placer {words.in}
                   </label>
                   <select
                     className="select"
@@ -368,9 +371,9 @@ export default async function EngagementsPage({
                         {g.name}
                       </option>
                     ))}
-                    <option value="">Sans groupe</option>
+                    <option value="">{words.None}</option>
                   </select>
-                  <SubmitButton>Placer dans le groupe</SubmitButton>
+                  <SubmitButton>Placer {words.in}</SubmitButton>
                 </div>
               </form>
             ) : null}
