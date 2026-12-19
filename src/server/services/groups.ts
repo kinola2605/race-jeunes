@@ -1,6 +1,7 @@
 import "server-only";
-import type { GroupVisibility } from "@prisma/client";
-import { groupColorLabel, resolveGroupColor, shownGroupColor } from "@/groups/colors";
+import type { GroupLabel, GroupVisibility } from "@prisma/client";
+import { autoGroupColor, groupColorLabel, resolveGroupColor, shownGroupColor } from "@/groups/colors";
+import { CATEGORY_TEMPLATE, groupLabelName, mergeTemplate } from "@/groups/labels";
 import { MAX_GROUPS, cleanGroupName, groupNameKey, validateGroupName } from "@/groups/groups";
 import { UserError, assertAdmin, audit, db, type Actor, type Tx } from "./common";
 import { assertWritable } from "./seasons";
@@ -166,5 +167,46 @@ export async function updateGroupVisibility(actor: Actor, seasonId: string, valu
     if (season.groupVisibility === value) return;
     await tx.season.update({ where: { id: seasonId }, data: { groupVisibility: value } });
     await audit(tx, actor, "Groupe", "Visibilité des groupes modifiée", season.slug, { visibilite: value === "OWN" ? "leur groupe seulement" : "tous les groupes" });
+  });
+}
+
+/** Spec 023, FR-2321, FR-2323 : mot qui désigne les groupes de la saison (« Groupe » ou « Catégorie »). */
+export async function updateGroupLabel(actor: Actor, seasonId: string, value: GroupLabel): Promise<boolean> {
+  assertAdmin(actor);
+  return db.$transaction(async (tx) => {
+    const season = await writableSeason(tx, seasonId);
+    if (season.groupLabel === value) return false;
+    await tx.season.update({ where: { id: seasonId }, data: { groupLabel: value } });
+    await audit(tx, actor, "Groupe", "Libellé des groupes modifié", season.slug, { avant: groupLabelName(season.groupLabel), apres: groupLabelName(value) });
+    return true;
+  });
+}
+
+/**
+ * Spec 023, FR-2320 et cas limite : ajoute à une saison existante les catégories du modèle « Catégories jeunes » qui
+ * lui manquent (sans doublon de nom, dans la limite de `MAX_GROUPS`), avec une couleur automatique. Renvoie les noms
+ * ajoutés.
+ */
+export async function addCategoryTemplate(actor: Actor, seasonId: string): Promise<string[]> {
+  assertAdmin(actor);
+  return db.$transaction(async (tx) => {
+    const season = await writableSeason(tx, seasonId);
+    const existing = await tx.seasonGroup.findMany({ where: { seasonId }, orderBy: { position: "asc" }, select: { name: true, color: true } });
+    if (existing.length >= MAX_GROUPS) throw new UserError(`${MAX_GROUPS} groupes au plus par saison.`);
+    const { added } = mergeTemplate(existing.map((g) => g.name), CATEGORY_TEMPLATE);
+    if (added.length === 0) return [];
+    const used: (string | null)[] = existing.map((g) => g.color);
+    for (const [i, name] of added.entries()) {
+      const color = autoGroupColor(name, used);
+      used.push(color);
+      await tx.seasonGroup.create({ data: { seasonId, name, nameKey: groupNameKey(name), position: existing.length + i, color } });
+    }
+    await audit(tx, actor, "Groupe", "Catégories jeunes ajoutées", season.slug, { groupes: added });
+    // une saison sans groupe qui reçoit le modèle parle désormais de catégories (réglable ensuite, FR-2321)
+    if (existing.length === 0 && season.groupLabel !== "CATEGORY") {
+      await tx.season.update({ where: { id: seasonId }, data: { groupLabel: "CATEGORY" } });
+      await audit(tx, actor, "Groupe", "Libellé des groupes modifié", season.slug, { avant: groupLabelName(season.groupLabel), apres: groupLabelName("CATEGORY") });
+    }
+    return added;
   });
 }

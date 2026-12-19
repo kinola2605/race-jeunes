@@ -4,6 +4,7 @@ import { requireUser } from "@/server/auth/session";
 import { resolveSeason } from "@/server/services/player";
 import { groupStandings, playerBreakdown, rowsOfTab } from "@/server/services/standings";
 import { GENERAL_TAB, TEAMS_TAB, pickTab, rankLabel, tabsFor } from "@/groups/groups";
+import { groupWords } from "@/groups/labels";
 import { TeamStandings } from "@/components/team-standings";
 import { GroupDot, GroupPill } from "@/components/group-color";
 import { visibleSeasons, listSeasons } from "@/server/services/seasons";
@@ -44,7 +45,9 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
   // Spec 019 : puce de groupe affichée (null = saison sans groupe). Côté serveur : un joueur ne reçoit jamais les
   // lignes d'un groupe qui ne lui est pas montré (FR-1924).
   const ownGroupId = admin ? undefined : mine ? mine.groupId : undefined;
-  const tabs = tabsFor({ groups, counts, visibility: season.groupVisibility, admin, ownGroupId });
+  // spec 023, FR-2321 : « Groupe » ou « Catégorie » selon la saison
+  const words = groupWords(season.groupLabel);
+  const tabs = tabsFor({ groups, counts, visibility: season.groupVisibility, admin, ownGroupId, noneLabel: words.None });
   const tab = pickTab(tabs, sp.groupe, ownGroupId);
   // FR-1941 : la puce « Équipes » affiche le classement des équipes à la place des joueurs
   const showTeams = tab === TEAMS_TAB;
@@ -55,7 +58,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
   let notice: string | null = null;
   if (!admin && groups.length > 0 && tab === null) {
     rows = [];
-    notice = "Le classement de cette saison est présenté par groupe : il est réservé aux engagés.";
+    notice = `Le classement de cette saison est présenté par ${words.one} : il est réservé aux engagés.`;
   } else if (!admin && season.visibility === "SELF") {
     rows = tabRows.filter((r) => r.playerId === user.id);
     notice = "Pour cette saison, chaque joueur ne voit que son propre rang.";
@@ -108,8 +111,8 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
     groups.length === 0
       ? ""
       : inTab
-        ? rankLabel(tab ?? GENERAL_TAB, groups)
-        : rankLabel(detailRow?.groupId ?? "sans", groups);
+        ? rankLabel(tab ?? GENERAL_TAB, groups, words)
+        : rankLabel(detailRow?.groupId ?? "sans", groups, words);
   const tabName =
     tab && tab !== GENERAL_TAB && !showTeams ? tabs.find((t) => t.key === tab)?.label : undefined;
   const detail = detailRow ? await playerBreakdown(season.id, detailRow.playerId) : [];
@@ -130,7 +133,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
       <PageHead
         eyebrow={season.title}
         title="Classement"
-        lead={`${showTeams ? `${teams.length} équipes · ${all.length} engagés` : tabName ? `${tabRows.length} engagé${tabRows.length > 1 ? "s" : ""} ${tab === "sans" ? "sans groupe" : `dans le groupe ${tabName}`} · ${all.length} au total` : `${all.length} engagés`}${lastEntry ? ` · mis à jour le ${formatDateTime(lastEntry.createdAt)}` : ""} · seuls les matchs validés comptent`}
+        lead={`${showTeams ? `${teams.length} équipes · ${all.length} engagés` : tabName ? `${tabRows.length} engagé${tabRows.length > 1 ? "s" : ""} ${tab === "sans" ? words.none : `${words.in} ${tabName}`} · ${all.length} au total` : `${all.length} engagés`}${lastEntry ? ` · mis à jour le ${formatDateTime(lastEntry.createdAt)}` : ""} · seuls les matchs validés comptent`}
       />
       <div className="toolbar">
         <SeasonPicker seasons={seasons} current={season.slug} />
@@ -151,9 +154,9 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
       {/* Spec 010, FR-1007 : deux rangées libellées qui passent à la ligne. */}
       <div className="mb-4">
         {tabs.length > 1 ? (
-          <div className="filter-row" role="group" aria-label="Choisir le groupe">
+          <div className="filter-row" role="group" aria-label={`Choisir ${words.the}`}>
             <span className="filter-label" aria-hidden="true">
-              Groupe
+              {words.One}
             </span>
             {tabs.map((t) => (
               <Link
@@ -237,7 +240,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
             all.length === 0
               ? "Aucun engagé dans cette saison"
               : tabRows.length === 0 && tab !== null
-                ? "Aucun engagé dans ce groupe"
+                ? `Aucun engagé dans ${words.this}`
                 : "Aucun joueur ne correspond"
           }
         />
@@ -351,7 +354,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
             columns={[
               { key: "rang", className: "num" },
               { key: "pseudo" },
-              ...(showGroupPills ? [{ key: "groupe", label: "Groupe" }] : []),
+              ...(showGroupPills ? [{ key: "groupe", label: words.One }] : []),
               { key: "classement" },
               { key: "etiquettes" },
               { key: "matchs", className: "num" },
@@ -428,7 +431,7 @@ export default async function ClassementPage({ searchParams }: { searchParams: S
             {detailRow.groupName ? (
               <span className="subtle">
                 {" "}
-                · groupe <GroupPill name={detailRow.groupName} color={detailRow.groupColor} />,{" "}
+                · {words.one} <GroupPill name={detailRow.groupName} color={detailRow.groupColor} />,{" "}
                 {detailRow.groupRank}e
               </span>
             ) : null}

@@ -93,10 +93,12 @@ export function tabsFor(opts: {
   visibility: GroupVisibility;
   admin: boolean;
   ownGroupId: string | null | undefined;
+  /** spec 023, FR-2321 : « Sans catégorie » au lieu de « Sans groupe » */
+  noneLabel?: string;
 }): GroupTab[] {
   const { groups, counts, visibility, admin, ownGroupId } = opts;
   if (groups.length === 0) return [];
-  const ungrouped: GroupTab = { key: NO_GROUP_TAB, label: "Sans groupe" };
+  const ungrouped: GroupTab = { key: NO_GROUP_TAB, label: opts.noneLabel ?? "Sans groupe" };
   const general: GroupTab = { key: GENERAL_TAB, label: "Général" };
   const teams: GroupTab = { key: TEAMS_TAB, label: "Équipes" };
   if (admin) return [...groups.map((g) => ({ key: g.id, label: g.name, color: g.color ?? null })), ...((counts.get(null) ?? 0) > 0 ? [ungrouped] : []), general, teams];
@@ -125,13 +127,16 @@ export function pickTab(tabs: readonly GroupTab[], requested: string | undefined
   return tabs[0]?.key ?? null;
 }
 
-/** Complément du rang (« 3e du groupe Vert », « 14e au général »). */
-export function rankLabel(tab: string, groups: readonly GroupRef[]): string {
+/**
+ * Complément du rang (« 3e du groupe Vert », « 14e au général »). Spec 023, FR-2321 : `words` donne la tournure de
+ * la saison (« 3e de la catégorie U12 »).
+ */
+export function rankLabel(tab: string, groups: readonly GroupRef[], words: { of: string; none: string } = { of: "du groupe", none: "sans groupe" }): string {
   if (tab === GENERAL_TAB) return "au général";
   if (tab === TEAMS_TAB) return "";
-  if (tab === NO_GROUP_TAB) return "sans groupe";
+  if (tab === NO_GROUP_TAB) return words.none;
   const g = groups.find((x) => x.id === tab);
-  return g ? `du groupe ${g.name}` : "";
+  return g ? `${words.of} ${g.name}` : "";
 }
 
 export interface TeamStanding {

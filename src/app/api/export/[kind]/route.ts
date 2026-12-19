@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { toCsv } from "@/server/services/csv";
 import { groupStandings, rowsOfTab } from "@/server/services/standings";
 import { GENERAL_TAB, NO_GROUP_TAB, groupNameKey } from "@/groups/groups";
+import { groupWords } from "@/groups/labels";
 import { audit } from "@/server/services/common";
 import { auditEntries } from "@/server/services/dashboard";
 import { filterAndSort, openList, type RawParams } from "@/listing";
@@ -46,14 +47,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
       const { rows: st, groups } = await groupStandings(season.id);
       const g = sp.get("groupe");
       const tab = g === NO_GROUP_TAB || groups.some((x) => x.id === g) ? g : null;
+      // spec 023, FR-2321 : colonnes « categorie » et « rang_categorie » si la saison parle de catégories
+      const words = groupWords(season.groupLabel);
       rows = [
         [
           "rang",
           "pseudo",
           "classement_depart",
           "etiquettes",
-          "groupe",
-          "rang_groupe",
+          words.csv,
+          `rang_${words.csv}`,
           "matchs",
           "victoires",
           "defaites",
@@ -93,7 +96,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
       }
       if (tab) {
         const label =
-          tab === NO_GROUP_TAB ? "sans-groupe" : (groups.find((x) => x.id === tab)?.name ?? "groupe");
+          tab === NO_GROUP_TAB ? `sans-${words.csv}` : (groups.find((x) => x.id === tab)?.name ?? words.csv);
         name = `classement-${season.slug}-${groupNameKey(label)
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "")}.csv`;

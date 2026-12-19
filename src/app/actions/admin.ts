@@ -5,7 +5,7 @@ import type { GroupVisibility, RankingMode, RankingVisibility } from "@prisma/cl
 import { requireAdmin } from "@/server/auth/session";
 import { createPlayer, importPlayersCsv, resetPassword, setAccountStatus, updatePlayer, type ImportReport } from "@/server/services/accounts";
 import { enrollPlayers, setStartingRanking, unenroll } from "@/server/services/enrollments";
-import { assignGroup, createGroup, deleteGroup, moveGroup, updateGroup, updateGroupVisibility } from "@/server/services/groups";
+import { addCategoryTemplate, assignGroup, createGroup, deleteGroup, moveGroup, updateGroup, updateGroupLabel, updateGroupVisibility } from "@/server/services/groups";
 import { safeReturnQuery } from "@/listing";
 import {
   createSeason,
@@ -124,13 +124,14 @@ export async function createSeasonAction(_prev: CreateSeasonState, fd: FormData)
       groups,
       groupColors,
       groupVisibility: (str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL") as GroupVisibility,
+      groupLabel: str(fd, "groupLabel") === "CATEGORY" ? "CATEGORY" : "GROUP",
       groupsCopiedFrom: str(fd, "groupsCopiedFrom") || null,
       validationMode: str(fd, "validationMode") === "AUTOMATIC" ? "AUTOMATIC" : "MANUAL",
       opponentConfirmation: str(fd, "opponentConfirmation") === "on",
     }),
   );
   if (!r.ok) {
-    const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupsCopiedFrom", "validationMode", "opponentConfirmation"];
+    const keys = ["title", "slug", "startsOn", "endsOn", "rankingMode", "visibility", "bareme", "copyFromRuleSetId", "groupVisibility", "groupLabel", "groupsCopiedFrom", "validationMode", "opponentConfirmation"];
     return { error: r.error, values: Object.fromEntries(keys.map((k) => [k, str(fd, k)])), groups, groupColors };
   }
   redirect(`/admin/saisons/${r.data.slug}?ok=${encodeURIComponent("Saison créée en brouillon.")}`);
@@ -344,13 +345,26 @@ export async function assignGroupAction(fd: FormData): Promise<void> {
   });
 }
 
-/** FR-1924 */
+/** FR-1924 ; spec 023, FR-2321 et FR-2323 : le libellé « Groupe » ou « Catégorie » est enregistré avec la visibilité. */
 export async function groupVisibilityAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const season = await seasonOf(fd);
   await run(backTo(fd, season.slug), async () => {
     await updateGroupVisibility(admin, season.id, str(fd, "groupVisibility") === "OWN" ? "OWN" : "ALL");
+    const label = str(fd, "groupLabel");
+    const relabeled = label ? await updateGroupLabel(admin, season.id, label === "CATEGORY" ? "CATEGORY" : "GROUP") : false;
     revalidatePath("/", "layout");
-    return "Visibilité des groupes enregistrée.";
+    return relabeled ? `Réglages enregistrés : les groupes s'appellent « ${label === "CATEGORY" ? "Catégorie" : "Groupe"} ».` : "Visibilité des groupes enregistrée.";
+  });
+}
+
+/** Spec 023, FR-2320 : catégories du modèle « Catégories jeunes » ajoutées à une saison existante. */
+export async function addCategoryTemplateAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const season = await seasonOf(fd);
+  await run(backTo(fd, season.slug), async () => {
+    const added = await addCategoryTemplate(admin, season.id);
+    revalidatePath("/", "layout");
+    return added.length === 0 ? "Toutes les catégories du modèle existent déjà." : `Catégories ajoutées : ${added.join(", ")}.`;
   });
 }

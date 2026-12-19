@@ -364,6 +364,12 @@ export const enrolledList: ListDef<EnrollListRow> = {
   aliases: [{ param: "groupe", column: "groupe" }],
 };
 
+/** Spec 023, FR-2321 : liste des engagés dont la colonne « Groupe » porte le mot de la saison (« Catégorie »). */
+export function enrolledListFor(groupColumnLabel: string): ListDef<EnrollListRow> {
+  if (groupColumnLabel === "Groupe") return enrolledList;
+  return { ...enrolledList, columns: enrolledList.columns.map((c) => (c.key === "groupe" ? { ...c, label: groupColumnLabel } : c)) };
+}
+
 // ---------------------------------------------------------------- saisons de l'admin (FR-2067)
 
 export interface SeasonListRow {

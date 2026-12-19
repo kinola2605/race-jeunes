@@ -150,7 +150,7 @@ Une fiche par demande. Recopier le modèle autant que nécessaire (EV-06, EV-07�
 
 ### EV-14 · Matchs libres et classements individuels par catégorie
 
-- **Spec** : `specs/023-matchs-libres-categories/spec.md` (brouillon)
+- **Spec** : `specs/livrees/023-matchs-libres-categories/spec.md` (classement par catégorie livré en v1.23.0 ; matchs libres repris dans la spec 027)
 - **Décision (2026-12-06)** : matchs libres **mis de côté** ; seul le classement par catégorie est retenu.
 - **Reprise (2026-12-19)** : matchs libres et matchs d'entraînement repris dans `specs/027-matchs-entrainement/spec.md`.
 - **Besoin** : idée notée le 2026-12-06, formulée ainsi : « matchs libres / classements individuels catégorie ».

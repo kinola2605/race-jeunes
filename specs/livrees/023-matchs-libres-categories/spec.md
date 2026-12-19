@@ -1,7 +1,7 @@
 # Spécification fonctionnelle — Classement par catégorie (matchs libres mis de côté)
 
-**Branche** `023-matchs-libres-categories` (à créer) · **Créée** 2026-12-06 · **Statut** Brouillon — périmètre
-réduit au classement par catégorie ; matchs libres **mis de côté** (2026-12-06) · **Origine** EV-14
+**Branche** `feat/023-classement-categories` · **Créée** 2026-12-06 · **Statut** Déployée (v1.23.0) — périmètre
+réduit au classement par catégorie ; matchs libres repris dans la spec 027 · **Origine** EV-14
 (`specs/002-evolutions-club/spec.md`)
 
 > Ce document décrit le **quoi** et le **pourquoi**, sans choix technique. La constitution reste la règle

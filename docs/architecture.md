@@ -88,7 +88,7 @@ erDiagram
 | `LoginThrottle` | Compteurs anti-abus, purgés après 24 h |
 | `Tag`, `UserTag` | Étiquettes libres |
 | `RankingChange` | Historique des changements de classement |
-| `Season` | Saison : identifiant, titre, statut, mode de classement, visibilité |
+| `Season` | Saison : identifiant, titre, statut, mode de classement, visibilité, libellé des groupes (« Groupe » ou « Catégorie ») |
 | `ScoringRuleSet` | Une version de barème (brouillon ou publiée), règles en JSON, numérotée par saison |
 | `Enrollment` | Engagement d'un joueur dans une saison : classement de départ, objectif de matchs, groupe |
 | `SeasonGroup` | Groupe (équipe) d'une saison : nom unique dans la saison, ordre d'affichage, couleur facultative (palette fermée, `src/groups/colors.ts`). Rangs de groupe et classement des équipes calculés à l'affichage (`src/groups/`) |

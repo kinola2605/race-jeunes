@@ -7,6 +7,7 @@ import { GroupColorPicker } from "@/components/group-color-picker";
 import { Alert, Icon, PiiNotice } from "@/components/ui";
 import { AUTO_COLOR, NO_COLOR, type GroupColor } from "@/groups/colors";
 import { GROUP_NAME_MAX, MAX_GROUPS } from "@/groups/groups";
+import { CATEGORY_TEMPLATE, mergeTemplate, type GroupLabel } from "@/groups/labels";
 
 export interface RuleSetSource {
   id: string;
@@ -164,7 +165,7 @@ function SeasonFormBody({
             <input type="radio" name="bareme" value="empty" defaultChecked={bareme === "empty"} /> Partir d&apos;un barème vide (brouillon à compléter)
           </label>
         </fieldset>
-        <GroupsEditor initial={(state?.groups ?? []).map((name, i) => ({ name, color: state?.groupColors[i] ?? AUTO_COLOR }))} initialCopiedFrom={v.groupsCopiedFrom ?? ""} initialVisibility={v.groupVisibility === "OWN" ? "OWN" : "ALL"} sources={groupSources} />
+        <GroupsEditor initial={(state?.groups ?? []).map((name, i) => ({ name, color: state?.groupColors[i] ?? AUTO_COLOR }))} initialCopiedFrom={v.groupsCopiedFrom ?? ""} initialVisibility={v.groupVisibility === "OWN" ? "OWN" : "ALL"} initialLabel={v.groupLabel === "CATEGORY" ? "CATEGORY" : "GROUP"} sources={groupSources} />
         <div className="actions">
           <SubmitButton>Créer en brouillon</SubmitButton>
           <Link className="btn btn-ghost" href="/admin/saisons">
@@ -177,19 +178,25 @@ function SeasonFormBody({
   );
 }
 
-/** FR-1904 : liste ordonnée de noms ; FR-1905 : pré-remplissage depuis une saison existante. */
+/**
+ * FR-1904 : liste ordonnée de noms ; FR-1905 : pré-remplissage depuis une saison existante ; spec 023, FR-2320 et
+ * FR-2321 : modèle « Catégories jeunes » et libellé « Groupe » ou « Catégorie ».
+ */
 function GroupsEditor({
   initial,
   initialCopiedFrom,
   initialVisibility,
+  initialLabel,
   sources,
 }: {
   initial: GroupRow[];
   initialCopiedFrom: string;
   initialVisibility: "ALL" | "OWN";
+  initialLabel: GroupLabel;
   sources: GroupsSource[];
 }) {
   const [rows, setRows] = useState<GroupRow[]>(initial);
+  const [label, setLabel] = useState<GroupLabel>(initialLabel);
   const names = rows.map((r) => r.name);
   const [copiedFrom, setCopiedFrom] = useState(initialCopiedFrom);
   const [source, setSource] = useState(sources[0]?.slug ?? "");
@@ -245,6 +252,28 @@ function GroupsEditor({
           </button>
         </div>
       ) : null}
+      {/* Spec 023, FR-2320 : les catégories du modèle s'ajoutent aux lignes existantes, sans doublon */}
+      <div className="row mb-4" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button
+          className="btn btn-secondary btn-sm"
+          type="button"
+          style={{ minHeight: 44 }}
+          disabled={names.filter((n) => n.trim() !== "").length >= MAX_GROUPS}
+          onClick={() => {
+            const kept = rows.filter((r) => r.name.trim() !== "");
+            const { added } = mergeTemplate(
+              kept.map((r) => r.name),
+              CATEGORY_TEMPLATE,
+            );
+            setRows([...kept, ...added.map((name) => ({ name, color: AUTO_COLOR }))]);
+            setLabel("CATEGORY");
+            setAnnounce(added.length > 0 ? `Catégories ajoutées : ${added.join(", ")}.` : "Toutes les catégories du modèle sont déjà dans la liste.");
+          }}
+        >
+          Modèle « Catégories jeunes »
+        </button>
+        <span className="small subtle">{CATEGORY_TEMPLATE.join(", ")}, modifiables avant la création</span>
+      </div>
       {names.length > 0 ? (
         <ol className="list mb-4" aria-label="Groupes de la saison">
           {rows.map(({ name, color }, i) => (
@@ -310,6 +339,17 @@ function GroupsEditor({
         {announce}
       </span>
       {unchanged ? <input type="hidden" name="groupsCopiedFrom" value={copiedFrom} /> : null}
+      {names.length > 0 ? (
+        <div className="mt-4">
+          <span className="small strong">Les groupes s&apos;appellent</span>
+          <label className="check">
+            <input type="radio" name="groupLabel" value="GROUP" checked={label === "GROUP"} onChange={() => setLabel("GROUP")} /> Groupe
+          </label>
+          <label className="check">
+            <input type="radio" name="groupLabel" value="CATEGORY" checked={label === "CATEGORY"} onChange={() => setLabel("CATEGORY")} /> Catégorie
+          </label>
+        </div>
+      ) : null}
       {names.length > 0 ? (
         <div className="mt-4">
           <span className="small strong">Les joueurs voient</span>

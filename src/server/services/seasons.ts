@@ -1,5 +1,5 @@
 import "server-only";
-import type { GroupVisibility, MatchValidationMode, Prisma, RankingMode, RankingVisibility, Season } from "@prisma/client";
+import type { GroupLabel, GroupVisibility, MatchValidationMode, Prisma, RankingMode, RankingVisibility, Season } from "@prisma/client";
 import { validationSettingsChanges } from "@/matches/validation";
 import { groupColorLabel, resolveGroupColors } from "@/groups/colors";
 import { cleanGroupName, groupNameKey, parseGroupNames } from "@/groups/groups";
@@ -30,6 +30,8 @@ export interface CreateSeasonInput {
   groupColors?: string[];
   /** spec 019, FR-1924 */
   groupVisibility?: GroupVisibility;
+  /** spec 023, FR-2321 : « Groupe » (défaut) ou « Catégorie » */
+  groupLabel?: GroupLabel;
   /** spec 019, FR-1905 : saison dont la liste a été reprise (trace seulement) */
   groupsCopiedFrom?: string | null;
   /** spec 024, FR-2400 : validation des matchs déclarés (manuelle par défaut) */
@@ -70,6 +72,7 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
         rankingMode: input.rankingMode,
         visibility: input.visibility,
         groupVisibility: input.groupVisibility ?? "ALL",
+        groupLabel: input.groupLabel ?? "GROUP",
         validationMode: input.validationMode ?? "MANUAL",
         opponentConfirmation: input.opponentConfirmation === true,
         // FR-1904 : la saison et ses groupes en une seule opération
@@ -102,6 +105,7 @@ export async function createSeason(actor: Actor, input: CreateSeasonInput): Prom
       ...(input.validationMode === "AUTOMATIC"
         ? { validation: "automatique", ...(input.opponentConfirmation ? { confirmationAdversaire: "oui" } : {}) }
         : {}),
+      ...(input.groupLabel === "CATEGORY" ? { libelle: "Catégorie" } : {}),
       ...(groups.length > 0 ? { groupes: groups.map((g, i) => `${g} (${groupColorLabel(colors.colors[i] ?? null)})`), ...(input.groupsCopiedFrom ? { groupesReprisDe: input.groupsCopiedFrom } : {}) } : {}),
     });
     return season;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GroupPill } from "@/components/group-color";
+import { groupWords } from "@/groups/labels";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
@@ -25,6 +26,8 @@ export default async function MesSaisonsPage() {
           : undefined;
       return {
         e,
+        // spec 023, FR-2321
+        words: groupWords(e.season.groupLabel),
         me,
         total: rows.length,
         groupTotal: me?.groupId ? (counts.get(me.groupId) ?? 0) : 0,
@@ -44,7 +47,7 @@ export default async function MesSaisonsPage() {
         <EmptyState icon="calendar" title="Aucune saison pour l'instant" />
       ) : (
         <div className="cases cases-2">
-          {cards.map(({ e, me, total, groupTotal, team, teamCount }) => (
+          {cards.map(({ e, words, me, total, groupTotal, team, teamCount }) => (
             <article className="case" key={e.id}>
               <div className="row-between nowrap" style={{ alignItems: "flex-start" }}>
                 <h2 className="case-title mb-0">{e.season.title}</h2>
@@ -54,7 +57,7 @@ export default async function MesSaisonsPage() {
                 Classement de départ {e.startingRanking}
                 {me?.groupName ? (
                   <>
-                    {" · groupe "}
+                    {` · ${words.one} `}
                     <GroupPill name={me.groupName} color={me.groupColor} />
                   </>
                 ) : null}
@@ -65,7 +68,7 @@ export default async function MesSaisonsPage() {
                     {me.groupId ? (
                       <div>
                         <span className="stat-label">
-                          {e.season.status === "OPEN" ? "Rang dans le groupe" : "Rang final du groupe"}
+                          {e.season.status === "OPEN" ? `Rang ${words.in}` : `Rang final ${words.of}`}
                         </span>
                         <span className="stat-value">
                           <Ordinal n={me.groupRank} />

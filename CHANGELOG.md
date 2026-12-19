@@ -4,6 +4,25 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Non publié]
 
+## [1.23.0] — 2026-12-19
+
+### Nouveautés — Classement par catégorie (spec 023)
+- « Nouvelle saison » propose le modèle **« Catégories jeunes »** (U8, U10, U12, U14, U16, U18) : les catégories
+  s'ajoutent à la liste des groupes, sans doublon, et restent modifiables avant la création.
+- Nouveau réglage par saison, **« Les groupes s'appellent »** : *Groupe* (par défaut) ou *Catégorie*. Avec
+  « Catégorie », le classement affiche la rangée **« Catégorie »**, l'accueil indique « Rang · catégorie U12 »,
+  « Mes saisons » le « Rang dans la catégorie », l'écran Engagements filtre et place par catégorie (« Sans
+  catégorie »), et l'export du classement a les colonnes `categorie` et `rang_categorie`.
+- Sur la page d'une saison, **« Ajouter les catégories jeunes »** ajoute les catégories du modèle qui manquent.
+- Les catégories restent des groupes de saison : la catégorie d'un joueur est choisie par l'admin, jamais
+  calculée (aucune date de naissance). Le changement de libellé est tracé au journal (type « Groupe ») et n'est
+  possible que pour une saison en brouillon ou ouverte.
+
+### Technique — Classement par catégorie (spec 023)
+- **Migration** additive `20261219160000_group_label` : type `GroupLabel` et colonne `Season.groupLabel`
+  (`GROUP` par défaut). Aucune saison existante ne change.
+- Bibliothèque pure `src/groups/labels.ts` : tournures de chaque libellé, modèle et fusion sans doublon.
+
 ## [1.22.0] — 2026-12-19
 
 ### Nouveautés — Bonus titre de tournoi (spec 022)

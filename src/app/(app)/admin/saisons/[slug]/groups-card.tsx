@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { GroupVisibility } from "@prisma/client";
-import { createGroupAction, deleteGroupAction, groupVisibilityAction, moveGroupAction, updateGroupAction } from "@/app/actions/admin";
+import type { GroupLabel, GroupVisibility } from "@prisma/client";
+import { addCategoryTemplateAction, createGroupAction, deleteGroupAction, groupVisibilityAction, moveGroupAction, updateGroupAction } from "@/app/actions/admin";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { GroupPill } from "@/components/group-color";
 import { GroupColorPicker } from "@/components/group-color-picker";
 import { Icon, PiiNotice } from "@/components/ui";
 import { GROUP_NAME_MAX, MAX_GROUPS } from "@/groups/groups";
+import { CATEGORY_TEMPLATE, groupWords, mergeTemplate } from "@/groups/labels";
 
 interface Group {
   id: string;
@@ -17,17 +18,23 @@ interface Group {
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
-/** Spec 019 — FR-1901 à FR-1903, FR-1924 : groupes de la saison ; spec 021, FR-2101 : leur couleur. */
+/**
+ * Spec 019 — FR-1901 à FR-1903, FR-1924 : groupes de la saison ; spec 021, FR-2101 : leur couleur ; spec 023,
+ * FR-2320, FR-2321 : modèle « Catégories jeunes » et libellé « Groupe » ou « Catégorie ».
+ */
 export function GroupsCard({
   season,
   groups,
   ungrouped,
 }: {
-  season: { id: string; slug: string; groupVisibility: GroupVisibility; status: string };
+  season: { id: string; slug: string; groupVisibility: GroupVisibility; groupLabel: GroupLabel; status: string };
   groups: Group[];
   ungrouped: number;
 }) {
   const writable = season.status === "DRAFT" || season.status === "OPEN";
+  const words = groupWords(season.groupLabel);
+  // cas limite de la spec 023 : le modèle ne propose que les catégories qui manquent
+  const missing = mergeTemplate(groups.map((g) => g.name), CATEGORY_TEMPLATE).added;
   const hidden = (
     <>
       <input type="hidden" name="seasonId" value={season.id} />
@@ -38,12 +45,12 @@ export function GroupsCard({
       <div className="case">
         <div className="row-between">
           <h2 className="case-title mb-0" id="t-groupes">
-            Groupes
+            {words.Many}
           </h2>
           {groups.length > 0 ? (
             <span className="row" style={{ gap: "var(--s-4)" }}>
               <Link className="link small" href={`/classement?saison=${season.slug}`}>
-                Voir le classement par groupe
+                Voir le classement par {words.one}
               </Link>
               <Link className="link small" href={`/admin/saisons/${season.slug}/engagements`}>
                 Répartir les engagés
@@ -54,7 +61,7 @@ export function GroupsCard({
         <p className="small muted">
           {groups.length === 0
             ? "Aucun groupe : un seul classement pour toute la saison. Chaque groupe a son propre classement ; le barème reste celui de la saison."
-            : `Chaque groupe a son propre classement ; le barème reste celui de la saison.${ungrouped > 0 ? ` ${plural(ungrouped, "engagé")} sans groupe.` : ""}`}
+            : `Chaque ${words.one} a son propre classement ; le barème reste celui de la saison.${ungrouped > 0 ? ` ${plural(ungrouped, "engagé")} ${words.none}.` : ""}`}
         </p>
 
         {groups.length > 0 ? (
@@ -155,6 +162,18 @@ export function GroupsCard({
             </div>
           </form>
         ) : null}
+        {writable && groups.length < MAX_GROUPS && missing.length > 0 && (groups.length === 0 || season.groupLabel === "CATEGORY") ? (
+          <form action={addCategoryTemplateAction} className="mt-4">
+            {hidden}
+            <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <SubmitButton className="btn btn-ghost btn-sm" pendingLabel="Ajout…">
+                <Icon name="plus" />
+                Ajouter les catégories jeunes
+              </SubmitButton>
+              <span className="small subtle">{missing.join(", ")}</span>
+            </div>
+          </form>
+        ) : null}
         {writable ? <PiiNotice id="groupes-pii" /> : null}
         {writable && groups.length >= MAX_GROUPS ? <p className="hint">{MAX_GROUPS} groupes au plus par saison.</p> : null}
 
@@ -171,10 +190,26 @@ export function GroupsCard({
                   <input type="radio" name="groupVisibility" value="OWN" defaultChecked={season.groupVisibility === "OWN"} /> Leur groupe seulement
                 </label>
               </fieldset>
+              {/* Spec 023, FR-2321, FR-2323 : réglable tant que la saison est en brouillon ou ouverte */}
+              <fieldset style={{ marginBottom: "var(--s-3)" }} aria-describedby="group-label-h">
+                <legend>Les groupes s&apos;appellent</legend>
+                <label className="check">
+                  <input type="radio" name="groupLabel" value="GROUP" defaultChecked={season.groupLabel !== "CATEGORY"} /> Groupe
+                </label>
+                <label className="check">
+                  <input type="radio" name="groupLabel" value="CATEGORY" defaultChecked={season.groupLabel === "CATEGORY"} /> Catégorie (U12, U14…)
+                </label>
+                <p className="hint" id="group-label-h">
+                  Mot affiché aux joueurs (classement, accueil, Mes saisons), sur l&apos;écran Engagements et dans les exports.
+                </p>
+              </fieldset>
               <SubmitButton className="btn btn-secondary btn-sm">Enregistrer</SubmitButton>
             </form>
           ) : (
-            <p className="small subtle mb-0 mt-4">Les joueurs voient : {season.groupVisibility === "OWN" ? "leur groupe seulement" : "tous les groupes et le classement général"}.</p>
+            <>
+              <p className="small subtle mb-0 mt-4">Les joueurs voient : {season.groupVisibility === "OWN" ? "leur groupe seulement" : "tous les groupes et le classement général"}.</p>
+              <p className="small subtle mb-0 mt-2">Les groupes s&apos;appellent : {words.One}.</p>
+            </>
           )
         ) : null}
       </div>
