@@ -1,10 +1,19 @@
 // Objectif du nombre de matchs par joueur et par saison (spec 005). Fonctions pures, sans base.
+import { matchTypeRule, type MatchType, type RuleSet } from "@/scoring";
 
 export const GOAL_MAX = 200;
 
-/** FR-502 : matchs validés, hors forfaits. */
-export function countsTowardGoal(m: { status: string; kind: string }): boolean {
-  return m.status === "VALIDATED" && m.kind !== "WALKOVER";
+/**
+ * FR-502 : matchs validés, hors forfaits. Spec 027, FR-2706 : un match libre ou d'entraînement ne compte que si le
+ * barème de la saison le prévoit (sans barème : il compte).
+ */
+export function countsTowardGoal(m: { status: string; kind: string; type?: MatchType }, rules?: Pick<RuleSet, "matchTypes"> | null): boolean {
+  return m.status === "VALIDATED" && m.kind !== "WALKOVER" && (!rules || matchTypeRule(rules, m.type).countsForGoal);
+}
+
+/** Spec 027, FR-2706 : un match de ce type pourra-t-il compter pour l'objectif (matchs en attente) ? */
+export function typeCountsForGoal(type: MatchType | undefined, rules?: Pick<RuleSet, "matchTypes"> | null): boolean {
+  return !rules || matchTypeRule(rules, type).countsForGoal;
 }
 
 export interface GoalProgress {

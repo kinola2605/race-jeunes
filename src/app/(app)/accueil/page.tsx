@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/session";
 import { defaultSeasonFor } from "@/server/services/player";
 import { groupStandings } from "@/server/services/standings";
-import { matchesOfPlayer, matchesToConfirm, viewOf } from "@/server/services/matches";
+import { matchesOfPlayer, matchesToConfirm, overCapMatchIds, viewOf } from "@/server/services/matches";
 import { confirmMatchAction, disputeMatchAction } from "@/app/actions/matches";
 import { playerGoal } from "@/server/services/goals";
 import { rulesUpdatedFor } from "@/server/services/rules";
 import { TIER_LABEL, goalMessage, goalTier } from "@/goals/goals";
+import { MATCH_TYPE_LABEL } from "@/scoring";
 import { GoalCourt } from "@/components/goal-court";
 import { Avatar } from "@/components/avatar";
 import { GroupPill } from "@/components/group-color";
@@ -86,7 +87,9 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
   const awaitingOpponent = pending.some((m) => m.pendingReason === "AWAITING_OPPONENT");
   const last = matches.find((m) => m.status === "VALIDATED");
   const lastView = last ? viewOf(last, user.id) : null;
-  const lastPoints = lastView?.entry?.points ?? 0;
+  // spec 027, FR-2705 : au-delà du plafond hebdomadaire, le match compte 0 point
+  const lastOverCap = last ? (await overCapMatchIds(season.id, user.id, matches)).has(last.id) : false;
+  const lastPoints = lastOverCap ? 0 : (lastView?.entry?.points ?? 0);
   const statusLabel =
     season.status === "OPEN" ? "en cours" : season.status === "CLOSED" ? "clôturée" : "archivée";
 
@@ -109,6 +112,7 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                   <div className="mcard-head">
                     <span className="item-meta grow">
                       {formatDate(m.playedOn)} · {m.season.title}
+                      {m.type !== "COMPETITION" ? ` · ${MATCH_TYPE_LABEL[m.type]}` : ""}
                       {m.tournament ? ` · tournoi ${m.tournament}${m.final ? " · Finale" : ""}` : ""}
                     </span>
                   </div>
@@ -249,6 +253,8 @@ export default async function AccueilPage({ searchParams }: { searchParams: Prom
                     </div>
                     <div className="item-meta">
                       {formatDate(last.playedOn)}
+                      {last.type !== "COMPETITION" ? ` · ${MATCH_TYPE_LABEL[last.type]}` : ""}
+                      {lastOverCap ? " · au-delà du plafond de la semaine" : ""}
                       {lastView.score ? (
                         <>
                           {" · "}

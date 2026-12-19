@@ -9,6 +9,11 @@ import {
   computeMatchPoints,
   emptyRuleSet,
   rankStandings,
+  overWeeklyCap,
+  weekOf,
+  matchTypeRule,
+  DEFAULT_MATCH_TYPES,
+  type ScoredEntry,
   type MatchInput,
   type RuleSet,
   type Standing,
@@ -138,9 +143,9 @@ describe("aggregate", () => {
   it("cumule points, victoires, défaites et perfs ; ignore les non-engagés", () => {
     const rows = aggregate(PRESET_2025, ["a", "b", "c"], entries);
     expect(rows).toEqual([
-      { playerId: "a", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 22, bonus: 0, points: 22, matches: 2, wins: 1, losses: 1, perfs: 1 },
-      { playerId: "b", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 10, bonus: 0, points: 10, matches: 1, wins: 1, losses: 0, perfs: 0 },
-      { playerId: "c", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 0, bonus: 0, points: 0, matches: 0, wins: 0, losses: 0, perfs: 0 },
+      { playerId: "a", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 22, bonus: 0, points: 22, matches: 2, wins: 1, losses: 1, perfs: 1, overCap: 0 },
+      { playerId: "b", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 10, bonus: 0, points: 10, matches: 1, wins: 1, losses: 0, perfs: 0, overCap: 0 },
+      { playerId: "c", assiduityBonus: 0, tournamentBonus: 0, tournaments: [], titleBonus: 0, titles: [], titleCount: 0, matchPoints: 0, bonus: 0, points: 0, matches: 0, wins: 0, losses: 0, perfs: 0, overCap: 0 },
     ]);
   });
 
@@ -286,6 +291,7 @@ describe("rankStandings (spec FR-120, US6.1)", () => {
     titleCount: 0,
     matches: wins,
     losses: 0,
+    overCap: 0,
   });
 
   it("trie par points, puis perfs, puis victoires", () => {
@@ -310,5 +316,107 @@ describe("rankStandings (spec FR-120, US6.1)", () => {
 
   it("fonctionne avec la fonction de nom par défaut", () => {
     expect(rankStandings([s("b", 1), s("a", 1)]).map((r) => r.playerId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("matchs libres et d'entraînement (spec 027)", () => {
+  const rules: RuleSet = { ...PRESET_2026, matchTypes: { free: { weight: 100, countsForGoal: true }, training: { weight: 50, countsForGoal: true, weeklyCap: 2 } } };
+
+  it("FR-2703 : critère 1 — un entraînement à 50 % rapporte la moitié, arrondie (FR-2709 : détail du poids)", () => {
+    const r = computeMatchPoints(rules, { ...win("30/2", "30"), type: "TRAINING" });
+    expect(r).toMatchObject({ points: 15, weight: 50, isPerf: true });
+    expect(r.breakdown).toContainEqual({ label: "Entraînement : 30 × 50 %", value: "15 pts" });
+    expect(computeMatchPoints({ ...rules, matchTypes: { ...rules.matchTypes!, training: { ...rules.matchTypes!.training, weight: 33 } } }, { ...win("30/2", "30/1"), type: "TRAINING" }).points).toBe(7);
+  });
+
+  it("critère 2 : un match libre à 100 % rapporte autant qu'une compétition ; la compétition n'a pas de ligne de poids", () => {
+    const free = computeMatchPoints(rules, { ...win("30/2", "30/1"), type: "FREE" });
+    const comp = computeMatchPoints(rules, win("30/2", "30/1"));
+    expect(free.points).toBe(comp.points);
+    expect(free.breakdown).toContainEqual({ label: "Match libre : 20 × 100 %", value: "20 pts" });
+    expect(comp.breakdown.some((l) => l.label.includes("×"))).toBe(false);
+    expect(comp.weight).toBe(100);
+  });
+
+  it("FR-2704 : un poids de 0 % ne rapporte rien ; § 6 : le plafond par match s'applique après le poids", () => {
+    const zero = { ...rules, matchTypes: { ...rules.matchTypes!, free: { weight: 0, countsForGoal: true } } };
+    expect(computeMatchPoints(zero, { ...win("30/2", "15/5"), type: "FREE" }).points).toBe(0);
+    const capped = { ...rules, capPerMatch: 18 };
+    expect(computeMatchPoints(capped, { ...win("30/2", "15/5"), type: "TRAINING" })).toMatchObject({ points: 18, capped: true });
+    expect(computeMatchPoints(capped, { ...win("30/2", "30"), type: "TRAINING" })).toMatchObject({ points: 15, capped: false });
+  });
+
+  it("FR-2703 : la victoire par forfait est aussi pondérée", () => {
+    const wo = { ...PRESET_2025, matchTypes: { free: { weight: 50, countsForGoal: true }, training: { weight: 50, countsForGoal: true, weeklyCap: null } } };
+    expect(computeMatchPoints(wo, { ...win("30/2", "30"), kind: "WALKOVER", type: "FREE" }).points).toBe(2);
+  });
+
+  it("FR-2710 : un barème antérieur se lit 100 % partout, sans plafond, tout compte", () => {
+    const old: RuleSet = { ...PRESET_2026, matchTypes: null };
+    expect(matchTypeRule(old, "TRAINING")).toEqual({ weight: 100, countsForGoal: true, weeklyCap: null });
+    expect(matchTypeRule(rules, "FREE")).toEqual({ weight: 100, countsForGoal: true, weeklyCap: null });
+    expect(matchTypeRule(rules, undefined).weight).toBe(100);
+    expect(computeMatchPoints(old, { ...win("30/2", "30"), type: "TRAINING" }).points).toBe(30);
+    expect(emptyRuleSet().matchTypes).toEqual(DEFAULT_MATCH_TYPES);
+  });
+
+  it("weekOf : semaines du lundi au dimanche", () => {
+    expect(weekOf("2027-01-04")).toBe("2027-01-04"); // lundi
+    expect(weekOf("2027-01-10")).toBe("2027-01-04"); // dimanche
+    expect(weekOf("2027-01-11")).toBe("2027-01-11");
+    expect(weekOf("2027-01-01")).toBe("2026-12-28"); // vendredi, semaine à cheval sur l'année
+  });
+
+  const t = (playedOn: string, order: number, extra: Partial<ScoredEntry> = {}): ScoredEntry => ({
+    playerId: "a",
+    points: 10,
+    isPerf: false,
+    result: "WIN",
+    type: "TRAINING",
+    playedOn,
+    order,
+    ...extra,
+  });
+
+  it("FR-2705, critère 3 : au-delà de 2 entraînements la même semaine, le 3e est à 0 point", () => {
+    const entries = [t("2027-01-06", 3), t("2027-01-05", 2), t("2027-01-05", 1), t("2027-01-12", 4)];
+    const [row] = aggregate(rules, ["a"], entries);
+    expect(row).toMatchObject({ matchPoints: 30, overCap: 1, matches: 4 });
+    expect([...overWeeklyCap(rules, entries)]).toEqual([entries[0]]);
+  });
+
+  it("FR-2705 : à date égale, l'ordre de validation départage ; sans ordre, l'ordre de la liste", () => {
+    const entries = [t("2027-01-05", 9), t("2027-01-05", 1), t("2027-01-05", 5)];
+    expect([...overWeeklyCap(rules, entries)]).toEqual([entries[0]]);
+    const noOrder = [t("2027-01-05", 0, { order: undefined }), t("2027-01-05", 0, { order: undefined }), t("2027-01-05", 0, { order: undefined })];
+    expect([...overWeeklyCap(rules, noOrder)]).toEqual([noOrder[2]]);
+    const sameOrder = [t("2027-01-05", 7), t("2027-01-05", 7), t("2027-01-05", 7)];
+    expect([...overWeeklyCap(rules, sameOrder)]).toEqual([sameOrder[2]]);
+  });
+
+  it("C-2703 : le plafond ne porte que sur l'entraînement, par joueur (cas limite : adversaire du club)", () => {
+    const entries = [t("2027-01-05", 1), t("2027-01-05", 2), t("2027-01-05", 3, { type: "FREE" }), t("2027-01-05", 4, { type: undefined }), t("2027-01-05", 5, { playerId: "b" }), t("2027-01-06", 6, { playerId: "b" })];
+    const rows = aggregate(rules, ["a", "b"], entries);
+    expect(rows.map((r) => [r.playerId, r.matchPoints, r.overCap])).toEqual([
+      ["a", 40, 0],
+      ["b", 20, 0],
+    ]);
+    expect(overWeeklyCap(rules, [t("", 1), t("", 2), t("", 3)]).size).toBe(0);
+  });
+
+  it("FR-2706 : l'assiduité ne compte que les types cochés", () => {
+    const noTraining: RuleSet = { ...rules, assiduity: { every: 2, points: 5 }, matchTypes: { ...rules.matchTypes!, training: { weight: 50, countsForGoal: false, weeklyCap: null } } };
+    const entries = [t("2027-01-05", 1), t("2027-01-06", 2), t("2027-01-07", 3, { type: "FREE" }), t("2027-01-08", 4, { type: "COMPETITION" })];
+    expect(aggregate(noTraining, ["a"], entries)[0]).toMatchObject({ assiduityBonus: 5, matches: 4 });
+    expect(aggregate(noTraining, ["a", "b"], [t("2027-01-05", 1, { playerId: "b" })])[0]).toMatchObject({ playerId: "a", assiduityBonus: 0 });
+  });
+
+  it("FR-2707 : bonus tournoi et bonus titre réservés à la compétition", () => {
+    const r: RuleSet = { ...rules, tournament: { fromWins: 2, points: 10 }, title: { win: 30, final: 10 } };
+    const entries = [
+      t("2027-01-05", 1, { type: "FREE", tournament: "Open", final: true }),
+      t("2027-01-06", 2, { type: "FREE", tournament: "Open" }),
+    ];
+    expect(aggregate(r, ["a"], entries)[0]).toMatchObject({ tournamentBonus: 0, titleBonus: 0, titleCount: 0 });
   });
 });

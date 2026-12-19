@@ -144,6 +144,7 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
     playedOn: new Date(`${playedOn}T00:00:00Z`),
     createdAt: new Date(`${playedOn}T10:00:00Z`),
     kind: "NORMAL",
+    type: "COMPETITION",
     status: "PENDING",
     tournament: null,
     season: { slug: "s1", title: "Saison 1" },
@@ -157,7 +158,7 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
   const pending = [
     match("m1", "2026-11-03", { playerB: { pseudo: "Hugo" }, duplicate: true, days: 4 }),
     match("m2", "2026-11-01", { tournament: "Open des Érables" }),
-    match("m3", "2026-11-03", { season: { slug: "s2", title: "Saison 2" } }),
+    match("m3", "2026-11-03", { season: { slug: "s2", title: "Saison 2" }, type: "TRAINING" }),
   ];
   const ids = (raw: Record<string, string | string[]>) => sorted(pendingList, pending, raw, (r) => r.id);
 
@@ -171,6 +172,7 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
     expect(ids({ "f.saison": "s2" })).toEqual(["m3"]);
     expect(ids({ tri: "-saison" })[0]).toBe("m3");
     expect(ids({ "f.date.min": "2026-11-02" })).toEqual(["m1", "m3"]);
+    expect(ids({ "f.nature": "TRAINING" })).toEqual(["m3"]);
   });
 
   it("matchs validés et clos : liste en base, triée par date décroissante", () => {
@@ -187,6 +189,10 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
     expect(parseListState(closedMatchesList, { "f.validation": ["auto", "autre"] }).filters).toEqual({
       validation: { kind: "choice", values: ["auto"] },
     });
+    // spec 027 : filtre « Type de match », distinct du « Déroulé » (clé historique `type`)
+    expect(parseListState(closedMatchesList, { "f.nature": ["FREE", "AMICAL"] }).filters).toEqual({
+      nature: { kind: "choice", values: ["FREE"] },
+    });
   });
 
   const mine = (
@@ -202,6 +208,7 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
       playedOn: new Date("2026-11-01T00:00:00Z"),
       createdAt: new Date(`2026-11-0${id.slice(1)}T00:00:00Z`),
       status,
+      type: id === "x2" ? "FREE" : "COMPETITION",
     },
     v: { opponent, won, entry: points === null ? null : { points, isPerf } },
   });
@@ -224,6 +231,9 @@ describe("matchs — FR-2063, FR-2064, FR-2065", () => {
     expect(myIds({ tri: "-adversaire" })[0]).toBe("x2");
     expect(myIds({ "f.adversaire": "zoe", "f.date.min": "2026-11-01" })).toEqual(["x2"]);
     expect(myIds({ tri: "date" })).toEqual(["x4", "x3", "x2", "x1"]);
+    // spec 027, FR-2708 : filtre par type de match
+    expect(myIds({ "f.nature": "FREE" })).toEqual(["x2"]);
+    expect(myIds({ "f.nature": ["COMPETITION", "AUTRE"] })).toEqual(["x4", "x3", "x1"]);
   });
 });
 

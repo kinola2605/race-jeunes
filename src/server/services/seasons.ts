@@ -3,9 +3,9 @@ import type { GroupLabel, GroupVisibility, MatchValidationMode, Prisma, RankingM
 import { validationSettingsChanges } from "@/matches/validation";
 import { groupColorLabel, resolveGroupColors } from "@/groups/colors";
 import { cleanGroupName, groupNameKey, parseGroupNames } from "@/groups/groups";
-import { emptyRuleSet, validateRuleSet, type RuleSet } from "@/scoring";
+import { emptyRuleSet, validateRuleSet, type RuleSet, type ScoredEntry } from "@/scoring";
 import { UserError, assertAdmin, audit, db, type Actor } from "./common";
-import { computeEntries, latestPublished, parseRules } from "./scoring";
+import { computeEntries, latestPublished, parseRules, scoredEntryOf } from "./scoring";
 import { seasonStandings } from "./standings";
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -236,22 +236,11 @@ export interface Impact {
 export async function previewImpact(seasonId: string, rules: RuleSet): Promise<Impact> {
   const matches = await db.match.findMany({ where: { seasonId, status: "VALIDATED" }, include: { entries: true } });
   let changedMatches = 0;
-  const newEntries = [];
+  const newEntries: ScoredEntry[] = [];
   for (const m of matches) {
     const computed = computeEntries(rules, m);
     if (computed.some((c) => m.entries.find((e) => e.userId === c.userId)?.points !== c.points)) changedMatches++;
-    newEntries.push(
-      ...computed.map((c) => ({
-        playerId: c.userId,
-        points: c.points,
-        isPerf: c.isPerf,
-        result: c.won ? ("WIN" as const) : ("LOSS" as const),
-        walkover: m.kind === "WALKOVER",
-        tournament: m.tournament,
-        final: m.final,
-        order: m.validatedAt?.getTime(),
-      })),
-    );
+    newEntries.push(...computed.map((c) => scoredEntryOf(c, m)));
   }
   const before = await seasonStandings(seasonId);
   const after = await seasonStandings(seasonId, rules, newEntries);

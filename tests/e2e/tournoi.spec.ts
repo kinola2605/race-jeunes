@@ -10,7 +10,7 @@ async function enterTournamentWin(page: Page, pseudo: string, tournament: string
   await page.getByRole("button", { name: "Extérieur" }).click();
   await page.getByLabel("Libellé de l'adversaire").fill("Tableau 13 ans");
   await page.getByLabel("Classement de l'adversaire").selectOption("30/2");
-  if (kind === "WALKOVER") await page.getByRole("radiogroup", { name: "Type de match" }).getByText("Forfait", { exact: true }).click();
+  if (kind === "WALKOVER") await page.getByRole("radiogroup", { name: "Déroulé du match" }).getByText("Forfait", { exact: true }).click();
   else await fillScore(page);
   await page.getByLabel("Match joué en tournoi").check();
   await page.getByLabel("Nom du tournoi").fill(tournament);

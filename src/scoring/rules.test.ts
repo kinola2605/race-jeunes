@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
+import { isMatchType, MATCH_TYPES, MATCH_TYPE_LABEL,
   PRESET_2026,
   checkMatchScore,
   emptyRuleSet,
@@ -226,5 +226,30 @@ describe("bonus titre dans le barème (spec 022)", () => {
     expect(validateRuleSet({ ...emptyRuleSet(), title: { win: 50, final: 0 } }).ok).toBe(true);
     expect(validateRuleSet({ ...emptyRuleSet(), title: { win: 1001, final: 0 } }).ok).toBe(false);
     expect(validateRuleSet({ ...emptyRuleSet(), title: { win: 50, final: -1 } }).ok).toBe(false);
+  });
+});
+
+describe("poids par type de match dans le barème (spec 027)", () => {
+  it("FR-2710 : un barème antérieur sans la règle est lu « 100 % partout, sans plafond »", () => {
+    const legacy: Partial<RuleSet> = emptyRuleSet();
+    delete legacy.matchTypes;
+    const r = validateRuleSet(legacy);
+    expect(r.ok && r.rules.matchTypes).toBeNull();
+  });
+
+  it("FR-2703, FR-2705 : poids de 0 à 100 %, plafond de 1 à 20 ou aucun", () => {
+    const with_ = (training: object) => validateRuleSet({ ...emptyRuleSet(), matchTypes: { free: { weight: 0, countsForGoal: false }, training } });
+    expect(with_({ weight: 100, countsForGoal: true, weeklyCap: null }).ok).toBe(true);
+    expect(with_({ weight: 50, countsForGoal: true, weeklyCap: 20 }).ok).toBe(true);
+    expect(with_({ weight: 101, countsForGoal: true, weeklyCap: null }).ok).toBe(false);
+    expect(with_({ weight: 50, countsForGoal: true, weeklyCap: 0 }).ok).toBe(false);
+    expect(with_({ weight: 12.5, countsForGoal: true, weeklyCap: null }).ok).toBe(false);
+  });
+
+  it("isMatchType et libellés", () => {
+    expect(isMatchType("TRAINING")).toBe(true);
+    expect(isMatchType("AMICAL")).toBe(false);
+    expect(isMatchType(null)).toBe(false);
+    expect(MATCH_TYPES.map((t) => MATCH_TYPE_LABEL[t])).toEqual(["Compétition", "Match libre", "Entraînement"]);
   });
 });

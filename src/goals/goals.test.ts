@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GOAL_MAX, countsTowardGoal, goalMessage, goalProgress, goalTier, parseGoal } from "./goals";
+import { DEFAULT_MATCH_TYPES } from "@/scoring";
+import { GOAL_MAX, countsTowardGoal, goalMessage, goalProgress, goalTier, parseGoal, typeCountsForGoal } from "./goals";
 
 describe("objectif de matchs (spec 005)", () => {
   it("ne compte que les matchs validés hors forfait (FR-502)", () => {
@@ -8,6 +9,18 @@ describe("objectif de matchs (spec 005)", () => {
     expect(countsTowardGoal({ status: "VALIDATED", kind: "WALKOVER" })).toBe(false);
     expect(countsTowardGoal({ status: "PENDING", kind: "NORMAL" })).toBe(false);
     expect(countsTowardGoal({ status: "REFUSED", kind: "NORMAL" })).toBe(false);
+  });
+
+  it("spec 027, FR-2706 : un type non coché dans le barème ne compte pas (critère 4 : 0 % mais coché, il compte)", () => {
+    const rules = { matchTypes: { free: { weight: 100, countsForGoal: false }, training: { weight: 0, countsForGoal: true, weeklyCap: 1 } } };
+    const v = (type: "COMPETITION" | "FREE" | "TRAINING") => ({ status: "VALIDATED", kind: "NORMAL", type });
+    expect(countsTowardGoal(v("FREE"), rules)).toBe(false);
+    expect(countsTowardGoal(v("TRAINING"), rules)).toBe(true);
+    expect(countsTowardGoal(v("COMPETITION"), rules)).toBe(true);
+    expect(countsTowardGoal(v("FREE"), null)).toBe(true);
+    expect(countsTowardGoal(v("FREE"), { matchTypes: DEFAULT_MATCH_TYPES })).toBe(true);
+    expect(typeCountsForGoal("FREE", rules)).toBe(false);
+    expect(typeCountsForGoal("FREE", undefined)).toBe(true);
   });
 
   it("calcule la progression, plafonnée à 100 %", () => {

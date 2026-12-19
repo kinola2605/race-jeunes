@@ -92,6 +92,13 @@ enum MatchKind {
   RETIREMENT
 }
 
+/// spec 027 : compétition, match libre ou entraînement (FR-2700)
+enum MatchType {
+  COMPETITION
+  FREE
+  TRAINING
+}
+
 enum Side {
   A
   B
@@ -278,6 +285,8 @@ model Match {
   /// score du point de vue du côté A, normalisé (« 6/4 3/6 10-8 »)
   score           String?
   kind            MatchKind      @default(NORMAL)
+  /// spec 027 : type du match ; ce qu'il rapporte est une règle du barème
+  type            MatchType      @default(COMPETITION)
   /// nom du tournoi (2 à 80 caractères), null hors tournoi — regroupé sans casse ni accents (spec 006)
   tournament      String?
   /// spec 022 : finale du tournoi (seulement avec un nom de tournoi)

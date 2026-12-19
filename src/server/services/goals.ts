@@ -1,6 +1,7 @@
 import "server-only";
-import { countsTowardGoal, goalProgress, parseGoal, type GoalProgress } from "@/goals/goals";
+import { countsTowardGoal, goalProgress, parseGoal, typeCountsForGoal, type GoalProgress } from "@/goals/goals";
 import { UserError, assertAdmin, audit, db } from "./common";
+import { latestPublished } from "./scoring";
 import { assertWritable } from "./seasons";
 import type { Actor } from "./common";
 
@@ -10,13 +11,16 @@ export type GoalStatus = GoalProgress & { pending: number };
 async function countsOf(userId: string, seasonIds: string[]) {
   const matches = await db.match.findMany({
     where: { seasonId: { in: seasonIds }, status: { in: ["VALIDATED", "PENDING"] }, OR: [{ playerAId: userId }, { playerBId: userId }] },
-    select: { seasonId: true, status: true, kind: true },
+    select: { seasonId: true, status: true, kind: true, type: true },
   });
+  // spec 027, FR-2706 : ce qui compte dépend du barème publié de chaque saison
+  const rules = new Map(await Promise.all(seasonIds.map(async (id) => [id, (await latestPublished(db, id))?.parsed ?? null] as const)));
   const out = new Map<string, { played: number; pending: number }>(seasonIds.map((id) => [id, { played: 0, pending: 0 }]));
   for (const m of matches) {
     const c = out.get(m.seasonId)!;
-    if (countsTowardGoal(m)) c.played++;
-    else if (m.status === "PENDING") c.pending++;
+    const r = rules.get(m.seasonId);
+    if (countsTowardGoal(m, r)) c.played++;
+    else if (m.status === "PENDING" && typeCountsForGoal(m.type, r)) c.pending++;
   }
   return out;
 }

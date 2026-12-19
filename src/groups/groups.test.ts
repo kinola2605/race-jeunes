@@ -10,6 +10,7 @@ const st = (playerId: string, points: number, perfs = 0, wins = 0): Standing => 
   tournamentBonus: 0,
   tournaments: [],
   titleBonus: 0,
+  overCap: 0,
   titles: [],
   titleCount: 0,
   points,

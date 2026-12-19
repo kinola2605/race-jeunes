@@ -3,6 +3,7 @@
 // les types d'entrée ne les contiennent pas (FR-803).
 
 import { invertScore } from "@/scoring/score";
+import { MATCH_TYPE_LABEL } from "@/scoring/rules";
 
 export interface RawAccount {
   id: string;
@@ -56,6 +57,8 @@ export interface RawMatch {
   winner: "A" | "B";
   score: string | null;
   kind: "NORMAL" | "WALKOVER" | "RETIREMENT";
+  /** spec 027 (absent = compétition) */
+  type?: "COMPETITION" | "FREE" | "TRAINING";
   tournament: string | null;
   /** spec 022 */
   final?: boolean;
@@ -140,7 +143,8 @@ export function buildPersonalData(raw: RawPersonalData, generatedAt: Date) {
         adversaire_exterieur: side === "A" && !m.playerBId,
         resultat: m.winner === side ? "victoire" : "défaite",
         score: m.score ? (side === "A" ? m.score : invertScore(m.score)) : null,
-        type: KIND[m.kind],
+        type: MATCH_TYPE_LABEL[m.type ?? "COMPETITION"],
+        deroule: KIND[m.kind],
         tournoi: m.tournament,
         finale: m.final ?? false,
         statut: STATUS[m.status],

@@ -11,6 +11,7 @@ import {
   cancelMatchAction,
   refuseMatchAction,
   setFinalAction,
+  setTypeAction,
   validateMatchesAction,
   validateOneAction,
 } from "@/app/actions/matches";
@@ -32,6 +33,7 @@ import { closedMatchesList, pendingList } from "@/listing/lists";
 import { daysSince } from "@/server/days";
 import { PENDING_REASON_LABEL } from "@/matches/validation";
 import { finalConflicts } from "@/matches/finals";
+import { MATCH_TYPES, MATCH_TYPE_LABEL } from "@/scoring";
 
 export const metadata: Metadata = { title: "Matchs" };
 
@@ -134,6 +136,12 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                         <span className="sr-only">{label(m)} · </span>
                         {formatDate(m.playedOn)} · depuis {daysSince(m.createdAt)} j · {m.season.title}
                         {m.kind === "RETIREMENT" ? " · abandon" : ""}
+                        {m.type !== "COMPETITION" ? (
+                          <>
+                            {" "}
+                            · <strong>{MATCH_TYPE_LABEL[m.type]}</strong>
+                          </>
+                        ) : null}
                         {m.tournament ? (
                           <>
                             {" "}
@@ -190,6 +198,22 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                         l&apos;autre.
                       </p>
                     ) : null}
+                    {/* spec 027, FR-2711 : corriger le type avant de valider */}
+                    <div className="seg seg-eq mcard-type" role="group" aria-label={`Type du match ${label(m)}`}>
+                      {MATCH_TYPES.map((t) => (
+                        <button
+                          key={t}
+                          type="submit"
+                          aria-pressed={m.type === t}
+                          disabled={m.type === t || (t === "TRAINING" && m.kind === "WALKOVER")}
+                          formAction={setTypeAction.bind(null, m.id, t)}
+                          formNoValidate
+                        >
+                          {MATCH_TYPE_LABEL[t]}
+                        </button>
+                      ))}
+                    </div>
+                    {m.tournament ? <p className="hint mb-0">Hors compétition, le tournoi et la mention « Finale » sont retirés.</p> : null}
                     <div className="mcard-actions">
                       <button
                         className="btn btn-ok grow"
@@ -242,6 +266,7 @@ export default async function MatchsAdminPage({ searchParams }: { searchParams: 
                   <span className="item-meta grow">
                     <span className="sr-only">{label(m)} · </span>
                     {formatDate(m.playedOn)}
+                    {m.type !== "COMPETITION" ? ` · ${MATCH_TYPE_LABEL[m.type]}` : ""}
                     {m.tournament ? ` · ${m.tournament}${m.final ? " · Finale" : ""}` : ""}
                   </span>
                   {/* spec 024, FR-2404 */}

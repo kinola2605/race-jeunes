@@ -1,6 +1,19 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
-import { GAP_KEYS, LADDER, computeMatchPoints, formatGap, rungOf, validateRuleSet, type MatchKind, type Ranking, type RuleSet } from "@/scoring";
+import {
+  GAP_KEYS,
+  LADDER,
+  MATCH_TYPES,
+  MATCH_TYPE_LABEL,
+  computeMatchPoints,
+  formatGap,
+  rungOf,
+  validateRuleSet,
+  type MatchKind,
+  type MatchType,
+  type Ranking,
+  type RuleSet,
+} from "@/scoring";
 import { discardDraftAction, impactAction, publishAction, recalcAction, saveDraftAction } from "@/app/actions/admin";
 import { ConfirmButton, SubmitButton } from "@/components/forms";
 import { Alert, Icon } from "@/components/ui";
@@ -37,6 +50,13 @@ function tournamentExample(t: NonNullable<RuleSet["tournament"]>): string {
   return `${n} victoires → ${t.points} pts, ${n + 1} → ${2 * t.points}, ${n + 2} → ${3 * t.points}`;
 }
 
+type MatchTypes = NonNullable<RuleSet["matchTypes"]>;
+/** FR-2710 : un barème antérieur à la spec 027 se lit « 100 % partout, sans plafond ». */
+const LEGACY_MATCH_TYPES: MatchTypes = {
+  free: { weight: 100, countsForGoal: true },
+  training: { weight: 100, countsForGoal: true, weeklyCap: null },
+};
+
 export function RuleEditor({ seasonId, writable, initial, published, draft, staleEntries, history }: Props) {
   const [tab, setTab] = useState<Tab>("table");
   const [rules, setRules] = useState<RuleSet>(initial);
@@ -60,13 +80,18 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
       return { ...r, overrides: { ...r.overrides, [table]: next } };
     });
 
+  const matchTypes = rules.matchTypes ?? LEGACY_MATCH_TYPES;
+  const setMatchTypes = (update: (t: MatchTypes) => MatchTypes) => setRules((r) => ({ ...r, matchTypes: update(r.matchTypes ?? LEGACY_MATCH_TYPES) }));
+
   // simulateur
   const [simPlayer, setSimPlayer] = useState<Ranking>("30/2");
   const [simOpp, setSimOpp] = useState<Ranking>("30/1");
   const [simResult, setSimResult] = useState<"WIN" | "LOSS">("WIN");
   const [simKind, setSimKind] = useState<MatchKind>("NORMAL");
-  const sim = validation.ok ? computeMatchPoints(rules, { playerRanking: simPlayer, opponentRanking: simOpp, result: simResult, kind: simKind }) : null;
-  const simPub = published ? computeMatchPoints(published.rules, { playerRanking: simPlayer, opponentRanking: simOpp, result: simResult, kind: simKind }) : null;
+  const [simType, setSimType] = useState<MatchType>("COMPETITION");
+  const simInput = { playerRanking: simPlayer, opponentRanking: simOpp, result: simResult, kind: simKind, type: simType };
+  const sim = validation.ok ? computeMatchPoints(rules, simInput) : null;
+  const simPub = published ? computeMatchPoints(published.rules, simInput) : null;
 
   const tabs: [Tab, string][] = [
     ["table", "Table"],
@@ -343,6 +368,70 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
                 </>
               ) : null}
             </div>
+            {/* spec 027, FR-2703 à FR-2706 */}
+            <div className="case">
+              <h2 className="case-title">Matchs libres et entraînement</h2>
+              <div className="row" style={{ alignItems: "flex-start" }}>
+                <div className="field grow">
+                  <label htmlFor="mt-free">Match libre (% des points)</label>
+                  <input
+                    className="input"
+                    id="mt-free"
+                    inputMode="numeric"
+                    value={matchTypes.free.weight}
+                    readOnly={ro}
+                    onChange={(e) => setMatchTypes((t) => ({ ...t, free: { ...t.free, weight: int(e.target.value) } }))}
+                  />
+                </div>
+                <div className="field grow">
+                  <label htmlFor="mt-training">Entraînement (% des points)</label>
+                  <input
+                    className="input"
+                    id="mt-training"
+                    inputMode="numeric"
+                    value={matchTypes.training.weight}
+                    readOnly={ro}
+                    onChange={(e) => setMatchTypes((t) => ({ ...t, training: { ...t.training, weight: int(e.target.value) } }))}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="mt-cap">Entraînements comptés par semaine (vide = sans plafond)</label>
+                <input
+                  className="input"
+                  id="mt-cap"
+                  inputMode="numeric"
+                  value={matchTypes.training.weeklyCap ?? ""}
+                  readOnly={ro}
+                  onChange={(e) =>
+                    setMatchTypes((t) => ({ ...t, training: { ...t.training, weeklyCap: e.target.value.trim() === "" ? null : int(e.target.value) } }))
+                  }
+                />
+              </div>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={matchTypes.free.countsForGoal}
+                  disabled={ro}
+                  onChange={(e) => setMatchTypes((t) => ({ ...t, free: { ...t.free, countsForGoal: e.target.checked } }))}
+                />{" "}
+                Les matchs libres comptent pour l&apos;objectif de matchs et l&apos;assiduité
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={matchTypes.training.countsForGoal}
+                  disabled={ro}
+                  onChange={(e) => setMatchTypes((t) => ({ ...t, training: { ...t.training, countsForGoal: e.target.checked } }))}
+                />{" "}
+                Les entraînements comptent pour l&apos;objectif de matchs et l&apos;assiduité
+              </label>
+              <p className="hint">
+                Les points de match (table, surcharges, forfait) sont multipliés par ce pourcentage, arrondis, avant le plafond par match. 0 % : le
+                match est enregistré mais ne rapporte rien. Au-delà du plafond, les entraînements de la semaine (lundi–dimanche) restent valides à
+                0 point. Les bonus tournoi et titre ne concernent que la compétition.
+              </p>
+            </div>
           </div>
         </section>
       ) : null}
@@ -381,7 +470,17 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
                 </div>
               </fieldset>
               <div className="field">
-                <label htmlFor="sk">Type</label>
+                <label htmlFor="st">Type de match</label>
+                <select className="select" id="st" value={simType} onChange={(e) => setSimType(e.target.value as MatchType)}>
+                  {MATCH_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {MATCH_TYPE_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="sk">Déroulé</label>
                 <select className="select" id="sk" value={simKind} onChange={(e) => setSimKind(e.target.value as MatchKind)}>
                   <option value="NORMAL">Match joué</option>
                   <option value="RETIREMENT">Abandon</option>
@@ -424,6 +523,11 @@ export function RuleEditor({ seasonId, writable, initial, published, draft, stal
               {rules.tournament ? (
                 <p className="small muted mt-2 mb-0">
                   + bonus tournoi, en fin de saison : {tournamentExample(rules.tournament)} dans un même tournoi.
+                </p>
+              ) : null}
+              {simType === "TRAINING" && matchTypes.training.weeklyCap !== null ? (
+                <p className="small muted mt-2 mb-0">
+                  Au-delà de {matchTypes.training.weeklyCap} entraînement{matchTypes.training.weeklyCap > 1 ? "s" : ""} dans la semaine : 0 point.
                 </p>
               ) : null}
               {rules.title ? (

@@ -196,7 +196,7 @@ Une fois la saison ouverte, son identifiant ne change plus ; le titre reste modi
 | Onglet | Ce qu'on y fait |
 |---|---|
 | **Table** | Points de victoire et de défaite selon l'écart de classement ; cas particuliers par couple de classements |
-| **Paramètres** | Non-classés, victoire par forfait, plafond par match, bonus d'assiduité, bonus tournoi, bonus titre |
+| **Paramètres** | Non-classés, victoire par forfait, plafond par match, bonus d'assiduité, bonus tournoi, bonus titre, matchs libres et entraînement (pourcentage, plafond par semaine, prise en compte pour l'objectif) |
 | **Simulateur** | Tester un match fictif et voir les points, avec la version publiée et avec le brouillon |
 | **Impact et publication** | Voir ce que le brouillon changerait, publier, lancer un recalcul |
 
@@ -240,6 +240,7 @@ vainqueur coché, le score, le tournoi éventuel. Pour chacun :
 | **Valider** | Les points sont calculés avec la version publiée du barème et le classement est mis à jour. Si l'adversaire est aussi un engagé, il reçoit ses points de son côté |
 | **Refuser** | Avec un motif, que le joueur verra. Aucun point |
 | **Annuler** | Pour un match déjà validé d'une saison ouverte : ses points sont retirés |
+| **Compétition / Match libre / Entraînement** | Corrige le type d'un match en attente avant de le valider (tracé au journal). Hors compétition, le tournoi et la mention « Finale » sont retirés. Pour un match validé, annulez-le et ressaisissez-le |
 | **C'était la finale / Pas la finale** | Pour un match de tournoi en attente : corrige la mention « Finale » avant de valider (tracé au journal). Pour un match validé, annulez-le et ressaisissez-le |
 
 Cochez plusieurs matchs pour les valider d'un coup. Un **doublon probable** (même paire de joueurs, même date)

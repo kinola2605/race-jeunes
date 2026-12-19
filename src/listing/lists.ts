@@ -2,7 +2,7 @@
  * Spec 020, FR-2060 à FR-2067 — définition de chaque liste de l'application. Les types de lignes sont
  * structurels : chaque écran passe ses propres objets, pourvu qu'ils portent ces champs.
  */
-import { isRanking, rungOf, seriesOf } from "@/scoring";
+import { MATCH_TYPES, MATCH_TYPE_LABEL, isRanking, rungOf, seriesOf } from "@/scoring";
 import { ALL, type ChoiceOption, type ColumnDef, type ListDef } from "./types";
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
@@ -176,6 +176,8 @@ export interface MatchListRow {
   playedOn: Date;
   createdAt: Date;
   kind: string;
+  /** spec 027 : compétition, match libre ou entraînement */
+  type: string;
   status: string;
   tournament: string | null;
   season: { slug: string; title: string };
@@ -189,6 +191,8 @@ export const MATCH_KINDS: readonly ChoiceOption[] = [
   { value: "RETIREMENT", label: "Abandon" },
   { value: "WALKOVER", label: "Forfait" },
 ];
+/** Spec 027, FR-2708 : filtre « Type de match » (le filtre « Déroulé » garde la clé historique `type`). */
+export const MATCH_TYPE_OPTIONS: readonly ChoiceOption[] = MATCH_TYPES.map((t) => ({ value: t, label: MATCH_TYPE_LABEL[t] }));
 /** Spec 024, FR-2404 : qui a validé le match. */
 export const VALIDATED_BY: readonly ChoiceOption[] = [
   { value: "auto", label: "Validé automatiquement" },
@@ -225,6 +229,7 @@ export const pendingList: ListDef<MatchListRow & { duplicate: boolean; days: num
     },
     { key: "joueur", label: "Joueur", filter: "text", value: players },
     { key: "tournoi", label: "Tournoi", filter: "text", value: (r) => r.tournament },
+    { key: "nature", label: "Type de match", filter: "choice", options: MATCH_TYPE_OPTIONS, value: (r) => r.type },
     {
       key: "doublon",
       label: "Doublon probable",
@@ -246,7 +251,8 @@ export const closedMatchesList: ListDef<unknown> = {
     { key: "saison", label: "Saison", sort: true, filter: "choice", firstDir: "asc" },
     { key: "joueur", label: "Joueur", filter: "text" },
     { key: "tournoi", label: "Tournoi", filter: "text" },
-    { key: "type", label: "Type", filter: "choice", options: MATCH_KINDS },
+    { key: "nature", label: "Type de match", filter: "choice", options: MATCH_TYPE_OPTIONS },
+    { key: "type", label: "Déroulé", filter: "choice", options: MATCH_KINDS },
     { key: "statut", label: "Statut", filter: "choice", options: CLOSED_STATUSES },
     { key: "validation", label: "Validation", filter: "choice", options: VALIDATED_BY },
   ],
@@ -256,7 +262,7 @@ export const closedMatchesList: ListDef<unknown> = {
 // ---------------------------------------------------------------- mes matchs (FR-2065)
 
 export interface MyMatchListRow {
-  m: { id: string; playedOn: Date; createdAt: Date; status: string };
+  m: { id: string; playedOn: Date; createdAt: Date; status: string; type: string };
   v: { opponent: string; won: boolean; entry: { points: number; isPerf: boolean } | null };
 }
 
@@ -294,6 +300,7 @@ export const myMatchesList: ListDef<MyMatchListRow> = {
       value: (r) => r.v.opponent,
     },
     { key: "resultat", label: "Résultat", filter: "choice", options: RESULTS, value: resultOf },
+    { key: "nature", label: "Type de match", filter: "choice", options: MATCH_TYPE_OPTIONS, value: (r) => r.m.type },
     { key: "points", label: "Points", sort: (r) => (r.v.entry ? r.v.entry.points : null) },
     {
       key: "perf",

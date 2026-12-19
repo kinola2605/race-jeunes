@@ -1,6 +1,6 @@
 # Spécification fonctionnelle — Matchs d'entraînement et matchs libres
 
-**Branche** `027-matchs-entrainement` (à créer) · **Créée** 2026-12-19 · **Statut** Brouillon · **Origine** EV-14,
+**Branche** `027-matchs-entrainement` · **Créée** 2026-12-19 · **Statut** Développée (v1.24.0) · **Origine** EV-14,
 annexe A de `specs/livrees/023-matchs-libres-categories/spec.md` (reprise de la partie mise de côté le 2026-12-06), demande du
 responsable du 2026-12-19 « Match entraînement / match libre »
 
